@@ -4,13 +4,28 @@ import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 
 import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
 import ArtistPagination from '../artists/ArtistPagination.vue';
 import { useAccount } from '../account/useAccount';
-import { useListings, type ListingItem } from './useListings';
+import ConfirmationImage from '../charts/ConfirmationImage.vue';
+import { useListingReview, useListings, type ListingItem } from './useListings';
+const route = useRoute();
+const reviewId = computed(() => {
+  // The outgoing view can still be mounted during the shell's page transition.
+  if (route.path !== '/listings') return null;
+  const id = route.query.id;
+  if (id === undefined) return null;
+  return typeof id === 'string' && /^[1-9][0-9]{0,11}$/.test(id) ? Number(id) : 0;
+});
 const account = useAccount(),
   charts = useListings('charts'),
   requests = useListings('requests');
+const { review, reviewPending, reviewError, retryReview } = useListingReview(reviewId);
+const records = computed(() => {
+  if (reviewId.value === null) return requests.result.value?.items;
+  return review.value ? [review.value] : [];
+});
 const search = ref(''),
   selected = ref<ListingItem | null>(null),
   statement = ref(''),
@@ -65,16 +80,22 @@ watch(
     if (selected.value) requestKey.value = key();
   },
 );
+const identity = () =>
+  `${account.session.value?.user?.id ?? ''}:${account.session.value?.csrf ?? ''}`;
+watch(identity, () => {
+  search.value = '';
+  selected.value = null;
+  statement.value = '';
+  requestKey.value = '';
+  submissionNotice.value = '';
+  localError.value = '';
+});
 watch(
-  () => [account.session.value?.user?.id, account.session.value?.csrf],
+  [identity, reviewId],
   () => {
-    selected.value = null;
-    statement.value = '';
-    requestKey.value = '';
-    submissionNotice.value = '';
-    if (account.session.value?.user) {
-      void charts.load();
-      void requests.load();
+    if (route.path === '/listings' && account.session.value?.user && reviewId.value === null) {
+      void charts.load(charts.result.value?.page, search.value.trim());
+      void requests.load(requests.result.value?.page);
     }
   },
   { immediate: true },
@@ -85,25 +106,37 @@ if (!account.session.value && !account.pending.value) void account.refresh();
   <section class="listing-page" aria-labelledby="listing-heading">
     <header class="listing-heading">
       <div>
-        <h1 id="listing-heading"><AppIcon name="shield" :size="26" />谱面上架申请</h1>
-        <p>分享创作思路，让作品获得更多看见。</p>
+        <h1 id="listing-heading">
+          <AppIcon name="shield" :size="26" />{{
+            reviewId === null ? '谱面上架申请' : '上架审核结果'
+          }}
+        </h1>
+        <p v-if="reviewId === null">分享创作思路，让作品获得更多看见。</p>
       </div>
       <UiLink class="btn btn-ghost" to="/inbox"><AppIcon name="bell" :size="17" />审核消息</UiLink>
     </header>
     <div v-if="account.pending.value" class="listing-empty" role="status">正在确认登录状态…</div>
     <div v-else-if="!account.session.value?.user" v-glass-panel class="listing-empty">
       <AppIcon name="lock" :size="35" />
-      <h2>登录后提交上架申请</h2>
-      <p>未上架谱面已经公开展示，申请通过后会进入上架区。</p>
+      <h2>{{ reviewId === null ? '登录后提交上架申请' : '登录后查看审核结果' }}</h2>
+      <p v-if="reviewId === null">未上架谱面已经公开展示，申请通过后会进入上架区。</p>
       <UiLink
         variant="filled"
         class="btn btn-primary"
-        :to="{ path: '/login', query: { return: '/listings' } }"
+        :to="{
+          path: '/login',
+          query: { return: reviewId ? `/listings?id=${reviewId}` : '/listings' },
+        }"
         >登录社区</UiLink
       >
     </div>
-    <div v-else class="listing-layout">
-      <section v-glass-panel class="listing-panel" aria-labelledby="listing-form-title">
+    <div v-else :class="{ 'listing-layout': reviewId === null }">
+      <section
+        v-if="reviewId === null"
+        v-glass-panel
+        class="listing-panel"
+        aria-labelledby="listing-form-title"
+      >
         <h2 id="listing-form-title">选择你上传的谱面</h2>
         <p class="listing-muted">
           未上架和抽象区谱面可申请。每首谱面只能保留一份待处理申请，不消耗上传次数。
@@ -183,20 +216,35 @@ if (!account.session.value && !account.pending.value) void account.refresh();
         aria-labelledby="listing-history-title"
       >
         <div class="listing-history-title">
-          <h2 id="listing-history-title">申请记录</h2>
-          <UiButton class="btn btn-ghost" :disabled="locked" @click="requests.load()"
+          <h2 id="listing-history-title">{{ reviewId === null ? '申请记录' : '申请详情' }}</h2>
+          <UiLink v-if="reviewId !== null" to="/listings" class="btn btn-ghost">
+            <AppIcon name="chevron-left" :size="16" />返回全部申请
+          </UiLink>
+          <UiButton v-else class="btn btn-ghost" :disabled="locked" @click="requests.load()"
             >刷新</UiButton
           >
         </div>
-        <p v-if="requests.error.value" class="inline-error" role="alert">
+        <p v-if="reviewId === 0" class="inline-error" role="alert">上架申请链接无效。</p>
+        <div v-else-if="reviewError" class="inline-error" role="alert">
+          {{ reviewError }}
+          <UiButton class="btn btn-ghost" @click="retryReview">重新加载</UiButton>
+        </div>
+        <p v-else-if="reviewPending" role="status" class="listing-muted">正在加载审核结果…</p>
+        <p v-else-if="reviewId === null && requests.error.value" class="inline-error" role="alert">
           {{ requests.error.value }}
         </p>
-        <p v-if="requests.pending.value" class="listing-muted" role="status">正在加载审核记录…</p>
-        <p v-else-if="requests.result.value?.items.length === 0" class="listing-muted">
+        <p
+          v-else-if="reviewId === null && requests.pending.value"
+          class="listing-muted"
+          role="status"
+        >
+          正在加载审核记录…
+        </p>
+        <p v-else-if="reviewId === null && records?.length === 0" class="listing-muted">
           暂无上架申请。提交后可在这里随时查看进度。
         </p>
         <ol class="listing-records">
-          <li v-for="item in requests.result.value?.items" :key="item.id">
+          <li v-for="item in records" :key="item.id">
             <div class="listing-record-heading">
               <RouterLink :to="{ path: '/chart', query: { id: item.chartId } }">{{
                 item.title
@@ -207,11 +255,37 @@ if (!account.session.value && !account.pending.value) void account.refresh();
             <blockquote v-if="item.reviewNote">
               <strong>审核备注</strong>{{ item.reviewNote }}
             </blockquote>
-            <time>{{ item.createdAt?.slice(0, 16) }} 提交</time>
+            <div v-if="review?.annotations.length" class="listing-annotations">
+              <h3>谱面批注 · {{ review.annotations.length }} 处</h3>
+              <ConfirmationImage
+                v-if="review.imageUrl"
+                :key="review.id"
+                :src="review.imageUrl"
+                :title="review.title"
+                :annotations="review.annotations"
+                auto-open
+              />
+              <p v-else>审核时的确认图暂不可用，仍可查看以下批注。</p>
+              <ol>
+                <li v-for="(entry, index) in review.annotations" :key="index">{{ entry.text }}</li>
+              </ol>
+            </div>
+            <div class="listing-meta">
+              <time>{{ item.createdAt?.slice(0, 16) }} 提交</time>
+              <time v-if="review?.reviewedAt">{{ review.reviewedAt.slice(0, 16) }} 审核</time>
+              <UiLink
+                v-if="reviewId === null && (item.annotationCount || item.reviewedAt)"
+                :to="{ path: '/listings', query: { id: item.id } }"
+                class="btn btn-outline"
+              >
+                <AppIcon :name="item.annotationCount ? 'expand' : 'shield'" :size="16" />
+                {{ item.annotationCount ? `查看 ${item.annotationCount} 处批注` : '查看审核结果' }}
+              </UiLink>
+            </div>
           </li>
         </ol>
         <ArtistPagination
-          v-if="requests.result.value"
+          v-if="reviewId === null && requests.result.value"
           :page="requests.result.value.page"
           :pages="requests.result.value.pages"
           :pending="locked"
@@ -362,7 +436,7 @@ if (!account.session.value && !account.pending.value) void account.refresh();
   margin-top: 16px;
   padding: 0;
 }
-.listing-records li + li {
+.listing-records > li + li {
   border-top: 1px solid var(--color-base-300);
   padding-top: 18px;
 }
@@ -417,11 +491,39 @@ if (!account.session.value && !account.pending.value) void account.refresh();
   color: var(--color-primary);
   margin-bottom: 4px;
 }
-.listing-records time {
+.listing-annotations {
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  font-size: 0.875rem;
+}
+.listing-annotations h3 {
+  font-weight: 650;
+}
+.listing-annotations ol {
+  padding-inline-start: 1.65rem;
+  list-style: decimal;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.listing-annotations li::marker {
+  color: var(--color-primary);
+  font-weight: 650;
+}
+.listing-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  gap: 8px;
+}
+.listing-meta time {
   display: block;
   font-size: 0.625rem;
   opacity: 0.5;
-  margin-top: 12px;
 }
 .listing-empty {
   display: grid;

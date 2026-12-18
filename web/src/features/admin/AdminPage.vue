@@ -25,6 +25,7 @@ import {
   type AdminDomain,
 } from './contract';
 import AdminUserDialog from './AdminUserDialog.vue';
+import ListingReview from './ListingReview.vue';
 import DomainPanel from './DomainPanel.vue';
 import DeleteChartsButton from '../chart-delete/DeleteChartsButton.vue';
 import DeletionJobsPanel from '../chart-delete/DeletionJobsPanel.vue';
@@ -64,8 +65,7 @@ const chartReports = computed(() =>
 const listings = computed(() =>
   result.value?.tab === 'listings' ? (result.value.items as AdminListing[]) : [],
 );
-const choices = ref<Record<number, string>>({}),
-  notes = ref<Record<number, string>>({});
+const choices = ref<Record<number, string>>({});
 const page = computed(() =>
   /^\d+$/.test(String(route.query.page)) ? Math.max(1, Number(route.query.page)) : 1,
 );
@@ -123,7 +123,6 @@ watch(
       : 'all';
     selected.value = null;
     choices.value = {};
-    notes.value = {};
     localNotice.value = '';
     void load();
   },
@@ -428,64 +427,13 @@ onMounted(async () => {
                 >
               </form>
             </article>
-            <article v-for="r in listings" :key="r.id" class="admin-review admin-record">
-              <div>
-                <RouterLink :to="`/chart?id=${r.chartId}`"
-                  ><h3>{{ r.chartTitle }}</h3></RouterLink
-                >
-                <p class="admin-muted">{{ r.username }} · {{ r.createdAt }}</p>
-                <p>
-                  {{ r.difficulty.toUpperCase() }} · {{ r.playLevel }} · {{ zoneLabels[r.zone] }}
-                </p>
-                <blockquote>{{ r.statement }}</blockquote>
-                <div class="admin-listing-media">
-                  <ConfirmationImage
-                    v-if="r.imageUrl"
-                    :src="r.imageUrl"
-                    :title="r.chartTitle"
-                    compact
-                  /><UiLink
-                    v-if="r.previewUrl"
-                    :to="`/preview?id=${r.chartId}`"
-                    class="btn btn-outline"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="在新标签页打开 WebSekai"
-                    ><AppIcon name="play" :size="16" />在线预览</UiLink
-                  >
-                </div>
-              </div>
-              <form
-                class="admin-review-actions"
-                @submit.prevent="
-                  save('listing-review', {
-                    requestId: r.id,
-                    decision: choices[r.id],
-                    note: notes[r.id] ?? '',
-                  })
-                "
-              >
-                <label
-                  >处理结果<UiSelect
-                    v-model="choices[r.id]"
-                    label="处理结果"
-                    placeholder="请选择处理结果"
-                    :options="{ approve: '批准上架', reject: '驳回申请' }"
-                    required
-                    :disabled="busy" /></label
-                ><label
-                  >审核备注<textarea
-                    v-model="notes[r.id]"
-                    class="textarea"
-                    rows="3"
-                    maxlength="2000"
-                    :disabled="busy"
-                  /></label
-                ><UiButton variant="filled" class="btn btn-primary" :disabled="busy || pending"
-                  >确认处理</UiButton
-                >
-              </form>
-            </article>
+            <ListingReview
+              v-for="r in listings"
+              :key="`${result.actorId}:${r.id}:${r.revision}`"
+              :request="r"
+              :busy="busy || pending"
+              @submit-review="save('listing-review', $event)"
+            />
           </div>
           <div v-if="!result.items.length && !pending" class="empty-state">
             <AppIcon name="check" :size="32" />

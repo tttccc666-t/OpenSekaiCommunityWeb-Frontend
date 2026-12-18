@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import UiButton from '../../components/UiButton.vue';
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
+import AnnotationPanel from './AnnotationPanel.vue';
+import {
+  focusRect,
+  maxAnnotations,
+  relativePoint,
+  selectionRect,
+  type ReviewAnnotation,
+  type ReviewRect,
+} from './reviewAnnotation';
 import {
   constrainImage,
   fitImage,
@@ -10,7 +19,22 @@ import {
   type Point,
 } from './viewerGeometry';
 
-const props = defineProps<{ src: string; title: string; compact?: boolean }>();
+const props = defineProps<{
+  src: string;
+  title: string;
+  compact?: boolean;
+  editable?: boolean;
+  autoOpen?: boolean;
+  annotations?: ReviewAnnotation[];
+}>();
+const emit = defineEmits<{ 'update:annotations': [marks: ReviewAnnotation[]] }>();
+const marks = computed(() => props.annotations ?? []);
+const reviewing = computed(() => props.editable || marks.value.length > 0);
+const active = ref(-1);
+const drawing = ref(false);
+const draft = ref<ReviewRect>();
+let origin: Point | undefined;
+let tapped: number | undefined;
 const titleId = useId();
 const dialog = ref<HTMLDialogElement>();
 const stage = ref<HTMLDivElement>();
@@ -30,6 +54,45 @@ const imageStyle = computed(() => ({
   height: `${natural.value.height}px`,
   transform: `translate(-50%, -50%) translate(${transform.value.x}px, ${transform.value.y}px) scale(${transform.value.scale})`,
 }));
+function boxStyle(box: ReviewRect) {
+  const { x, y, scale } = transform.value;
+  const w = natural.value.width * scale,
+    h = natural.value.height * scale;
+  return {
+    left: `calc(50% + ${x + (box.x - 0.5) * w}px)`,
+    top: `calc(50% + ${y + (box.y - 0.5) * h}px)`,
+    width: box.width * w + 'px',
+    height: box.height * h + 'px',
+  };
+}
+function selectMark(index: number) {
+  const mark = marks.value[index];
+  if (!mark || !natural.value.width) return;
+  active.value = index;
+  transform.value = focusRect(mark, natural.value, viewport.value);
+}
+function changeMark(text?: string) {
+  const next = marks.value.slice();
+  const current = next[active.value];
+  if (!props.editable || !current) return;
+  if (text === undefined) {
+    next.splice(active.value, 1);
+    active.value = Math.min(active.value, next.length - 1);
+  } else next[active.value] = { ...current, text };
+  emit('update:annotations', next);
+}
+function resetStroke() {
+  origin = undefined;
+  draft.value = undefined;
+  tapped = undefined;
+}
+function imagePoint(event: PointerEvent) {
+  return relativePoint(
+    localPoint({ x: event.clientX, y: event.clientY }),
+    natural.value,
+    transform.value,
+  );
+}
 function measure() {
   if (!stage.value) return;
   viewport.value = { width: stage.value.clientWidth, height: stage.value.clientHeight };
@@ -69,12 +132,26 @@ function pointerDown(event: PointerEvent) {
   (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   snapshotGesture();
+  resetStroke();
+  if (!reviewing.value || pointers.size !== 1 || !natural.value.width) return;
+  const point = imagePoint(event);
+  if (point.x < 0 || point.y < 0 || point.x > 1 || point.y > 1) return;
+  tapped = marks.value.findIndex(
+    (m) =>
+      point.x >= m.x && point.x <= m.x + m.width && point.y >= m.y && point.y <= m.y + m.height,
+  );
+  if (drawing.value && props.editable && marks.value.length < maxAnnotations) origin = point;
 }
 function pointerMove(event: PointerEvent) {
   if (!pointers.has(event.pointerId) || !gesture) return;
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   const points = [...pointers.values()];
   if (points.length === 1 && gesture.points.length === 1) {
+    if (distance(points[0]!, gesture.points[0]!) > 5) tapped = undefined;
+    if (origin) {
+      draft.value = selectionRect(origin, imagePoint(event));
+      return;
+    }
     bounded({
       ...gesture.transform,
       x: gesture.transform.x + points[0]!.x - gesture.points[0]!.x,
@@ -98,16 +175,34 @@ function pointerMove(event: PointerEvent) {
   }
 }
 function pointerUp(event: PointerEvent) {
-  pointers.delete(event.pointerId);
+  if (!pointers.delete(event.pointerId)) return;
+  if (event.type === 'pointerup' && !pointers.size) {
+    if (origin && props.editable && marks.value.length < maxAnnotations) {
+      const box = selectionRect(origin, imagePoint(event));
+      if (
+        box.width * natural.value.width * transform.value.scale >= 6 &&
+        box.height * natural.value.height * transform.value.scale >= 6
+      ) {
+        active.value = marks.value.length;
+        emit('update:annotations', [...marks.value, { ...box, text: '' }]);
+        tapped = undefined;
+        if (active.value + 1 === maxAnnotations) drawing.value = false;
+      }
+    }
+    if (tapped !== undefined && tapped >= 0) selectMark(tapped);
+  }
+  resetStroke();
   snapshotGesture();
 }
 function wheel(event: WheelEvent) {
+  if (pointers.size) return;
   changeZoom(
     transform.value.scale * Math.exp(-event.deltaY * 0.0015),
     localPoint({ x: event.clientX, y: event.clientY }),
   );
 }
 function keyboard(event: KeyboardEvent) {
+  if (pointers.size) return;
   const movement: Record<string, Point> = {
     ArrowLeft: { x: 60, y: 0 },
     ArrowRight: { x: -60, y: 0 },
@@ -140,22 +235,37 @@ function cleanup() {
   observer = undefined;
   pointers.clear();
   gesture = undefined;
+  resetStroke();
   document.documentElement.style.overflow = previousOverflow;
 }
 watch(open, async (value) => {
   if (value) {
+    active.value = marks.value.length ? 0 : -1;
+    drawing.value = !!props.editable && marks.value.length < maxAnnotations;
     previousOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     await nextTick();
     if (!open.value || !dialog.value) return;
     dialog.value.showModal();
     fitView();
-    observer = new ResizeObserver(fitView);
+    observer = new ResizeObserver(() => {
+      if (
+        stage.value &&
+        (stage.value.clientWidth !== viewport.value.width ||
+          stage.value.clientHeight !== viewport.value.height)
+      ) {
+        resetStroke();
+        fitView();
+      }
+    });
     if (stage.value) observer.observe(stage.value);
   } else {
     dialog.value?.close();
     cleanup();
   }
+});
+onMounted(() => {
+  if (props.autoOpen) open.value = true;
 });
 watch(
   () => props.src,
@@ -182,17 +292,20 @@ onBeforeUnmount(() => {
     class="confirmation-trigger"
     :class="{ 'confirmation-compact': compact }"
     type="button"
-    aria-label="放大查看谱面确认图"
+    :aria-label="editable ? '框选批注' : reviewing ? '查看审核批注' : '放大查看谱面确认图'"
     @click="open = true"
   >
     <img :src="src" loading="lazy" alt="谱面确认图缩略视图" @error="failed = true" /><span
-      ><AppIcon name="expand" :size="17" />{{ compact ? '放大' : '放大查看确认图' }}</span
+      ><AppIcon :name="editable ? 'edit' : 'expand'" :size="17" />{{
+        editable ? '框选批注' : reviewing ? '查看审核批注' : compact ? '放大' : '放大查看确认图'
+      }}</span
     >
   </button>
   <Teleport to="body">
     <dialog
       ref="dialog"
       class="confirmation-dialog"
+      :class="{ 'review-dialog': reviewing }"
       :aria-labelledby="titleId"
       @cancel.prevent="close"
       @close="close"
@@ -232,32 +345,89 @@ onBeforeUnmount(() => {
             </UiButton>
           </div>
         </div>
-        <div
-          ref="stage"
-          class="confirmation-stage"
-          tabindex="0"
-          aria-label="确认图画布，方向键移动，加减键缩放，0 适应窗口，1 原始分辨率"
-          @pointerdown="pointerDown"
-          @pointermove="pointerMove"
-          @pointerup="pointerUp"
-          @pointercancel="pointerUp"
-          @lostpointercapture="pointerUp"
-          @wheel.prevent="wheel"
-          @keydown="keyboard"
-        >
-          <img
-            :src="src"
-            :style="imageStyle"
-            alt="完整分辨率谱面确认图"
-            draggable="false"
-            @load="loaded"
-            @error="
-              failed = true;
-              close();
-            "
+        <div class="confirmation-body">
+          <div
+            ref="stage"
+            class="confirmation-stage"
+            :class="{ drawing }"
+            tabindex="0"
+            aria-label="确认图画布，方向键移动，加减键缩放，0 适应窗口，1 原始分辨率"
+            @pointerdown="pointerDown"
+            @pointermove="pointerMove"
+            @pointerup="pointerUp"
+            @pointercancel="pointerUp"
+            @lostpointercapture="pointerUp"
+            @wheel.prevent="wheel"
+            @keydown="keyboard"
+          >
+            <img
+              :src="src"
+              :style="imageStyle"
+              alt="完整分辨率谱面确认图"
+              draggable="false"
+              @load="loaded"
+              @error="
+                failed = true;
+                close();
+              "
+            />
+            <div
+              v-for="(mark, index) in marks"
+              :key="index"
+              class="review-box"
+              :class="{ active: active === index }"
+              :style="boxStyle(mark)"
+              aria-hidden="true"
+            >
+              <span>{{ index + 1 }}</span>
+            </div>
+            <div
+              v-if="draft"
+              class="review-box draft"
+              :style="boxStyle(draft)"
+              aria-hidden="true"
+            ></div>
+          </div>
+          <AnnotationPanel
+            v-if="reviewing"
+            :marks="marks"
+            :active="active"
+            :editable="!!editable"
+            @select="selectMark"
+            @edit="changeMark"
+            @remove="changeMark()"
+            @finish="close"
           />
         </div>
-        <p class="confirmation-hint">双指或滚轮缩放 · 拖动查看 · 1:1 原始分辨率 · Esc 退出</p>
+        <div v-if="editable" class="review-controls">
+          <UiButton
+            type="button"
+            size="sm"
+            :variant="drawing ? 'filled' : 'glass'"
+            :aria-pressed="drawing"
+            :disabled="marks.length >= maxAnnotations"
+            @click="drawing = true"
+          >
+            <AppIcon name="edit" :size="16" />框选
+          </UiButton>
+          <UiButton
+            type="button"
+            size="sm"
+            :variant="drawing ? 'glass' : 'filled'"
+            :aria-pressed="!drawing"
+            @click="drawing = false"
+          >
+            <AppIcon name="move" :size="16" />移动
+          </UiButton>
+          <span>{{ marks.length >= maxAnnotations ? '已达批注上限' : '双指或滚轮缩放' }}</span>
+        </div>
+        <p v-else class="confirmation-hint">
+          {{
+            reviewing
+              ? '点击批注定位 · 双指或滚轮缩放 · 拖动查看'
+              : '双指或滚轮缩放 · 拖动查看 · 1:1 原始分辨率 · Esc 退出'
+          }}
+        </p>
       </template>
     </dialog>
   </Teleport>
@@ -319,6 +489,112 @@ onBeforeUnmount(() => {
 }
 .confirmation-dialog::backdrop {
   background: #14131be6;
+}
+.review-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  color-scheme: dark;
+}
+.review-dialog .confirmation-body {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 25vw, 360px);
+}
+.review-dialog .confirmation-stage {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.confirmation-stage.drawing,
+.confirmation-stage.drawing:active {
+  cursor: crosshair;
+}
+.review-box {
+  position: absolute;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 2px solid #e42a56;
+  background: #ff38620e;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #fff9;
+}
+.review-box.active {
+  box-shadow:
+    0 0 0 1px #fff,
+    0 0 0 5px #e42a5636;
+  background: #ff38621c;
+  z-index: 1;
+}
+.review-box.draft {
+  border-style: dashed;
+}
+.review-box span {
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+  font-weight: 750;
+  color: white;
+  background: #c51442;
+  border-radius: 4px 0 6px 0;
+}
+.review-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #23212f;
+  padding: 9px 6px max(9px, env(safe-area-inset-bottom));
+  border-top: 1px solid #ffffff10;
+}
+.review-controls button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  min-height: 38px;
+  font-size: 0.85rem;
+  border-radius: 24px;
+  cursor: pointer;
+}
+.review-controls button[aria-pressed='true'] {
+  color: #271d41;
+  background: #d1bfff;
+}
+.review-controls button:disabled {
+  opacity: 0.48;
+}
+.review-controls > span {
+  margin-left: 6px;
+  font-size: 0.72rem;
+  color: #c2bdd4;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .review-dialog .confirmation-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) min(35dvh, 270px);
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .review-dialog .confirmation-toolbar {
+    height: 54px;
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 10px;
+  }
+  .review-controls {
+    padding: 4px;
+  }
+  .review-dialog .confirmation-hint {
+    height: 28px;
+  }
+  .review-dialog .confirmation-body {
+    grid-template-columns: minmax(0, 1fr) 250px;
+  }
 }
 .confirmation-toolbar {
   display: flex;

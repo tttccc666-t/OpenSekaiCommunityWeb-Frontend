@@ -6,6 +6,7 @@ export const iconPaths: Record<string, string> = {
   flag: 'M5 21V4q3-2 7 0t8 0v10q-4 2-8 0t-7 0',
   send: 'm3 3 19 9-19 9 3-9-3-9Z M6 12h16',
   edit: 'm15 4 5 5 M4 20l5-1L20 8a3.54 3.54 0 0 0-5-5L4 14v6Z',
+  move: 'M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4M17 8l4 4-4 4',
   like: 'M7 10v11H3V10h4Z M7 10l5-8h2v6h6l1 3-3 10H7',
   dislike: 'M7 14V3H3v11h4Z M7 14l5 8h2v-6h6l1-3-3-10H7',
   comment: 'M21 11a8 8 0 0 1-8 8H8l-5 3V11a9 9 0 0 1 18 0Z M7 9h10 M7 13h7',

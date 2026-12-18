@@ -65,6 +65,7 @@ export interface AdminChartReport {
 }
 export interface AdminListing {
   id: number;
+  revision: number;
   chartId: number;
   chartTitle: string;
   statement: string;
@@ -211,6 +212,9 @@ export function parseAdminPage(value: unknown, tab: AdminTab, actorId: number): 
       if (
         tab === 'listings' &&
         (!zone(x.zone) ||
+          !integer(x.revision, 1) ||
+          (x.imageUrl !== null &&
+            x.imageUrl !== `/web-api/chart-media.php?id=${x.chartId}&kind=image`) ||
           !['statement', 'username', 'difficulty'].every((k) => text(x[k])) ||
           typeof x.playLevel !== 'number' ||
           !Number.isFinite(x.playLevel) ||

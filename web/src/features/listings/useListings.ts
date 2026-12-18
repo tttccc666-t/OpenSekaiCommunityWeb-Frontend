@@ -1,5 +1,10 @@
-import { readonly, shallowRef, watch } from 'vue';
+import { computed, readonly, shallowRef, watch, type Ref } from 'vue';
 import { postJson, readJson } from '../../lib/http';
+import {
+  isReviewAnnotation,
+  maxAnnotations,
+  type ReviewAnnotation,
+} from '../charts/reviewAnnotation';
 import { useSocialOwner } from '../social/useSocial';
 export interface ListingItem {
   id: number;
@@ -13,8 +18,14 @@ export interface ListingItem {
   statement?: string;
   status?: string;
   reviewNote?: string;
+  annotationCount?: number;
   reviewedAt?: string | null;
   createdAt?: string;
+}
+export interface ListingReview extends ListingItem {
+  annotations: ReviewAnnotation[];
+  imageUrl: string | null;
+  revision: number | null;
 }
 export interface ListingPage {
   viewerId: number;
@@ -63,12 +74,66 @@ export function parseListings(
           typeof item.statement !== 'string' ||
           typeof item.status !== 'string' ||
           typeof item.reviewNote !== 'string' ||
+          (item.annotationCount !== undefined &&
+            (!int(item.annotationCount) || item.annotationCount > maxAnnotations)) ||
           typeof item.createdAt !== 'string' ||
           (item.reviewedAt !== null && typeof item.reviewedAt !== 'string')))
     )
       throw new Error('上架申请数据格式异常，请重新加载。');
   }
   return value as unknown as ListingPage;
+}
+export function parseListingReview(value: unknown, user: number, id: number): ListingReview {
+  const page = parseListings(value, 'requests', user);
+  const item: unknown = page.items[0];
+  if (
+    page.items.length !== 1 ||
+    page.total !== 1 ||
+    !object(item) ||
+    item.id !== id ||
+    !Array.isArray(item.annotations) ||
+    item.annotations.length > maxAnnotations ||
+    !item.annotations.every(isReviewAnnotation) ||
+    (item.annotationCount !== undefined && item.annotationCount !== item.annotations.length) ||
+    (item.imageUrl !== null && item.imageUrl !== `/web-api/listings.php?view=image&id=${id}`) ||
+    (item.revision !== null && !int(item.revision))
+  )
+    throw new Error('审核结果数据格式异常，请重新加载。');
+  return item as unknown as ListingReview;
+}
+
+/** A notification can refer to a much older request, independent of the currently visible page. */
+export function useListingReview(requestId: Readonly<Ref<number | null>>) {
+  const owner = useSocialOwner();
+  const result = shallowRef<ListingReview | null>(null);
+  async function load() {
+    const id = requestId.value;
+    if (!id || !owner.userId()) return;
+    const identity = owner.identityKey();
+    const next = await owner.run(false, async (signal, user) =>
+      parseListingReview(
+        await readJson<unknown>(`/web-api/listings.php?view=review&id=${id}`, signal),
+        user!,
+        id,
+      ),
+    );
+    if (next && id === requestId.value && identity === owner.identityKey()) result.value = next;
+  }
+  watch(
+    [owner.identityKey, requestId],
+    () => {
+      owner.reset();
+      result.value = null;
+      void load();
+    },
+    { immediate: true, flush: 'sync' },
+  );
+  return {
+    review: computed(() => result.value),
+    reviewPending: readonly(owner.pending),
+    reviewError: readonly(owner.error),
+    retryReview: load,
+  };
 }
 export function useListings(view: 'charts' | 'requests') {
   const owner = useSocialOwner(),
