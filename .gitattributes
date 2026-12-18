@@ -1,0 +1,4 @@
+* text=auto eol=lf
+web/src/features/game/vendor/** -text whitespace=cr-at-eol
+# Preserve the bundled upstream license bytes, including its blank-line padding.
+web/src/features/tools/engine/AGPL.txt -text whitespace=-blank-at-eol

@@ -1,0 +1,1267 @@
+{
+  "schema": 1,
+  "license": "AGPL-3.0-only",
+  "scope": "frontend-only",
+  "files": [
+    {
+      "path": "package-lock.json",
+      "bytes": 104830,
+      "sha256": "ae45480a330561270e35b77120bb0c94923c21359fdfcc2c4a389de51de0b0fd"
+    },
+    {
+      "path": "package.json",
+      "bytes": 805,
+      "sha256": "3cb059b411372fe7f566072798da50d33fc4a79bdb28248292588bf5a26b082b"
+    },
+    {
+      "path": "scripts/check-secrets.mjs",
+      "bytes": 19429,
+      "sha256": "d8f9f901eb285629d6ed411376d85b7a908efdf099fb20241eaa0af81e60a848"
+    },
+    {
+      "path": "scripts/frontend-source.mjs",
+      "bytes": 27398,
+      "sha256": "1b91cfabf13631d1da6ff2d30b9c37dd1819800f56bd65878c2ecf8f8704eb4d"
+    },
+    {
+      "path": "web/LICENSE",
+      "bytes": 34523,
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef"
+    },
+    {
+      "path": "web/index.html",
+      "bytes": 602,
+      "sha256": "595f7f4d37d4bd07385946ce67cd8b76eb984d6abcdb65776eedbc604bd119f6"
+    },
+    {
+      "path": "web/package.json",
+      "bytes": 937,
+      "sha256": "32120a758fbb2700b97d6d2dbc384c52dec0d578c3066ca90342a7c781401cf4"
+    },
+    {
+      "path": "web/public/favicon.svg",
+      "bytes": 642,
+      "sha256": "9bbd288e9471a16e538b6338f3f088f9f6afb8063a9930c3d63a9bbadd0aac4c"
+    },
+    {
+      "path": "web/src/App.vue",
+      "bytes": 8971,
+      "sha256": "89bfb0868933e142a7f7169ea925ddbe8d34e7c27c652604251434b37d5f859d"
+    },
+    {
+      "path": "web/src/assets/fonts/NotoSansCJKsc-VF.woff2",
+      "bytes": 14248968,
+      "sha256": "39fa940b0654ddae33667c444245b33dad9c18e10d3af2139cde7e2a1eb3070d"
+    },
+    {
+      "path": "web/src/assets/fonts/OFL.txt",
+      "bytes": 4301,
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
+    },
+    {
+      "path": "web/src/assets/game/sekai-background.png",
+      "bytes": 1528719,
+      "sha256": "81cc950b76a6eb0c02206a8a4074336fe02beb0075b3cd81ec3439c48bfeddf7"
+    },
+    {
+      "path": "web/src/components/AppIcon.vue",
+      "bytes": 457,
+      "sha256": "cb9467ec6f08e8113645ae57ddfbb786d319f4b6070d62f3653b263af714c7c2"
+    },
+    {
+      "path": "web/src/components/CoverImage.vue",
+      "bytes": 2245,
+      "sha256": "4bd38aab3df39c9c8f08da578240eebd8bdd6df5e64c0f8afa2711e9de2a16ae"
+    },
+    {
+      "path": "web/src/components/NotFoundPage.vue",
+      "bytes": 339,
+      "sha256": "e65be9ac2e7b3877b68f1771b15985a9e850ef25ec09d9d4ecee07fd333cbf5c"
+    },
+    {
+      "path": "web/src/components/PublicAvatar.vue",
+      "bytes": 2217,
+      "sha256": "f3e8b0702aba516f455b9a82f8bd9bcd0cd6e16153ecfca21c6d52373ce31b4f"
+    },
+    {
+      "path": "web/src/components/SelectMenu.vue",
+      "bytes": 13781,
+      "sha256": "ac2c9efaef97201453dbdc9a783d025496d74f0f9acd7364b3910acec95162c6"
+    },
+    {
+      "path": "web/src/components/TabletRail.vue",
+      "bytes": 3510,
+      "sha256": "5ad7f524eedf5c0e3ec6ebd10d6e1422bd0fb3067792472dac4a124da70ff0ab"
+    },
+    {
+      "path": "web/src/components/UiButton.vue",
+      "bytes": 2862,
+      "sha256": "b69df4503257bacbedd10a2b756474222aa450d0b4054b71706ce6cc1afe5d7b"
+    },
+    {
+      "path": "web/src/components/UiLink.vue",
+      "bytes": 2244,
+      "sha256": "2df4325e171e1fabcda3dda709830d79ca57055468bac6703f31ee52579e94df"
+    },
+    {
+      "path": "web/src/components/UiSelect.vue",
+      "bytes": 2026,
+      "sha256": "1ca87b7b26af51d3377e73ee8d8322cafcf9cc55c45d3c3095736d925a00946a"
+    },
+    {
+      "path": "web/src/components/iconPaths.ts",
+      "bytes": 3932,
+      "sha256": "97dc0481e75add1db5045eeefba8643f810f5df8016d71ad76a481749a4d21cb"
+    },
+    {
+      "path": "web/src/components/selectOptions.ts",
+      "bytes": 2192,
+      "sha256": "3bb82e98ad8771d0f45deb5be66bd0678ca9c2e021a82c66563ae24b4612056e"
+    },
+    {
+      "path": "web/src/components/uiContent.ts",
+      "bytes": 1479,
+      "sha256": "6455e11583c59e0197a4ee9147a5953380b89b3479e6a0f57c1e364e4df5dffc"
+    },
+    {
+      "path": "web/src/features/account-email/EmailChangePanel.vue",
+      "bytes": 13079,
+      "sha256": "e64bf987cd343ad0afcee148c02c5c0b251dc8180b76f3bd4f9273a4af1b521f"
+    },
+    {
+      "path": "web/src/features/account-email/contract.ts",
+      "bytes": 3079,
+      "sha256": "62a7aabb43c62f4d7b724155d6cc13b39d5b6755a241e1a010349e5cba0b5192"
+    },
+    {
+      "path": "web/src/features/account-email/useEmailChange.ts",
+      "bytes": 4521,
+      "sha256": "88ba73d81e94e5b63ee09d1faaf65cfc47e2ca9560495f45a7f6bb2a2846b0be"
+    },
+    {
+      "path": "web/src/features/account/AccountPage.vue",
+      "bytes": 6928,
+      "sha256": "171a7be5079b1c4b01c978978928ba197646125e59d338a6332bc2343cbfb36d"
+    },
+    {
+      "path": "web/src/features/account/LoginPage.vue",
+      "bytes": 22007,
+      "sha256": "a9db01fa9e2fbecacec03bc9173d0ab26ec4da149ef96ce2ba4042cb5ab72a3e"
+    },
+    {
+      "path": "web/src/features/account/TurnstileChallenge.vue",
+      "bytes": 4424,
+      "sha256": "9d18af03d039e27e51a10d7e40d67e453a14622e8fef3beeb78d7b3a79410607"
+    },
+    {
+      "path": "web/src/features/account/account.css",
+      "bytes": 9191,
+      "sha256": "5032ac6fe4db144069b19f6a29565e564b2b697a85e63468e9516d0b62448ef9"
+    },
+    {
+      "path": "web/src/features/account/contract.ts",
+      "bytes": 7452,
+      "sha256": "c791ce400abf1a2c5ee5299587ff321303b78560f8ab194714ca80d19b532361"
+    },
+    {
+      "path": "web/src/features/account/emailFlow.ts",
+      "bytes": 2244,
+      "sha256": "e7f1850f7539ec0db193385e246b30b5667cffbdeafd55b82a6ec28859296a96"
+    },
+    {
+      "path": "web/src/features/account/turnstile.ts",
+      "bytes": 1418,
+      "sha256": "edbc3b4ae75c340f37ddab43654f064a1b6c13e4262f0d548c2a4377942b5176"
+    },
+    {
+      "path": "web/src/features/account/useAccount.ts",
+      "bytes": 9329,
+      "sha256": "211e153713efc960f670fe63c0a4e12b380cfffd03a2d79008f2452ef2a6b348"
+    },
+    {
+      "path": "web/src/features/admin/AdminPage.vue",
+      "bytes": 20290,
+      "sha256": "c41ef5955de06b40630088c7fb1454174171fc60d250f60b03ff473e39877c64"
+    },
+    {
+      "path": "web/src/features/admin/AdminUserDialog.vue",
+      "bytes": 7484,
+      "sha256": "3de4390e37c694f85092710f5e07c37baec2f99ae4be82d1536385b4e63cbbfc"
+    },
+    {
+      "path": "web/src/features/admin/ChartGovernancePanel.vue",
+      "bytes": 9145,
+      "sha256": "6167968e84d8e9bc40d87466094df7b3c62657a9473600cd6708ad39c000a433"
+    },
+    {
+      "path": "web/src/features/admin/DomainPanel.vue",
+      "bytes": 3981,
+      "sha256": "8b61757ddad28274d5c521b6e7b84c88ca76c9ef67ff64bf65c652db0c056ba4"
+    },
+    {
+      "path": "web/src/features/admin/admin.css",
+      "bytes": 10030,
+      "sha256": "d1a14594a5438e4e354a0f1e081ee6e7b5d54025f385c1b5819c79746a7b3fe5"
+    },
+    {
+      "path": "web/src/features/admin/chartGovernance.ts",
+      "bytes": 2257,
+      "sha256": "baf6b7270a1e936d85a7a5433f0cf7c5a01b68325dd0099a44c9de856db04aa8"
+    },
+    {
+      "path": "web/src/features/admin/contract.ts",
+      "bytes": 7000,
+      "sha256": "146b1096569c3c062a015589f380454a87c453aeffae6cf7d6174335af003878"
+    },
+    {
+      "path": "web/src/features/admin/useAdmin.ts",
+      "bytes": 3994,
+      "sha256": "acb3c4d673257bad908c1455e7765716d62c49ec6c54e55779efa2c5413229de"
+    },
+    {
+      "path": "web/src/features/admin/useChartGovernance.ts",
+      "bytes": 3602,
+      "sha256": "9652a8c57094ccd0c9987b0d7334fd60ebb71694e66790e0e7d587101c797331"
+    },
+    {
+      "path": "web/src/features/artists/ArtistCard.vue",
+      "bytes": 5330,
+      "sha256": "1f8f1d609b7e09c1b243d568034a0214bf910cca4be0e6990f0ca3fa8994ba8b"
+    },
+    {
+      "path": "web/src/features/artists/ArtistPage.vue",
+      "bytes": 13498,
+      "sha256": "721483238705c40e4674a426433a04b57aa530ec7c6e6a50ab56b47af643a4a4"
+    },
+    {
+      "path": "web/src/features/artists/ArtistPagination.vue",
+      "bytes": 3553,
+      "sha256": "6123109b0ca747cf0743014f2f48cfa0db2c11cec7995108b4a02cfeb1dcbbf0"
+    },
+    {
+      "path": "web/src/features/artists/ArtistsPage.vue",
+      "bytes": 7620,
+      "sha256": "38607f9625cc0a4072bd72b0fe353de52b603de37d7710ea80e73f63bffeda52"
+    },
+    {
+      "path": "web/src/features/artists/RepairArtistPage.vue",
+      "bytes": 2724,
+      "sha256": "a6ffda9375ea0f5db6e2a2cad390cce179868d7ed979f83cee7edded4d9f5250"
+    },
+    {
+      "path": "web/src/features/artists/contract.ts",
+      "bytes": 2099,
+      "sha256": "cd4ef2d9ef05cfe27464a432a118addd8faaf7a3a87d3d91ee988330238c87cc"
+    },
+    {
+      "path": "web/src/features/artists/query.ts",
+      "bytes": 2498,
+      "sha256": "f3c8c4e6a942e3c78ef6e33e42ab8a573447227cb42a8c90b73b8e1112160c03"
+    },
+    {
+      "path": "web/src/features/artists/types.ts",
+      "bytes": 740,
+      "sha256": "88162e057befce7f0c7b87154832b107f49dd4efc9223c5aebff62de512fe53c"
+    },
+    {
+      "path": "web/src/features/artists/useArtists.ts",
+      "bytes": 2153,
+      "sha256": "55eaa76a8e62eb2ffb182482d82537f6447d5fafdb0b733473f70c24d2532058"
+    },
+    {
+      "path": "web/src/features/catalog/CatalogAdvancedForm.vue",
+      "bytes": 5099,
+      "sha256": "1e5961eb6e7f2ecba4980edbbda1ea67937aa32048cf93d1e29811962bfcc829"
+    },
+    {
+      "path": "web/src/features/catalog/CatalogEntry.vue",
+      "bytes": 504,
+      "sha256": "8e1c75c2291bdb6ce0311c5ed8c65ae4a86b362a50c0fb64bcee701323db8812"
+    },
+    {
+      "path": "web/src/features/catalog/CatalogFilters.vue",
+      "bytes": 14421,
+      "sha256": "53f852cb22ad34c6c5dd66ccb17edd283ba82629b257be9a955050df1232ea7f"
+    },
+    {
+      "path": "web/src/features/catalog/CatalogPage.vue",
+      "bytes": 16560,
+      "sha256": "f7851fd5870c968b8d20eed117a76e0ebb3cd844c18e22ef4cd10c107671c127"
+    },
+    {
+      "path": "web/src/features/catalog/ChartCard.vue",
+      "bytes": 10991,
+      "sha256": "444ff57eb4ec79554ab69d97a6e553d494a66e699e3be8e84f17f8bdd0482354"
+    },
+    {
+      "path": "web/src/features/catalog/ChartCardSkeleton.vue",
+      "bytes": 2402,
+      "sha256": "8da4e7c53378dd661b041e3baff60eed6efc1e6dd36b9aec2b8ed8be6a710b3d"
+    },
+    {
+      "path": "web/src/features/catalog/contract.ts",
+      "bytes": 2468,
+      "sha256": "be439aeeecfb2f863192086ddbf84c55e19aa7b53d1a338900a95dcacf48eca0"
+    },
+    {
+      "path": "web/src/features/catalog/preferenceQuery.ts",
+      "bytes": 1265,
+      "sha256": "c38a8194ad0af84f299d1840cdd27d265f4733652c1d4ad66b80676248d42903"
+    },
+    {
+      "path": "web/src/features/catalog/query.ts",
+      "bytes": 1927,
+      "sha256": "c73ca4305eb93285b706a61966f27bcfd5fff2320e2ed82e91feb231ed8bda18"
+    },
+    {
+      "path": "web/src/features/catalog/types.ts",
+      "bytes": 1463,
+      "sha256": "73c9edfa1918c8a714aa000f45896a8da93dd8236debb0814bdaa44de6fd10e9"
+    },
+    {
+      "path": "web/src/features/catalog/useCatalog.ts",
+      "bytes": 1307,
+      "sha256": "2edf37de2418e5599ca9eecd9fdf2021dd2b92a1ad89ca839a649583fa654e39"
+    },
+    {
+      "path": "web/src/features/chart-actions/ChartTools.vue",
+      "bytes": 17504,
+      "sha256": "3865bb0300aef5745674be9308a0bd5f407e8a84a0900d901bc2dd1df6909ce9"
+    },
+    {
+      "path": "web/src/features/chart-actions/TranslationReviewPage.vue",
+      "bytes": 27069,
+      "sha256": "2b1a0e98adabd0c69b3aa63aec14a6b24051d080ea94bf5f84fbbb0a0c89218a"
+    },
+    {
+      "path": "web/src/features/chart-actions/contract.ts",
+      "bytes": 3077,
+      "sha256": "a0cf9e97b34bb4c717a2c77f4a138663e91a4cd9b0c6752b7af4009f7889d467"
+    },
+    {
+      "path": "web/src/features/chart-actions/useChartTools.ts",
+      "bytes": 2635,
+      "sha256": "bb4231b4134a4517828fd3d7683875e814ab718f7de03787bdd85191a5f5d90d"
+    },
+    {
+      "path": "web/src/features/chart-actions/useTranslationAdmin.ts",
+      "bytes": 5068,
+      "sha256": "cdcf3dd56f24fc629b1422c4476eafb7ed047bd661e490a84406ebbc4b0ae592"
+    },
+    {
+      "path": "web/src/features/chart-delete/DeleteChartButton.vue",
+      "bytes": 329,
+      "sha256": "8b55bfacf0d6d3f9e115e6cb7f6533ef49d96e81cded3f582888d23218553bf1"
+    },
+    {
+      "path": "web/src/features/chart-delete/DeleteChartsButton.vue",
+      "bytes": 8905,
+      "sha256": "06d557645e259951d185c9aff703717ba38ae439e0a9e04aed12308c328f6c69"
+    },
+    {
+      "path": "web/src/features/chart-delete/DeletionJobsPanel.vue",
+      "bytes": 6254,
+      "sha256": "ae1e43b3bfca1366ac88fda643f023c5c8e57ad6c5139dfc27b08de395db03a7"
+    },
+    {
+      "path": "web/src/features/chart-delete/contract.ts",
+      "bytes": 4121,
+      "sha256": "52fa7bb232ff2217f868b8bc2de88ea62e2c5076e536de9740d7f4bc122d9d7c"
+    },
+    {
+      "path": "web/src/features/chart-delete/useChartDelete.ts",
+      "bytes": 4919,
+      "sha256": "cb32e8d4af15df30115ca4a5bddc1cdd144bd1e986ffdc4e68dd8eecbc98068b"
+    },
+    {
+      "path": "web/src/features/chart-render/RenderChartButton.vue",
+      "bytes": 4756,
+      "sha256": "09738a0a1345216ab658d21162d251ab6b5b2d4b2f8892ead82c90917db9cc10"
+    },
+    {
+      "path": "web/src/features/chart-render/contract.ts",
+      "bytes": 2625,
+      "sha256": "05baee9f57742d5d843c22c3b968bde7cfe846b30adb7e68fc5cdcc80495886d"
+    },
+    {
+      "path": "web/src/features/chart-render/useChartRender.ts",
+      "bytes": 3495,
+      "sha256": "15c246f34c19ff33bc90fba5f3cc7e54bdecd1cb84bdb6d3f0a872d12091114d"
+    },
+    {
+      "path": "web/src/features/chart-workspace/WorkspaceDetailPage.vue",
+      "bytes": 8610,
+      "sha256": "e66eb0774c818eb7535070e4696f086192d1c06f1305106321c9ed358b215d5d"
+    },
+    {
+      "path": "web/src/features/chart-workspace/WorkspacePage.vue",
+      "bytes": 20269,
+      "sha256": "cd1a2c924e7d4a66d6c35ab3a3c7c5a19462194a28c8216a4d7ab169e2bc4eaf"
+    },
+    {
+      "path": "web/src/features/chart-workspace/contract.ts",
+      "bytes": 9428,
+      "sha256": "9da6ac222dd9a620e75545337c1feb4f41855575a13405472417a9beeb9e04f1"
+    },
+    {
+      "path": "web/src/features/chart-workspace/useWorkspace.ts",
+      "bytes": 4663,
+      "sha256": "853a7896615633159b5d3f46bbe845d38882b168704927aaf30d5715c438f508"
+    },
+    {
+      "path": "web/src/features/charts/AudioPlayer.vue",
+      "bytes": 15264,
+      "sha256": "0dd1210625bbba8bcc7baf4c5cc88573e0393512134eec1f770f49aaca0270de"
+    },
+    {
+      "path": "web/src/features/charts/ChartActions.vue",
+      "bytes": 2868,
+      "sha256": "f2583a627d2ddd581f02b0132377666cf5fb5c62b7a45b82d2b2f7946d570732"
+    },
+    {
+      "path": "web/src/features/charts/ChartPage.vue",
+      "bytes": 21215,
+      "sha256": "3553acbb9b1a32aa48e8cefffec2cd5464981a8284847ad9627f4a6f149bb5ae"
+    },
+    {
+      "path": "web/src/features/charts/ConfirmationImage.vue",
+      "bytes": 12230,
+      "sha256": "55989893b48df0c7cb552d8722ecf727449535d3840b110b285401a8cec493a9"
+    },
+    {
+      "path": "web/src/features/charts/PreviewPage.vue",
+      "bytes": 3437,
+      "sha256": "ec5f5c02b36201257d813cddd6d7fc9ea1f08335e9f0ef0eaf1950feae967b94"
+    },
+    {
+      "path": "web/src/features/charts/contract.ts",
+      "bytes": 2643,
+      "sha256": "c9c31f31dec4945058683fe67d981ce0fd4b0feafd19df1e42c65b655fe94731"
+    },
+    {
+      "path": "web/src/features/charts/distribution.ts",
+      "bytes": 3268,
+      "sha256": "e2825bf555fbd9abc6169d451c3437e5245e472d48364057c6fd4858ccac20fa"
+    },
+    {
+      "path": "web/src/features/charts/query.ts",
+      "bytes": 1047,
+      "sha256": "7fb70264ea70ef7625c5514d436e997ea762e8a42c845fe14a5a7340b82124ba"
+    },
+    {
+      "path": "web/src/features/charts/types.ts",
+      "bytes": 836,
+      "sha256": "6f02852cd1159c4b58426f57ef607d80653c8ef8d6361456913cc4bf385deac1"
+    },
+    {
+      "path": "web/src/features/charts/useChart.ts",
+      "bytes": 1735,
+      "sha256": "3f6a99d5098c68fc858659b20a9392cdb43371334b6ce37bbcea9eab13985126"
+    },
+    {
+      "path": "web/src/features/charts/useChartView.ts",
+      "bytes": 2014,
+      "sha256": "08fb382b8bc1c5fd3c79c7083e43938d7d099739bb9583f09b2aa75a62c8a906"
+    },
+    {
+      "path": "web/src/features/charts/useDistribution.ts",
+      "bytes": 2737,
+      "sha256": "059b913ec52c22ac72e44f0bbf88578e676a3dbbe701629fb14cfc93dd037451"
+    },
+    {
+      "path": "web/src/features/charts/viewerGeometry.ts",
+      "bytes": 1275,
+      "sha256": "e2640f38f43a6237116cd941d0346646bc6928b901c0104e16703023ba48384b"
+    },
+    {
+      "path": "web/src/features/community/AboutPage.vue",
+      "bytes": 10382,
+      "sha256": "47d3989f104f06af1c6b471d10fa3cc9b2cc8c0460ceeb12ad4d02f2c1b4de99"
+    },
+    {
+      "path": "web/src/features/community/AboutTabs.vue",
+      "bytes": 843,
+      "sha256": "c3590aafc844f92303555c4e274a5b951442aefae9131c03c279e252860adde6"
+    },
+    {
+      "path": "web/src/features/community/AfdianLogo.vue",
+      "bytes": 2236,
+      "sha256": "9854136c1550e4f2a2927f283c51b746006e6df88ed2d5247b5a427d6989ae0d"
+    },
+    {
+      "path": "web/src/features/community/AnnouncementPage.vue",
+      "bytes": 2056,
+      "sha256": "1b29d07ef1d35486b513c4e84de06cd365de44d1aa9c99730fe2c879fb5cc45c"
+    },
+    {
+      "path": "web/src/features/community/AnnouncementsPage.vue",
+      "bytes": 3588,
+      "sha256": "23f8066777f13eb294aea0699f2b637ae522b922bdc937a6df562e07688a5374"
+    },
+    {
+      "path": "web/src/features/community/CommunitySearch.vue",
+      "bytes": 4029,
+      "sha256": "bff88b51d6afb38be6d5439506b15bedfa1a7af71f176cf34209a217dbe7a689"
+    },
+    {
+      "path": "web/src/features/community/CommunityState.vue",
+      "bytes": 1066,
+      "sha256": "d28cd546d00f66020d7ea73dd62c8529e6eccb30f66e2b71683ec079fd03e4a2"
+    },
+    {
+      "path": "web/src/features/community/EventPage.vue",
+      "bytes": 7211,
+      "sha256": "d239edb98998611bb0ef52d330370fe8496745b4829e68af93d4e6d0822452ca"
+    },
+    {
+      "path": "web/src/features/community/EventsPage.vue",
+      "bytes": 3807,
+      "sha256": "216e3d30af8523ef2b9bab5ee12a3cd39b571ca82dc6577274a4494bb3fb0a30"
+    },
+    {
+      "path": "web/src/features/community/FriendsPage.vue",
+      "bytes": 3625,
+      "sha256": "14eed9aac7dd8c38db7b55fb0b40fea412404b5bf881528216174cd7b6a7adb2"
+    },
+    {
+      "path": "web/src/features/community/SafeMarkdown.vue",
+      "bytes": 3516,
+      "sha256": "9b2edb240c3b978f38099e9aca4e0ed2941333d665169948a37c30e21ef0ed6e"
+    },
+    {
+      "path": "web/src/features/community/SponsorsPage.vue",
+      "bytes": 5145,
+      "sha256": "27ebac77a11aa5715b8a047dade30bafcd87f39579134137168c95c0de87dcc2"
+    },
+    {
+      "path": "web/src/features/community/community.css",
+      "bytes": 1917,
+      "sha256": "19f6a0e8c6b301128ca56394a51f3db81c271f6497d83080c8c32cf8093149cc"
+    },
+    {
+      "path": "web/src/features/community/contract.ts",
+      "bytes": 3550,
+      "sha256": "37a6f62bdbf86636f968880cdd1879e28d312c8b4170573faf3f1b8bf00c013f"
+    },
+    {
+      "path": "web/src/features/community/markdown.ts",
+      "bytes": 2572,
+      "sha256": "bf625fa9e76f9fa5ecd8c0e3ced6001c97937fcf20777ee8fe008bc205161c5a"
+    },
+    {
+      "path": "web/src/features/community/query.ts",
+      "bytes": 2970,
+      "sha256": "b294cda0639166786d47eb1c3bd6fa8f2e884faadad4c4db3d9dc8d58000b446"
+    },
+    {
+      "path": "web/src/features/community/types.ts",
+      "bytes": 1564,
+      "sha256": "c7038ec479d1252871c5c4e47cd77c507d1e8ffffdbc1a64ee696df38972724e"
+    },
+    {
+      "path": "web/src/features/community/urls.ts",
+      "bytes": 1093,
+      "sha256": "2ca0484e95dfe80723f934d332ea3c5f1c2caa648d2446071c05449fde6f46e8"
+    },
+    {
+      "path": "web/src/features/community/useCommunity.ts",
+      "bytes": 1897,
+      "sha256": "0787144000efbafdca64a037a0360f7d159387200e8a429e5e62ce4e464b885e"
+    },
+    {
+      "path": "web/src/features/community/useCommunityList.ts",
+      "bytes": 1495,
+      "sha256": "a77ada1676a7bafa0b4c5104a04a15df49f0e3aa9dbbf83f42379fab7fc7653f"
+    },
+    {
+      "path": "web/src/features/content-admin/ContentActionIcon.vue",
+      "bytes": 499,
+      "sha256": "51a65d29a602c123ff614d50535b8b09fc2c4ea9a59ab3c300019e442bc78af6"
+    },
+    {
+      "path": "web/src/features/content-admin/ContentAdminPage.vue",
+      "bytes": 10687,
+      "sha256": "686a786c3d00e7ca55d1afada45b033406cca8dc0278eb2bbc5e54b160754903"
+    },
+    {
+      "path": "web/src/features/content-admin/ContentEditor.vue",
+      "bytes": 13038,
+      "sha256": "aad2207d566c5cb42f7f8c7b06cef36fd97c2d767828ceff7ce4b8d4d8e3c142"
+    },
+    {
+      "path": "web/src/features/content-admin/content-admin.css",
+      "bytes": 8333,
+      "sha256": "1811e8da1790bd407e741e4bb720b855703da2a975ebda44b0be1401dfc8a69c"
+    },
+    {
+      "path": "web/src/features/content-admin/contract.ts",
+      "bytes": 4905,
+      "sha256": "ef3eadb99feed64ce1418f174d479db2dd7c59d4afbf85ef7653165097f69ac7"
+    },
+    {
+      "path": "web/src/features/content-admin/useContentAdmin.ts",
+      "bytes": 5591,
+      "sha256": "6d5c907fbe1a8de0a78d7a4e627d8cb291138028ea0d07fa156495563bcf51a2"
+    },
+    {
+      "path": "web/src/features/event-actions/EventChartSummary.vue",
+      "bytes": 3212,
+      "sha256": "dc5b0bc8d2ea889dc1fdb1ed05dca43f58d672b37bd088072dcc97b9782fc17d"
+    },
+    {
+      "path": "web/src/features/event-actions/EventParticipation.vue",
+      "bytes": 16095,
+      "sha256": "bcc60ddb66a4e0a172199a02fc308d5786dd380b820030e3eccfe761370dfbcd"
+    },
+    {
+      "path": "web/src/features/event-actions/EventReviewPage.vue",
+      "bytes": 21149,
+      "sha256": "f1d96d89ae4e9998d264ee0458ca03e4c8d8ad6df1ca42e8e5e39ebdc5074192"
+    },
+    {
+      "path": "web/src/features/event-actions/contract.ts",
+      "bytes": 7631,
+      "sha256": "3a6660a97c65dca9c8cbbecd6aa32739442a91c4048a101a0e92024e853bfd47"
+    },
+    {
+      "path": "web/src/features/event-actions/useEventActions.ts",
+      "bytes": 3621,
+      "sha256": "b2b10457fc8b9fab788af2dd291341257a2dcd120da1dd83cae2ab2075d5fc82"
+    },
+    {
+      "path": "web/src/features/game/GameFilterFields.vue",
+      "bytes": 5043,
+      "sha256": "72e74ded697edb7f0405cef01c74f678e538b741a3e85362c573480db0fe338b"
+    },
+    {
+      "path": "web/src/features/game/GameLoading.vue",
+      "bytes": 1064,
+      "sha256": "27f5c9b56b9eef5fb7b19f1bffd95bb9ae7a7b6c64fc5e2e389d0011892d29e6"
+    },
+    {
+      "path": "web/src/features/game/GameNavigation.vue",
+      "bytes": 9182,
+      "sha256": "4632a5171adff19f37c6800f5fce01f0f59604d221f1c47d113ed82892978113"
+    },
+    {
+      "path": "web/src/features/game/GamePlaza.vue",
+      "bytes": 26703,
+      "sha256": "337e78d3135438d6f35a420117b339ddfa61ec73a27ce5a6ae21deefbf9dffe7"
+    },
+    {
+      "path": "web/src/features/game/GameTapEffect.vue",
+      "bytes": 3022,
+      "sha256": "d7669fbbe64a32b5f32d1f0f9e8663b308ac584b724cf99fdec7611325a1204a"
+    },
+    {
+      "path": "web/src/features/game/VerticalPreview.vue",
+      "bytes": 8013,
+      "sha256": "671b7c880e34f8a984a980e8ffed3400d58b42eba9c77971927e44b385af2129"
+    },
+    {
+      "path": "web/src/features/game/audio.ts",
+      "bytes": 612,
+      "sha256": "35d6d078422704dddddc6ce7053b004fbbd224e2257c9b73dadb83d420071d3f"
+    },
+    {
+      "path": "web/src/features/game/game.css",
+      "bytes": 21877,
+      "sha256": "2d89689a57f43c9b0cc6225142b1577be0fc5bf7d46bc577857dcdb973bbd7ec"
+    },
+    {
+      "path": "web/src/features/game/source-module.d.ts",
+      "bytes": 100,
+      "sha256": "80997e1fe0ecd0f64eeca5c7b105e35e243497cb30d9aec97b743877954d2f4c"
+    },
+    {
+      "path": "web/src/features/game/vendor/LICENSE.txt",
+      "bytes": 35823,
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809"
+    },
+    {
+      "path": "web/src/features/game/vendor/score-model.js",
+      "bytes": 53051,
+      "sha256": "9e0a6bc1879acb080aa52b562b38fabcfe81a5f98d344c6d4cf5c82a2c475d2a"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_0.png",
+      "bytes": 13528,
+      "sha256": "f5502c5d516731b91f71a13b84aa9ade2e352bdc7f345cff7fabebb77c4e8d92"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_1.png",
+      "bytes": 6745,
+      "sha256": "3a34c37ddcb82fa9bfe951846af09a7cc02db263b5385a3b3bbeafdb952978a5"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_2.png",
+      "bytes": 6723,
+      "sha256": "1c3b63fb65c22cc93cbda70e1d8533ffa4f040ac4ca84a065df94373b4e92dd0"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_3.png",
+      "bytes": 6393,
+      "sha256": "fbcc5683b3c3e9584454095408ed2b96fc5e03b320dc84f3bc73e7f126ab28d1"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_4.png",
+      "bytes": 5531,
+      "sha256": "4dfba1b6c216ccfa5268f77234b2b1da38608842e924a0a5dabad2b383fc872b"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_5.png",
+      "bytes": 11585,
+      "sha256": "eb1009b4258cada4c5e878b61b87f21cf5a4307460d112095f0171d62b9c59f9"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_6.png",
+      "bytes": 5356,
+      "sha256": "4cac534fc0686d27ec355499f7544b90a0e8d063fdf572f4036b4202d59af14b"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_01.png",
+      "bytes": 14776,
+      "sha256": "b960b58157f1c1911df2c4447b0395c2e16057734d51f7b0e65316f40ae70bea"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_01_diagonal.png",
+      "bytes": 19203,
+      "sha256": "9c13173fb23a829963579c69f1b50ada6ca8054199cc9e497174c394b33742ff"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_02.png",
+      "bytes": 20106,
+      "sha256": "24a4c6ce5e37a101b4d6d45e4e722c76d2af0af605871b1ddbdd1f78c705626d"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_02_diagonal.png",
+      "bytes": 24239,
+      "sha256": "e8b1ac02284ef10c7ea3879553a3efa58da35f9802b7f429cd42521c2ec12c64"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_03.png",
+      "bytes": 28051,
+      "sha256": "55a8aecb95f4ba3cdda1fa0736ad7b343b37954c7c0ded6cd31cc437463aaa38"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_03_diagonal.png",
+      "bytes": 33354,
+      "sha256": "d2df4f7c37fb55ee330a7be4f0c28b40250577294ed97668051660af3a374342"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_04.png",
+      "bytes": 36239,
+      "sha256": "cfb095c5d94141e815081a20bfabd93ee8d7cac79ff7f824351f4700152d0312"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_04_diagonal.png",
+      "bytes": 40413,
+      "sha256": "f0fa9f0417afba508ad8467a7be66f3edbca24c29b337aeab4145a8fcb806197"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_05.png",
+      "bytes": 44535,
+      "sha256": "c8a03b1255481c1f525dfdd394fe85df0788356cff16cc47d917df151868175d"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_05_diagonal.png",
+      "bytes": 48885,
+      "sha256": "0a439d3c4c0f6f45ebf326087a674312608b5432ce774e3675c0a33698076fe6"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_06.png",
+      "bytes": 52177,
+      "sha256": "9de8230cbfe834da0d000aa5639b79071d1b635db2a9a4808e7a36a0d5ea734e"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_06_diagonal.png",
+      "bytes": 57520,
+      "sha256": "00e3e26306093e03a59ad8b35bd148545efa2bcc8152f60841e159177d1a9af4"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_01.png",
+      "bytes": 12950,
+      "sha256": "a9e8a08bb8ca2e0873ed1d8569790cc706c97f96a54d3e1c8064f9a04dafe71b"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_01_diagonal.png",
+      "bytes": 16992,
+      "sha256": "abd8810188fa6bf348497b3c32f8fff853091dfe8f48ad5658934200ded45117"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_02.png",
+      "bytes": 17772,
+      "sha256": "a29341fb33aae78294757259d80011b3bb8e8d4fa76f57d78b1ad70b49d0fc38"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_02_diagonal.png",
+      "bytes": 21333,
+      "sha256": "7592b0b773479db3905aee86dce82a2e24f4df73a8b3867242f303e86ba9116f"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_03.png",
+      "bytes": 24744,
+      "sha256": "3d61b35180d9fa12c1a172d79f47e5938b942bd107f29a0a7ac1d52a52b19a26"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_03_diagonal.png",
+      "bytes": 29750,
+      "sha256": "f53fb6c2ff746f334a8273fc1d42bcfdda9e958ea5c6fd7d511908a4d810471f"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_04.png",
+      "bytes": 31800,
+      "sha256": "8b56dae86ec63a9712681026a6ed7a3efee1a9b58a002358c972d518d28b5369"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_04_diagonal.png",
+      "bytes": 35404,
+      "sha256": "634dc614c5e1087215515aa70b33ae98536b72188f6ba30eb0a71ad1c52c0679"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_05.png",
+      "bytes": 39059,
+      "sha256": "25c0ac78eac14bf13bc5953f68fffa0cdf553e784f5ad14b84339193b0ebd80c"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_05_diagonal.png",
+      "bytes": 43395,
+      "sha256": "b8126f61706dc30f2b6fc563e26002393379d41638f86370b49bda2569633033"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_06.png",
+      "bytes": 45493,
+      "sha256": "292cdcaf07de6ac281be43fdd4f626e90cc0c006ed9ea549d2f4d3205b4140d5"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_flick_arrow_crtcl_06_diagonal.png",
+      "bytes": 50747,
+      "sha256": "8b82ee1da668b04b4ecfc7cb3fd204f5a971e0508a6f105881ed49a0c4b7a860"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_friction_among_crtcl.png",
+      "bytes": 6082,
+      "sha256": "6eed97cc5300c69f83311fd23b278f1a9938b77f39572ab87b6b00dcbd68a840"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_friction_among_flick.png",
+      "bytes": 6047,
+      "sha256": "ac0f6c25da309a9033fe2c3bd95b46adada39ebde05a994114d37fc2cf249998"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_friction_among_long.png",
+      "bytes": 7814,
+      "sha256": "ebdc62576d75797354377779417ac99d92d5947afb7755ec993c3c44369c979a"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_long_among.png",
+      "bytes": 13950,
+      "sha256": "4636dd66973f45623fdf36940a74b01f163e1efa3ea2ff10d7b979f1a7b634b4"
+    },
+    {
+      "path": "web/src/features/game/vendor/skins/custom01/notes_long_among_crtcl.png",
+      "bytes": 12720,
+      "sha256": "f4178426d07b7d6ad9678522df5bf2b7799e131d98c8a8a676deac79211eadf1"
+    },
+    {
+      "path": "web/src/features/game/vendor/source/README.md",
+      "bytes": 6212,
+      "sha256": "f7e255d22bc2cd980c171831c745508548118223d2e1df86152e551b69d04986"
+    },
+    {
+      "path": "web/src/features/game/vendor/source/build.mjs",
+      "bytes": 613,
+      "sha256": "c3a626cc8e8aae0c9c610718a1c184f95d3db14727ab4a1abb6c836353212c46"
+    },
+    {
+      "path": "web/src/features/game/vendor/source/score-model.ts",
+      "bytes": 12419,
+      "sha256": "c10c3c26d61fe7cf5679554ac3cc5551020d77972a5de194958c38599d22fdef"
+    },
+    {
+      "path": "web/src/features/game/vendor/source/upstream-integrity.json",
+      "bytes": 4668,
+      "sha256": "3d9f962a945cada75e0ada4f4b1f9c6ad6e5cf46b08b9cb37c4e5f8a09f88618"
+    },
+    {
+      "path": "web/src/features/game/vendor/source/upstream/customScoreJson.ts",
+      "bytes": 23820,
+      "sha256": "785135c40f45e601ce6acebba33d1652280b8a95bad63db4bf222b2df5e60479"
+    },
+    {
+      "path": "web/src/features/game/vendor/source/upstream/fraction.ts",
+      "bytes": 7263,
+      "sha256": "25a6854e9c53e5c0ebd4937e09569b707d34dc367e30ca3f0da91d2a94f96939"
+    },
+    {
+      "path": "web/src/features/game/vendor/source/upstream/model.ts",
+      "bytes": 19479,
+      "sha256": "cf6edfb07404b052cba4b82f121864e714c1eed149db36dc95bd17c878cc6291"
+    },
+    {
+      "path": "web/src/features/game/vendor/source/upstream/renderer.ts",
+      "bytes": 53653,
+      "sha256": "4f02548694828c3ec4683caa31a8c98ce3b386a951a9919263c6598f60ccdf22"
+    },
+    {
+      "path": "web/src/features/game/vendor/vertical-preview.d.ts",
+      "bytes": 569,
+      "sha256": "83285a96e1a0f29db43026292bc806dabfccc1b0a57d9aa77b6733921da93bf8"
+    },
+    {
+      "path": "web/src/features/game/vendor/vertical-preview.js",
+      "bytes": 26048,
+      "sha256": "ff1477e51cf1980bf9697845620f65bfca50e364ace683d75a337d8cbcf25d72"
+    },
+    {
+      "path": "web/src/features/glass/GlisseBackdrop.vue",
+      "bytes": 1249,
+      "sha256": "9d43b772a2a8393a3d0fc53c760599a98946f53d10a4af664a56b555a873c16b"
+    },
+    {
+      "path": "web/src/features/glass/GlisseControl.vue",
+      "bytes": 9348,
+      "sha256": "d738c79c1e40601688e19639f1ce9bae0e3101ad875b808851436bc94d1b199d"
+    },
+    {
+      "path": "web/src/features/glass/GlisseNavigation.vue",
+      "bytes": 6624,
+      "sha256": "e5e68918dd6f7dc4fc1f4c24cc39dc7fb843a75dd2d8253d8b1c670e15b4ab92"
+    },
+    {
+      "path": "web/src/features/glass/GlisseSurface.vue",
+      "bytes": 5015,
+      "sha256": "e6c452e15ba2f3419b1df397b2248685d040ea68bdb02502cc91614fd9b8df5c"
+    },
+    {
+      "path": "web/src/features/glass/glassPanel.ts",
+      "bytes": 2560,
+      "sha256": "61f39709342e03c384a9c179f1dffce816a70f272b493d960510ad447862b3ab"
+    },
+    {
+      "path": "web/src/features/glass/glisseRuntime.ts",
+      "bytes": 8689,
+      "sha256": "184d809711710f0eb3cd13c08b6142222fa5477ea28c07ec83deee378b651c92"
+    },
+    {
+      "path": "web/src/features/glass/glisseTypes.ts",
+      "bytes": 5808,
+      "sha256": "098988ff724075ecd3f45a574107f8c67a3569f9d0bb0126727bc519d1db06eb"
+    },
+    {
+      "path": "web/src/features/glass/navigationRuntime.ts",
+      "bytes": 12841,
+      "sha256": "e2d805901d923952487db51260e9bafee9d0205e79359421eecc3a93b199f897"
+    },
+    {
+      "path": "web/src/features/glass/panelRuntime.ts",
+      "bytes": 2911,
+      "sha256": "03f86bdd8b861edcdc342cb7b8b8e75f70efc6813eedf5d82126638d66fabbd1"
+    },
+    {
+      "path": "web/src/features/glass/wallpaper.ts",
+      "bytes": 2192,
+      "sha256": "aed4d87cc7748b0b8a52f5728d1874653eea9b48873c62ba43f5291ae2c0ad93"
+    },
+    {
+      "path": "web/src/features/interactions/ChartCommunity.vue",
+      "bytes": 32590,
+      "sha256": "09605187c54c25172e07431bca4563cceb63d87026a521c11f4ac7499113df4d"
+    },
+    {
+      "path": "web/src/features/interactions/InteractionIcon.vue",
+      "bytes": 918,
+      "sha256": "66ebcca5317a279b630ff69c704cc5db8497c62b53319664e61b34f6682802f1"
+    },
+    {
+      "path": "web/src/features/interactions/contract.ts",
+      "bytes": 8039,
+      "sha256": "455ef3b93dd6e39f1c249b846a3b386b1d7f55950b3a506bd827341d87cf981c"
+    },
+    {
+      "path": "web/src/features/interactions/useInteractions.ts",
+      "bytes": 7359,
+      "sha256": "06485d4e4af99bc67e399c413234cd7964c2eb26d1a3547b596054172a0e49e0"
+    },
+    {
+      "path": "web/src/features/listings/ListingsPage.vue",
+      "bytes": 13794,
+      "sha256": "11ad16a750986d60b256d17ba4d83c929df5112ee9d38b2408cb74d34a485203"
+    },
+    {
+      "path": "web/src/features/listings/useListings.ts",
+      "bytes": 4212,
+      "sha256": "3a4c1e7e116dc30846eaac7f2b29f5a096702c1ea633469d3416fdf7e5bc98c6"
+    },
+    {
+      "path": "web/src/features/notification-channels/NotificationChannels.vue",
+      "bytes": 13638,
+      "sha256": "5fa480589eeaed3d2ff9c07eb19be905f9067279bd9fdada6ad80ed5675413a9"
+    },
+    {
+      "path": "web/src/features/notification-channels/contract.ts",
+      "bytes": 3669,
+      "sha256": "86a94a204c41a5dd0a63872965c52c30d79715fbbd9a9c63c513d2fdf9dc9bee"
+    },
+    {
+      "path": "web/src/features/notification-channels/useNotificationChannels.ts",
+      "bytes": 3669,
+      "sha256": "eaed13e73b3a78f79dc5bbf4c7da5b5693d58c067d1b044e425d8cc38231ec97"
+    },
+    {
+      "path": "web/src/features/profile/ProfileEditor.vue",
+      "bytes": 15690,
+      "sha256": "75bbf9e570f39cc3c66ae8438dadb663beb483d8ab8a0efbee1db0b3edab971f"
+    },
+    {
+      "path": "web/src/features/profile/contract.ts",
+      "bytes": 2288,
+      "sha256": "4ed15f71c27b2a75772153563496fc236077c0e967ea6e1eef41cd66745763d8"
+    },
+    {
+      "path": "web/src/features/profile/useProfile.ts",
+      "bytes": 10325,
+      "sha256": "9f69077ce470f60bcf053595da3bf7c82df3604f139c589eb723da6ca408401f"
+    },
+    {
+      "path": "web/src/features/publishing/ReplacementPage.vue",
+      "bytes": 13390,
+      "sha256": "4d389cea32c3a1d733b10fe9570def923310d26fed1ebb5ab74c523fe001bb90"
+    },
+    {
+      "path": "web/src/features/publishing/UploadJobCard.vue",
+      "bytes": 6263,
+      "sha256": "6f37f6ca46534fb67c8fee75852946cc10a5f79d0ee0c6342c10501dc76a640e"
+    },
+    {
+      "path": "web/src/features/publishing/UploadPage.vue",
+      "bytes": 27101,
+      "sha256": "6c7d5b156d49c3eeae2bc49a226b1580ac48cc6cd35884262f1da778fce5e86d"
+    },
+    {
+      "path": "web/src/features/publishing/contract.ts",
+      "bytes": 6580,
+      "sha256": "15a63ce954665df3e376379fbf6b1a5801b5689e1e54cb380dea7e7d540b2f47"
+    },
+    {
+      "path": "web/src/features/publishing/transport.ts",
+      "bytes": 4716,
+      "sha256": "c6c0543649505c114f986c6246b73ced4b966a60e39b81c1fc45aa3426c35086"
+    },
+    {
+      "path": "web/src/features/publishing/useUploads.ts",
+      "bytes": 17726,
+      "sha256": "98e02cd504862b0d43b5509b44c75ac1bf3ae0b1794d153c3af62d531b56bcd1"
+    },
+    {
+      "path": "web/src/features/settings/AccentPicker.vue",
+      "bytes": 7643,
+      "sha256": "eff4e67b42a3308a98036cddeb701e9128f4b2ffeb5882065dcb3240136934f9"
+    },
+    {
+      "path": "web/src/features/settings/SettingsPage.vue",
+      "bytes": 33712,
+      "sha256": "07b5db2f6b70f7e076fffb8ed23213fe72c19e75f34d254f37bda76864d8726a"
+    },
+    {
+      "path": "web/src/features/social/FollowArtistButton.vue",
+      "bytes": 3325,
+      "sha256": "53ede59290c70efb204a0fdf58d22107e2e9be2d1e893474b395e0ac63ae64ef"
+    },
+    {
+      "path": "web/src/features/social/FollowingPage.vue",
+      "bytes": 7936,
+      "sha256": "4dfb01ec06e2f6af9ccf2831b578dc6b5d6c698b6564e86e86d1f243888d5605"
+    },
+    {
+      "path": "web/src/features/social/InboxPage.vue",
+      "bytes": 13658,
+      "sha256": "fcd383b8ae41fe7644abc39865f070856f1a9703a41d2dc361d5d231da42f73f"
+    },
+    {
+      "path": "web/src/features/social/contract.ts",
+      "bytes": 5307,
+      "sha256": "2bb07671a984aa5841f016a035e2fdc59ec780331f43070f5a28e00aa1b8f1da"
+    },
+    {
+      "path": "web/src/features/social/useSocial.ts",
+      "bytes": 8203,
+      "sha256": "40f1f2be81917404187a9a39b1f7a813eb247621137b365d7ec029230856762e"
+    },
+    {
+      "path": "web/src/features/tickets/TicketsPage.vue",
+      "bytes": 26909,
+      "sha256": "af6dae210bf896fa52d2019c394bdeb9602a28708fc9d93c6f50e1ad98305e65"
+    },
+    {
+      "path": "web/src/features/tickets/contract.ts",
+      "bytes": 4500,
+      "sha256": "eb6a0eda5b9ce09a895ea7080c736d502964495d41268dcca713ef9835350982"
+    },
+    {
+      "path": "web/src/features/tickets/useTickets.ts",
+      "bytes": 5332,
+      "sha256": "d3b0f5b989e0ca2ab1788699df5d9aa9051ba7a45c464d50fbef006cf7168eaf"
+    },
+    {
+      "path": "web/src/features/tools/ChartExport.vue",
+      "bytes": 4573,
+      "sha256": "d44f0cff48557b37825d454d86bdb5a18fda34aa2402187bcfce2fece513ef57"
+    },
+    {
+      "path": "web/src/features/tools/TimingAdvanced.vue",
+      "bytes": 20636,
+      "sha256": "a61da1f2f98d051bc1c588369a3799251fa74071888e962d8d6f193397e511cc"
+    },
+    {
+      "path": "web/src/features/tools/ToolsPage.vue",
+      "bytes": 15378,
+      "sha256": "c0981bc42a388c16e84b3fcfceb8af02debef40b5365c9351cbfa63f8d29fdcb"
+    },
+    {
+      "path": "web/src/features/tools/WaveTimeline.vue",
+      "bytes": 7843,
+      "sha256": "f283df45726b0e7d214aeef6f69a413b338717adb5ce64845ccae253d7fae481"
+    },
+    {
+      "path": "web/src/features/tools/analysis.ts",
+      "bytes": 3733,
+      "sha256": "24eae4c0a458f6ea4c5fb53ce1da0f0b8e440998ee177b9e89881beb2c8cc3d4"
+    },
+    {
+      "path": "web/src/features/tools/audioFiller-NOTICES.txt",
+      "bytes": 34223,
+      "sha256": "efa3ebebf00acaaa5c70bdc8f7f93dc2742a3bc1e93028f56fa2a989818326b8"
+    },
+    {
+      "path": "web/src/features/tools/audioFiller.ts",
+      "bytes": 7972,
+      "sha256": "00f97a9b5caffecf612925dae1f6c9f4c79331e24bc87cf2cde7dd196401cbb0"
+    },
+    {
+      "path": "web/src/features/tools/audioFiller.video.ts",
+      "bytes": 2866,
+      "sha256": "7e4f35f3ae9ef9e2f71991f28354b1f54c95d171f15c40aeb9d61d6f909f8f4b"
+    },
+    {
+      "path": "web/src/features/tools/audioFiller.vorbis.ts",
+      "bytes": 1242,
+      "sha256": "32c8dec868164077af2a0f42f6f67b6dc1bb9bbc2a79bf06fb61f90e17c132d1"
+    },
+    {
+      "path": "web/src/features/tools/audioFiller.worker.ts",
+      "bytes": 415,
+      "sha256": "cc0e44e1caebe86db4875d51f3001c211a4b704a9e20e1e5f654ee8646263bd8"
+    },
+    {
+      "path": "web/src/features/tools/downloads.ts",
+      "bytes": 3580,
+      "sha256": "fe047fdf043b758c05ca66704b24c76829c1fae991716f3450e0c73dd2553230"
+    },
+    {
+      "path": "web/src/features/tools/engine/AGPL.txt",
+      "bytes": 34171,
+      "sha256": "483688aec7cb67f8a485a75c8c05c3ae5d60ebd00b5f0f3df94b9ba3fde4f1df"
+    },
+    {
+      "path": "web/src/features/tools/engine/NOTICE.txt",
+      "bytes": 1826,
+      "sha256": "59f3cb4557ea277b80375a77129c01b5cb79d84d2f92e77e63c04c57d92fa77f"
+    },
+    {
+      "path": "web/src/features/tools/engine/analysis.worker.js",
+      "bytes": 33734,
+      "sha256": "3951ff238a904bd5bb53181f08c4e92b1185c6ee9cdfdd772d659cbd6e53884d"
+    },
+    {
+      "path": "web/src/features/tools/engine/timing.d.ts",
+      "bytes": 2588,
+      "sha256": "4fd5b7c63779d9d1baa80362c672c4909b19282ea1a804bd5a5db74a611e789a"
+    },
+    {
+      "path": "web/src/features/tools/engine/timing.js",
+      "bytes": 60289,
+      "sha256": "1d73717179a9f955e903d2bc2e069289ed5180d99cadaaec6250f4adc4b6d5e8"
+    },
+    {
+      "path": "web/src/features/tools/tools.css",
+      "bytes": 7109,
+      "sha256": "265d7461e71cba684193778cd8aed2c789d8c560433c8a998436c25a5298961b"
+    },
+    {
+      "path": "web/src/features/tools/useStudio.ts",
+      "bytes": 8835,
+      "sha256": "6119da971dca809982a61fe2b22acea07d00712079a554d790f22105df3a4e6d"
+    },
+    {
+      "path": "web/src/features/tools/useTransport.ts",
+      "bytes": 5143,
+      "sha256": "71a2c5698170edec53c36c1178140cc7299fd16e9a74f0fbb50fe926078a9d50"
+    },
+    {
+      "path": "web/src/features/tour/WelcomeTour.vue",
+      "bytes": 12215,
+      "sha256": "d10a9c81cb93028b2d4a06ec52f1377818ee85039cea31b3d1d34eb4fc49174b"
+    },
+    {
+      "path": "web/src/features/tour/placement.ts",
+      "bytes": 3906,
+      "sha256": "8a05ac270dbbe690be0a2255e2b72d107d5abeea1ffa431cdc7e72e84bf92cac"
+    },
+    {
+      "path": "web/src/features/tour/steps.ts",
+      "bytes": 5715,
+      "sha256": "04f2983c98781e1143882cf4e0097cd550bf2f99f55b04dbc968cf19609fc711"
+    },
+    {
+      "path": "web/src/features/tour/tour.ts",
+      "bytes": 995,
+      "sha256": "37ac828381ce151be344ec58ca12c8712cbdb0c2dfa228130ce0d3f779d23140"
+    },
+    {
+      "path": "web/src/lib/accent.ts",
+      "bytes": 2444,
+      "sha256": "970d73186339e1466042c0ad0c25eaf76a7e7f347c83e9cc342dcabc7bb4d0fd"
+    },
+    {
+      "path": "web/src/lib/appBase.ts",
+      "bytes": 527,
+      "sha256": "b8a43cca3e93a6dcc43a14a3b0221d9a572baaaeda3634548ee5cac18c4fcd10"
+    },
+    {
+      "path": "web/src/lib/http.ts",
+      "bytes": 2404,
+      "sha256": "e4630c3f670210acfa49209d60651fc562f06180bd1c12d51d74057d68d00f5f"
+    },
+    {
+      "path": "web/src/lib/navigation.ts",
+      "bytes": 2600,
+      "sha256": "dbbab7952dd82eeba6bd91b76ee62867313b525d16c3ffed3f5e8766232715c2"
+    },
+    {
+      "path": "web/src/lib/preferences.ts",
+      "bytes": 12060,
+      "sha256": "4881fbb9eb71a81927a53ab94ece325f62d14b99f74b8d93e449153a68376936"
+    },
+    {
+      "path": "web/src/main.ts",
+      "bytes": 5834,
+      "sha256": "cb45ea6667acc4b7bda50f8e1f24ebf0ad82dc25673f68b770107b8e93fc3024"
+    },
+    {
+      "path": "web/src/styles.css",
+      "bytes": 28226,
+      "sha256": "96496ccb0582d60a632f6c8302765917a8ec66ae95b092e4e707f2fc65cd5d81"
+    },
+    {
+      "path": "web/tsconfig.json",
+      "bytes": 491,
+      "sha256": "0e28b0185f581e1132eec4c7bd4f560c51e175cd1a91c25b7eec9e9c83a20135"
+    },
+    {
+      "path": "web/vite.config.ts",
+      "bytes": 675,
+      "sha256": "e10e03f2fd69ffdc0aad4697c043d3c2a5bb7a09a0b98cd6a73bc9c225f1535e"
+    }
+  ]
+}

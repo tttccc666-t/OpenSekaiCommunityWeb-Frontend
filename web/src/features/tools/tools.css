@@ -1,0 +1,328 @@
+.studio {
+  --ink-subtle: color-mix(in srgb, var(--color-base-content) 72%, transparent);
+  --edge: color-mix(in srgb, var(--color-base-content) 17%, transparent);
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  max-width: 1240px;
+  margin-inline: auto;
+}
+.studio .row,
+.studio-tabs button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  min-width: 0;
+}
+.studio .between {
+  justify-content: space-between;
+}
+.studio header h1 {
+  font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+  font-weight: 760;
+  letter-spacing: 0.01em;
+}
+.studio .privacy {
+  font-size: 0.92rem;
+  font-weight: 550;
+  gap: 0.4rem;
+}
+.studio .studio-tabs {
+  border-bottom: 1px solid var(--edge);
+  gap: 0;
+}
+.studio-tabs button {
+  position: relative;
+  padding: 0.45rem 1.35rem 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--ink-subtle);
+}
+.studio-tabs button[aria-pressed='true'] {
+  color: var(--color-primary);
+}
+.studio-tabs button:after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 8px 8px 0 0;
+  background: currentColor;
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.studio-tabs button[aria-pressed='true']:after {
+  transform: scaleX(1);
+}
+.studio .desk {
+  min-width: 0;
+  background: var(--color-base-100);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--surface-shadow);
+  padding: clamp(0.9rem, 2vw, 1.6rem);
+  border-radius: 22px;
+  container-type: inline-size;
+}
+.studio .dragging {
+  outline: 2px dashed var(--color-primary);
+}
+.studio .drop-zone {
+  padding: clamp(2rem, 7vw, 6rem) 1rem;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 1.15rem;
+  background: color-mix(in srgb, var(--color-primary) 5%, transparent);
+  border-radius: 16px;
+  border: 1.5px dashed color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+.studio .drop-zone > .app-icon {
+  color: var(--color-primary);
+}
+.studio .drop-zone h2 {
+  font-size: clamp(1.05rem, 1.55vw, 1.4rem);
+  font-weight: 650;
+}
+.studio .drop-zone .row {
+  justify-content: center;
+}
+.studio .drop-zone p,
+.studio .file-summary p,
+.studio footer,
+.studio .chart-file {
+  color: var(--ink-subtle);
+  font-size: 0.9rem;
+}
+.studio .file-head {
+  gap: 0.9rem;
+  margin: 0 0 1.3rem;
+}
+.studio .symbol {
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  width: 3rem;
+  height: 3rem;
+  background: var(--color-secondary);
+  color: var(--color-secondary-content);
+}
+.studio .file-summary {
+  min-width: 0;
+  flex: 1;
+}
+.studio .file-summary h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.16rem;
+  font-weight: 700;
+}
+.studio .transport,
+.studio .controls {
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--edge);
+  gap: 1rem;
+}
+.studio .transport-left,
+.studio .transport-right {
+  font-size: 0.92rem;
+  flex-wrap: nowrap;
+}
+.studio .transport .select,
+.studio .controls :is(.input, .select) {
+  width: auto;
+  max-width: 8rem;
+}
+.studio .transport-right .select {
+  min-width: 5rem;
+}
+.studio .studio-metronome {
+  gap: 0.55rem;
+  white-space: nowrap;
+}
+.studio .beat-dot {
+  flex: none;
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  background: currentColor;
+  color: var(--color-primary);
+  opacity: calc(0.25 + var(--pulse) * 0.75);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='reduced']) .studio .beat-dot {
+    transform: scale(calc(1 + var(--pulse) * 0.25));
+    box-shadow: 0 0 0 calc(var(--pulse) * 0.28rem) color-mix(in srgb, currentColor 20%, transparent);
+  }
+}
+.studio .timecode {
+  font-variant-numeric: tabular-nums;
+  margin-left: 0.45rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.studio .studio-play {
+  height: 3rem;
+  width: 3rem;
+}
+.studio .btn.btn-circle {
+  border-radius: 50%;
+}
+.studio .file-head .btn:not(.btn-circle),
+.studio .quick-actions .btn:not(.btn-secondary),
+.studio .output-row .btn:not(.btn-primary) {
+  border: 1px solid var(--edge);
+  background: transparent;
+}
+.studio .quick-actions .btn:not(.btn-secondary):hover,
+.studio .output-row .btn:not(.btn-primary):hover,
+.studio .file-head .btn:hover {
+  background: var(--color-base-200);
+}
+.studio .output-row .ui-action[aria-expanded] .app-icon:last-child {
+  transform: rotate(90deg);
+}
+.studio .studio-play .app-icon {
+  fill: currentColor;
+}
+.studio .controls {
+  font-size: 0.94rem;
+  gap: 1rem;
+}
+.studio .controls b {
+  font-weight: 650;
+}
+.studio .quick-actions {
+  margin-left: auto;
+}
+.studio .stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  overflow: hidden;
+}
+.studio .stepper input {
+  min-width: 0;
+  width: 5.6rem;
+  appearance: textfield;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  border-inline: 1px solid var(--edge);
+  height: 2.35rem;
+}
+.studio .stepper input::-webkit-inner-spin-button,
+.studio .stepper input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.studio .stepper button {
+  width: 2.35rem;
+  height: 2.35rem;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.studio .stepper button:hover {
+  background: var(--color-secondary);
+}
+.studio .advanced {
+  border-bottom: 1px solid var(--edge);
+}
+.studio .advanced > button {
+  cursor: pointer;
+  width: 100%;
+  font-weight: 600;
+  padding: 1rem 0;
+}
+.studio .advanced > button .app-icon {
+  transform: rotate(90deg);
+}
+.studio .advanced > button[aria-expanded='true'] .app-icon {
+  transform: rotate(-90deg);
+}
+.studio .output-row,
+.studio .message,
+.studio .chart-file {
+  padding-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.studio .output-row .app-icon:last-child:not(:first-child) {
+  transform: rotate(90deg);
+}
+.studio [role='alert'] {
+  color: var(--color-error);
+}
+.studio .progress-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding-block: 0.75rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.studio footer a {
+  color: var(--color-primary);
+  margin-left: auto;
+}
+.studio footer a:hover {
+  text-decoration: underline;
+}
+@container (max-width:660px) {
+  .studio .transport-left,
+  .studio .transport-right {
+    justify-content: space-between;
+    width: 100%;
+    gap: 0.3rem;
+    flex-wrap: wrap;
+  }
+  .studio .timecode {
+    font-size: 0.79rem;
+    margin: 0;
+  }
+  .studio .file-head {
+    gap: 0.5rem;
+  }
+  .studio .file-head .symbol {
+    display: none;
+  }
+  .studio .controls > .row {
+    justify-content: space-between;
+    width: 100%;
+    gap: 0.35rem;
+  }
+  .studio .controls .btn,
+  .studio .output-row .btn,
+  .studio .file-head .btn {
+    padding-inline: 0.55rem;
+    font-size: 0.83rem;
+  }
+  .studio .controls .stepper button {
+    height: 2.6rem;
+  }
+  .studio .output-row {
+    gap: 0.4rem;
+  }
+}
+@container (max-width:360px) {
+  .studio .quick-actions .app-icon {
+    display: none;
+  }
+  .studio .file-summary {
+    flex-basis: 100%;
+  }
+  .studio .transport-left {
+    justify-content: center;
+  }
+  .studio .timecode {
+    flex-basis: 100%;
+  }
+}

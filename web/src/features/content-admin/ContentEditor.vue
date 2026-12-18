@@ -1,0 +1,410 @@
+<script setup lang="ts">
+import UiButton from '../../components/UiButton.vue';
+import { surfaceStyle } from '../../lib/preferences';
+
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import AppIcon from '../../components/AppIcon.vue';
+import GlisseSurface from '../glass/GlisseSurface.vue';
+import SafeMarkdown from '../community/SafeMarkdown.vue';
+import ContentActionIcon from './ContentActionIcon.vue';
+import { contentResources, requestKey, type ContentItem, type ContentResource } from './contract';
+const props = defineProps<{
+  open: boolean;
+  resource: ContentResource;
+  item: ContentItem | null;
+  busy: boolean;
+  error: string;
+  uncertain: boolean;
+}>();
+const emit = defineEmits<{
+  close: [];
+  save: [action: 'save' | 'delete', fields: Record<string, unknown>];
+  refresh: [];
+}>();
+const glass = computed(() => surfaceStyle.value === 'glass');
+const dialog = ref<HTMLDialogElement | InstanceType<typeof GlisseSurface>>(),
+  preview = ref(false),
+  confirmDelete = ref(false),
+  confirmed = ref(false);
+const key = ref(requestKey()),
+  deleteKey = ref(requestKey());
+const draft = reactive({
+  title: '',
+  bodyMarkdown: '',
+  summary: '',
+  startsAt: '',
+  endsAt: '',
+  resultsMarkdown: '',
+  name: '',
+  url: '',
+  description: '',
+  sortOrder: 0,
+  visible: true,
+  displayText: '',
+  avatarUrl: '',
+});
+const label = computed(() => contentResources.find((item) => item.key === props.resource)!.label);
+const markdown = computed(() =>
+  props.resource === 'announcements' ? draft.bodyMarkdown : draft.resultsMarkdown,
+);
+const locked = computed(() => props.busy || props.uncertain);
+function nativeDialog() {
+  return dialog.value instanceof HTMLDialogElement ? dialog.value : undefined;
+}
+let previousOverflow = '';
+let nativeScrollLocked = false;
+function restoreNativeScroll() {
+  if (!nativeScrollLocked) return;
+  document.body.style.overflow = previousOverflow;
+  nativeScrollLocked = false;
+}
+watch(
+  draft,
+  () => {
+    if (!props.uncertain) key.value = requestKey();
+  },
+  { deep: true },
+);
+watch(
+  () => props.open,
+  async (open) => {
+    if (!open) {
+      nativeDialog()?.close();
+      return;
+    }
+    Object.assign(
+      draft,
+      {
+        title: '',
+        bodyMarkdown: '',
+        summary: '',
+        startsAt: '',
+        endsAt: '',
+        resultsMarkdown: '',
+        name: '',
+        url: '',
+        description: '',
+        sortOrder: 0,
+        visible: true,
+        displayText: '',
+        avatarUrl: '',
+      },
+      props.item ?? {},
+    );
+    draft.startsAt = draft.startsAt.replace(' ', 'T');
+    draft.endsAt = draft.endsAt.replace(' ', 'T');
+    preview.value = false;
+    confirmDelete.value = false;
+    confirmed.value = false;
+    key.value = requestKey();
+    deleteKey.value = requestKey();
+    await nextTick();
+    if (glass.value || !props.open || nativeDialog()?.open) return;
+    previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    nativeScrollLocked = true;
+    nativeDialog()?.showModal();
+  },
+);
+function closed() {
+  restoreNativeScroll();
+  emit('close');
+}
+function closeEditor() {
+  if (props.busy) return;
+  if (glass.value) emit('close');
+  else nativeDialog()?.close();
+}
+onBeforeUnmount(() => {
+  if (nativeDialog()?.open) {
+    nativeDialog()?.close();
+  }
+  restoreNativeScroll();
+});
+function submit() {
+  if (props.busy) return;
+  const fields =
+    props.resource === 'announcements'
+      ? { title: draft.title, bodyMarkdown: draft.bodyMarkdown }
+      : props.resource === 'events'
+        ? {
+            title: draft.title,
+            summary: draft.summary,
+            startsAt: draft.startsAt,
+            endsAt: draft.endsAt,
+            resultsMarkdown: draft.resultsMarkdown,
+          }
+        : props.resource === 'friends'
+          ? {
+              name: draft.name,
+              url: draft.url,
+              description: draft.description,
+              sortOrder: draft.sortOrder,
+              visible: draft.visible,
+            }
+          : {
+              name: draft.name,
+              displayText: draft.displayText,
+              avatarUrl: draft.avatarUrl,
+              sortOrder: draft.sortOrder,
+              visible: draft.visible,
+            };
+  emit('save', 'save', {
+    id: props.item?.id ?? null,
+    version: props.item?.version ?? null,
+    requestId: key.value,
+    ...fields,
+  });
+}
+function remove() {
+  if (!props.item || props.busy || !confirmed.value) return;
+  emit('save', 'delete', {
+    id: props.item.id,
+    version: props.item.version,
+    requestId: deleteKey.value,
+  });
+}
+</script>
+<template>
+  <component
+    :is="glass ? GlisseSurface : 'dialog'"
+    ref="dialog"
+    :class="glass ? 'content-glass-editor' : 'content-editor'"
+    v-bind="
+      glass
+        ? {
+            kind: 'modal',
+            open,
+            title: `${item ? '编辑' : '新建'}${label}`,
+            closeButton: false,
+            dismissible: !busy,
+          }
+        : {}
+    "
+    @update:open="(value: boolean) => !value && closeEditor()"
+    :aria-labelledby="glass ? undefined : 'content-editor-title'"
+    @close="closed"
+    @cancel="busy && $event.preventDefault()"
+  >
+    <header class="content-editor-heading">
+      <div>
+        <h2 v-if="!glass" id="content-editor-title">{{ item ? '编辑' : '新建' }}{{ label }}</h2>
+        <p class="content-muted">
+          {{ item ? `记录 #${item.id}，保存前会检查内容版本。` : '保存后将按当前展示设置发布。' }}
+        </p>
+      </div>
+      <UiButton
+        class="btn btn-ghost btn-square"
+        aria-label="关闭内容编辑"
+        type="button"
+        :disabled="busy"
+        @click="closeEditor"
+      >
+        <AppIcon name="close" />
+      </UiButton>
+    </header>
+    <p v-if="error" class="content-error" role="alert">{{ error }}</p>
+    <form @submit.prevent="submit">
+      <fieldset class="content-editor-fields" :disabled="locked">
+        <template v-if="resource === 'announcements' || resource === 'events'">
+          <label>标题<input v-model="draft.title" class="input" maxlength="120" required /></label>
+          <label v-if="resource === 'events'"
+            >活动简介<textarea
+              v-model="draft.summary"
+              class="textarea"
+              maxlength="2000"
+              rows="3"
+              required
+            />
+          </label>
+          <div v-if="resource === 'events'" class="content-field-pair">
+            <label
+              >开始时间<input
+                v-model="draft.startsAt"
+                class="input"
+                type="datetime-local"
+                step="1"
+                required /></label
+            ><label
+              >结束时间<input
+                v-model="draft.endsAt"
+                class="input"
+                type="datetime-local"
+                step="1"
+                required
+            /></label>
+          </div>
+          <p v-if="resource === 'events'" class="content-muted">
+            时间以北京时间（UTC+8）保存。活动结束前不会向成员展示结果。
+          </p>
+          <div class="content-markdown-toolbar">
+            <b>{{ resource === 'announcements' ? '公告正文' : '活动结果（可选）' }}</b
+            ><UiButton
+              class="btn btn-ghost"
+              type="button"
+              :aria-pressed="preview"
+              @click="preview = !preview"
+            >
+              <ContentActionIcon v-if="preview" name="edit" /><AppIcon
+                v-else
+                name="eye"
+                :size="17"
+              />{{ preview ? '继续编辑' : '预览 Markdown' }}
+            </UiButton>
+          </div>
+          <div v-if="preview" class="content-markdown-preview">
+            <SafeMarkdown v-if="markdown.trim()" :source="markdown" />
+            <p v-else class="content-muted">填写正文后即可预览。</p>
+          </div>
+          <label v-else class="content-markdown-label"
+            ><span class="sr-only">{{
+              resource === 'announcements' ? '公告正文' : '活动结果'
+            }}</span
+            ><textarea
+              v-if="resource === 'announcements'"
+              v-model="draft.bodyMarkdown"
+              class="textarea content-markdown-input"
+              maxlength="12000"
+              rows="12"
+              required
+            /><textarea
+              v-else
+              v-model="draft.resultsMarkdown"
+              class="textarea content-markdown-input"
+              maxlength="12000"
+              rows="10"
+            />
+          </label>
+          <small class="content-muted"
+            >{{ markdown.length }} / 12000 · 支持标题、表格、列表和代码块。</small
+          >
+        </template>
+        <template v-else>
+          <label>名称<input v-model="draft.name" class="input" maxlength="80" required /></label>
+          <template v-if="resource === 'friends'"
+            ><label
+              >网站地址<input
+                v-model="draft.url"
+                class="input"
+                type="url"
+                maxlength="2048"
+                placeholder="https://"
+                required /></label
+            ><label
+              >简介<textarea
+                v-model="draft.description"
+                class="textarea"
+                maxlength="300"
+                rows="4"
+              /></label
+          ></template>
+          <template v-else
+            ><label
+              >致谢文字<textarea
+                v-model="draft.displayText"
+                class="textarea"
+                maxlength="300"
+                rows="4"
+              /></label
+            ><label
+              >头像地址（可选）<input
+                v-model="draft.avatarUrl"
+                class="input"
+                maxlength="4096"
+                placeholder="HTTPS 图片地址或本站路径" /></label
+          ></template>
+          <div class="content-field-pair">
+            <label
+              >排序<input
+                v-model.number="draft.sortOrder"
+                class="input"
+                type="number"
+                min="0"
+                max="9999"
+                step="1"
+                required
+              /><small class="content-muted">数值越小，展示越靠前。</small></label
+            ><label class="content-visible-switch"
+              ><input v-model="draft.visible" class="toggle toggle-primary" type="checkbox" /><span
+                >在公开页面展示</span
+              ></label
+            >
+          </div>
+        </template>
+      </fieldset>
+      <section v-if="confirmDelete && item" class="content-delete-confirm">
+        <h3>删除此{{ label }}？</h3>
+        <p>
+          {{
+            resource === 'friends'
+              ? '友链将移出公开页面和当前列表。'
+              : resource === 'events'
+                ? '活动及其报名记录将删除，无法撤销。'
+                : '此记录将被删除，无法撤销。'
+          }}
+        </p>
+        <label
+          ><input
+            v-model="confirmed"
+            class="checkbox"
+            type="checkbox"
+            :disabled="busy"
+          />我确认删除此记录</label
+        >
+        <div class="content-actions">
+          <UiButton
+            class="btn btn-ghost"
+            type="button"
+            :disabled="busy"
+            @click="confirmDelete = false"
+          >
+            返回编辑</UiButton
+          ><UiButton
+            class="btn btn-error"
+            destructive
+            type="button"
+            :disabled="busy || !confirmed"
+            @click="remove"
+          >
+            确认删除
+          </UiButton>
+        </div>
+      </section>
+      <footer class="content-editor-footer">
+        <UiButton
+          v-if="item && !confirmDelete"
+          class="btn btn-ghost content-danger"
+          type="button"
+          :disabled="locked"
+          @click="confirmDelete = true"
+        >
+          <ContentActionIcon name="trash" />删除</UiButton
+        ><span class="content-editor-spacer" /><UiButton
+          v-if="uncertain"
+          class="btn btn-ghost"
+          type="button"
+          :disabled="busy"
+          @click="emit('refresh')"
+        >
+          刷新确认</UiButton
+        ><UiButton v-else class="btn btn-ghost" type="button" :disabled="busy" @click="closeEditor">
+          取消</UiButton
+        ><UiButton
+          variant="filled"
+          v-if="!confirmDelete"
+          class="btn btn-primary"
+          type="submit"
+          :disabled="busy"
+          :loading="busy"
+        >
+          <span
+            v-if="busy && surfaceStyle !== 'glass'"
+            class="loading loading-spinner loading-xs"
+          /><AppIcon v-else name="check" :size="18" />{{
+            busy ? '正在保存' : uncertain ? '重试原提交' : '保存内容'
+          }}
+        </UiButton>
+      </footer>
+    </form>
+  </component>
+</template>
