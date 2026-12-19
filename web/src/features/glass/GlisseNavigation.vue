@@ -74,6 +74,9 @@ onBeforeUnmount(() => {
 </template>
 <style scoped>
 .glisse-navigation-shell {
+  --nav-top: max(12px, env(safe-area-inset-top, 0px));
+  --nav-left: max(16px, env(safe-area-inset-left, 0px));
+  --nav-right: max(16px, env(safe-area-inset-right, 0px));
   height: 0;
 }
 .glisse-navigation-host {
@@ -82,6 +85,8 @@ onBeforeUnmount(() => {
 .glisse-navigation-host :deep(.glisse-navigation-provider) {
   position: fixed;
   inset: 0;
+  /* Keep the controls themselves clear of the edge tint as content scrolls. */
+  z-index: 10;
   min-height: 100dvh;
   pointer-events: none;
 }
@@ -142,15 +147,14 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 16px 24px;
+  padding: max(16px, var(--nav-top)) max(24px, var(--nav-right)) 16px max(24px, var(--nav-left));
   pointer-events: auto;
-  z-index: 10;
 }
 .glisse-navigation-host :deep(.glisse-navigation-game-header > .lg-toolbar) {
   flex: 1;
 }
 .glisse-navigation-shell.is-game {
-  height: 92px;
+  height: var(--game-bar);
 }
 .glisse-navigation-fallback {
   position: fixed;
@@ -163,25 +167,23 @@ onBeforeUnmount(() => {
   pointer-events: auto;
 }
 @media (max-width: 900px) {
-  .glisse-navigation-shell:not(.is-tablet) {
-    height: 72px;
+  .glisse-navigation-shell:not(.is-tablet, .is-game) {
+    height: calc(60px + var(--nav-top));
   }
   .glisse-navigation-host :deep(.glisse-navigation-topbar) {
     position: fixed;
     inset: 0 0 auto;
     display: block;
-    padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+    padding: var(--nav-top) var(--nav-right) 12px var(--nav-left);
     pointer-events: auto;
-    z-index: 10;
   }
   .glisse-navigation-host :deep(.glisse-navigation-tabs) {
     position: fixed;
     inset: auto 0 0;
     display: flex;
     justify-content: center;
-    padding: 8px 16px max(8px, env(safe-area-inset-bottom));
+    padding: 8px var(--nav-right) max(8px, env(safe-area-inset-bottom)) var(--nav-left);
     pointer-events: none;
-    z-index: 10;
   }
   .glisse-navigation-host :deep(.glisse-navigation-tabs > .lg-tab-bar) {
     pointer-events: auto;
@@ -190,16 +192,13 @@ onBeforeUnmount(() => {
     flex-direction: column;
     align-items: stretch;
     gap: 12px;
-    padding: max(12px, env(safe-area-inset-top)) 16px 12px;
+    padding: var(--nav-top) var(--nav-right) 12px var(--nav-left);
   }
   .glisse-navigation-host :deep(.glisse-navigation-game-tabs) {
     align-self: center;
   }
-  .glisse-navigation-shell.is-game {
-    height: 136px;
-  }
   .glisse-navigation-fallback {
-    inset: 8px 16px auto;
+    inset: var(--nav-top) var(--nav-right) auto var(--nav-left);
     width: auto;
     flex-direction: row;
     flex-wrap: wrap;

@@ -670,7 +670,13 @@ h3 {
 .mobile-navigation {
   display: none;
 }
+/* Also colour the exposed canvas during rubber-band scrolling or toolbar
+   transitions, when WebKit cannot sample the floating controls. */
+html[data-surface='glass'] {
+  background-color: var(--glass-edge-top);
+}
 html[data-surface='glass'] body {
+  background-color: var(--glass-edge-bottom);
   isolation: isolate;
   --panel-glass: rgb(255 255 255 / 42%);
   --card-glass: rgb(255 255 255 / 34%);

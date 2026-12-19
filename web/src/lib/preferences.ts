@@ -1,5 +1,5 @@
 import { ref, watch } from 'vue';
-import { accentTokens, parseAccent } from './accent';
+import { accentTokens, glassEdges, parseAccent } from './accent';
 
 export type Theme = 'system' | 'light' | 'dark' | 'game';
 export type SurfaceStyle = 'standard' | 'glass';
@@ -174,7 +174,7 @@ function apply() {
   const selected = theme.value === 'system' ? (system?.matches ? 'dark' : 'light') : theme.value;
   if (lastPalette !== undefined && resolvedTheme.value !== selected) syncThemePaint();
   resolvedTheme.value = selected;
-  const palette = selected + accentColor.value;
+  const palette = selected + surfaceStyle.value + accentColor.value;
   if (palette !== lastPalette) {
     const style = document.documentElement.style;
     const tokens = accentTokens(accentColor.value, selected !== 'light');
@@ -182,9 +182,18 @@ function apply() {
       if (value) style.setProperty(key, value);
       else style.removeProperty(key);
     }
+    const edges = surfaceStyle.value === 'glass' ? glassEdges(selected, accentColor.value) : null;
+    if (edges) {
+      style.setProperty('--glass-edge-top', edges.top);
+      style.setProperty('--glass-edge-bottom', edges.bottom);
+    } else {
+      style.removeProperty('--glass-edge-top');
+      style.removeProperty('--glass-edge-bottom');
+    }
     const browserTint = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (browserTint)
       browserTint.content =
+        edges?.top ||
         accentColor.value ||
         (selected === 'light' ? '#6b4fc8' : selected === 'game' ? '#302d4b' : '#100f1c');
     lastPalette = palette;

@@ -680,8 +680,8 @@
     },
     {
       "path": "web/src/features/game/game.css",
-      "bytes": 21877,
-      "sha256": "2d89689a57f43c9b0cc6225142b1577be0fc5bf7d46bc577857dcdb973bbd7ec"
+      "bytes": 22295,
+      "sha256": "164fd7bab28bdf1afb776b6219c4f4e1832a43d5ffe52520820b8822df1efeba"
     },
     {
       "path": "web/src/features/game/source-module.d.ts",
@@ -930,8 +930,8 @@
     },
     {
       "path": "web/src/features/glass/GlisseBackdrop.vue",
-      "bytes": 1249,
-      "sha256": "9d43b772a2a8393a3d0fc53c760599a98946f53d10a4af664a56b555a873c16b"
+      "bytes": 2556,
+      "sha256": "acc3b5339ed61e9d79d4671d895ea429e5c9a826420a24cf583593c2832f7fbe"
     },
     {
       "path": "web/src/features/glass/GlisseControl.vue",
@@ -940,8 +940,8 @@
     },
     {
       "path": "web/src/features/glass/GlisseNavigation.vue",
-      "bytes": 6624,
-      "sha256": "e5e68918dd6f7dc4fc1f4c24cc39dc7fb843a75dd2d8253d8b1c670e15b4ab92"
+      "bytes": 6982,
+      "sha256": "14f849836deed7797cd290fe7990388c398c9d7a769e4863d7c1912e122a2bf2"
     },
     {
       "path": "web/src/features/glass/GlisseSurface.vue",
@@ -1235,8 +1235,8 @@
     },
     {
       "path": "web/src/lib/accent.ts",
-      "bytes": 2444,
-      "sha256": "970d73186339e1466042c0ad0c25eaf76a7e7f347c83e9cc342dcabc7bb4d0fd"
+      "bytes": 3251,
+      "sha256": "d7c550ce0287b52bf768567dc58c39b83dc83de24f7f1471fb2011b7d421aa91"
     },
     {
       "path": "web/src/lib/appBase.ts",
@@ -1255,8 +1255,8 @@
     },
     {
       "path": "web/src/lib/preferences.ts",
-      "bytes": 12060,
-      "sha256": "4881fbb9eb71a81927a53ab94ece325f62d14b99f74b8d93e449153a68376936"
+      "bytes": 12467,
+      "sha256": "0b0968cc424e77db823d4b5328a81183ea1c52577fd8e4c48b9a92c460abf96e"
     },
     {
       "path": "web/src/main.ts",
@@ -1265,8 +1265,8 @@
     },
     {
       "path": "web/src/styles.css",
-      "bytes": 28226,
-      "sha256": "96496ccb0582d60a632f6c8302765917a8ec66ae95b092e4e707f2fc65cd5d81"
+      "bytes": 28488,
+      "sha256": "94802777414a216e8ed372df920feee14eb5a89d91c1bc53729afc280587baae"
     },
     {
       "path": "web/tsconfig.json",

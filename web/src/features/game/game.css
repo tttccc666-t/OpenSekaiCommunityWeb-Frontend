@@ -12,7 +12,7 @@
   font-family: 'OJSK Noto CJK', 'Noto Sans CJK SC', sans-serif;
 }
 [data-theme='ojsk-game'][data-surface='glass'] {
-  --game-bar: 92px;
+  --game-bar: calc(92px + max(0px, env(safe-area-inset-top, 0px) - 16px));
 }
 [data-theme='ojsk-game'] body {
   background: transparent;
@@ -59,10 +59,15 @@
   font-family: inherit;
 }
 [data-theme='ojsk-game'] .game-main {
+  --game-page-gutter: clamp(16px, 3vw, 42px);
   margin: 0 auto;
   max-width: 1488px;
-  padding: 20px clamp(16px, 3vw, 42px) 0;
+  padding: 20px var(--game-page-gutter) 0;
   min-height: calc(100dvh - var(--game-bar));
+}
+[data-theme='ojsk-game'][data-surface='glass'] .game-main {
+  padding-left: max(var(--game-page-gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--game-page-gutter), env(safe-area-inset-right, 0px));
 }
 [data-theme='ojsk-game'] .migration-notice {
   background: #25213980;
@@ -781,7 +786,8 @@
 }
 @media (max-width: 900px) {
   [data-theme='ojsk-game'][data-surface='glass'] {
-    --game-bar: calc(136px + env(safe-area-inset-top, 0px));
+    /* Two rows of controls plus spacing, then the same inset as the toolbar. */
+    --game-bar: calc(128px + max(12px, env(safe-area-inset-top, 0px)));
   }
   .is-glass .game-plaza-heading {
     display: grid;
@@ -850,7 +856,7 @@
 }
 @media (max-width: 699px) {
   [data-theme='ojsk-game'] .game-main {
-    padding-inline: 14px;
+    --game-page-gutter: 14px;
   }
   .game-selector {
     grid-template-columns: minmax(0, 1fr);
