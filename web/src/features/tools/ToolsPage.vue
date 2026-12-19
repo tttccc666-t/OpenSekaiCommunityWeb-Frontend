@@ -30,6 +30,9 @@ const {
   task,
   progress,
   scanning,
+  fixed,
+  setTempoMode,
+  shiftBar,
   validBlank,
   padding,
   base,
@@ -245,6 +248,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
           :audio="audio"
           :padding="padding"
           :clock="clock"
+          :meters="chart.meters"
           :cursor="cursor"
           :hits="hits"
           :zoom="+zoom"
@@ -346,9 +350,42 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
           </div>
         </template>
         <div v-show="!filler">
+          <div class="tempo-row row between" v-if="!scanning && !chart.notes.length">
+            <div class="tempo-switch" role="group" aria-label="速度模式">
+              <button
+                type="button"
+                :aria-pressed="!fixed"
+                :disabled="!!task"
+                title="重新检测全曲的速度与小节起点"
+                @click="setTempoMode(false)"
+              >
+                自动变速
+              </button>
+              <button
+                type="button"
+                :aria-pressed="fixed"
+                :disabled="!!task"
+                title="使用当前 BPM 替换全曲变速点"
+                @click="setTempoMode(true)"
+              >
+                固定 BPM
+              </button>
+            </div>
+            <div class="row bar-align" role="group" aria-label="移动小节起点">
+              <b>小节起点</b>
+              <div class="row">
+                <UiButton class="btn" size="md" :disabled="!!task" @click="shiftBar(-1)">
+                  <AppIcon name="rewind" :size="16" />前移一拍
+                </UiButton>
+                <UiButton class="btn" size="md" :disabled="!!task" @click="shiftBar(1)">
+                  后移一拍<AppIcon name="forward" :size="16" />
+                </UiButton>
+              </div>
+            </div>
+          </div>
           <div class="controls row" v-if="!scanning">
             <div class="row" v-for="(label, key) in labels" :key="key">
-              <b>{{ label }}</b>
+              <b>{{ fixed && key === 'bpm' ? '全曲 BPM' : label }}</b>
               <div class="stepper">
                 <button
                   :aria-label="'减小' + label"
@@ -461,7 +498,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
       <p v-if="notice" role="status" class="message">{{ notice }}</p>
     </section>
     <footer class="row between">
-      <span v-if="!filler && audio">橙点为起音，绿色菱形为节拍。偏移 = 谱面时间 − 音频时间。</span>
+      <span v-if="!filler && audio"
+        >橙点为起音，绿色菱形为节拍，粗线为小节起点。偏移 = 谱面时间 − 音频时间。</span
+      >
       <a :href="sourceUrl" download>踩音引擎 AGPL-3.0 · 下载前端源码</a>
     </footer>
   </div>

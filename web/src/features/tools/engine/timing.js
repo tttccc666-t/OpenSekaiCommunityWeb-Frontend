@@ -94,7 +94,11 @@ function barsFor(entries) {
             lastIndex(rows, (row) => row.measure <= measure),
           )
         ];
-      return { start: row.tick + (measure - row.measure) * row.length, length: row.length };
+      return {
+        start: row.tick + (measure - row.measure) * row.length,
+        length: row.length,
+        beatLength: row.beatLength,
+      };
     },
     atTick(tick) {
       const row =
@@ -109,6 +113,33 @@ function barsFor(entries) {
         measure: row.measure + Math.floor(local / row.length),
         offset: local % row.length,
         length: row.length,
+        beatLength: row.beatLength,
+      };
+    },
+  };
+}
+// Keep preview accents on the same measure boundaries used by both serializers.
+function meterGrid(meters = [defaultMeter]) {
+  const bars = barsFor(
+    meters.map((meter) => {
+      const unit = (4 * PPQ) / meter.denominator;
+      return {
+        measure: meter.measure,
+        length: measureLength(meter),
+        // Irregular SUS measure lengths may not have a representable beat unit.
+        beatLength: Number.isInteger(unit) && unit > 0 ? unit : PPQ,
+      };
+    }),
+  );
+  return {
+    ...bars,
+    beatAt(tick) {
+      const { offset, length, beatLength } = bars.atTick(tick);
+      const start = tick - (offset % beatLength);
+      return {
+        start,
+        next: Math.min(start + beatLength, tick - offset + length),
+        downbeat: offset < beatLength,
       };
     },
   };
@@ -457,7 +488,7 @@ function writeSus(chart) {
     }
     lines.push('#' + String(measure % 1000).padStart(3, '0') + channel + ':' + data);
   }
-  const bars = barsFor(chart.meters.map((meter) => ({ ...meter, length: measureLength(meter) })));
+  const bars = meterGrid(chart.meters);
   for (const meter of chart.meters)
     line(meter.measure, '02', ' ' + fmt(measureLength(meter) / PPQ));
   const groups = new Map();
@@ -711,7 +742,7 @@ function readMaker(raw) {
 function makerData(chart, community = false) {
   const events = [],
     notes = [];
-  const bars = barsFor(chart.meters.map((meter) => ({ ...meter, length: measureLength(meter) })));
+  const bars = meterGrid(chart.meters);
   function event(eventType, ticks, changeValue) {
     events.push({ id: events.length + 1, eventType, ticks, changeValue });
   }
@@ -934,7 +965,7 @@ function archiveTiming(state, choice) {
             ? Math.round((9 - leading) * rate) / rate
             : 9;
   const clock = gridClock(source.bpms, 0);
-  const bars = barsFor(source.meters.map((m) => ({ ...m, length: measureLength(m) })));
+  const bars = meterGrid(source.meters);
   let first = Infinity,
     nodes = 0,
     last = 0;
@@ -1601,6 +1632,7 @@ function rhythmMoves(chart, clock, mode, steps) {
 }
 export {
   blankChart,
+  meterGrid,
   chartPoints,
   gridClock,
   readChart,

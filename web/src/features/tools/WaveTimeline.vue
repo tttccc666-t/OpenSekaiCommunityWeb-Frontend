@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { timecode } from './analysis';
-import type { Attack, Clock } from './engine/timing';
+import { meterGrid, type Attack, type Clock, type Meter } from './engine/timing';
 import { motion, theme } from '../../lib/preferences';
 const p = defineProps<{
   audio: AudioBuffer;
   padding: number;
   clock: Clock;
+  meters?: Meter[];
   cursor: number;
   hits: Attack[];
   zoom: number;
@@ -15,6 +16,7 @@ const p = defineProps<{
 }>();
 const emit = defineEmits<{ seek: [value: number] }>();
 const canvas = ref<HTMLCanvasElement>();
+const bars = computed(() => meterGrid(p.meters));
 const duration = computed(() => p.padding + p.audio.duration);
 const span = computed(() => Math.min(p.zoom || Infinity, duration.value));
 const left = computed(() =>
@@ -58,19 +60,30 @@ function draw() {
       ctx.fillText('前置静音', 8, h - 14);
     }
   }
-  const beats: number[] = [];
+  const beats: { position: number; downbeat: boolean }[] = [];
   if (p.beats) {
-    const first = Math.max(0, Math.ceil(p.clock.tick(base) / 480));
-    const last = Math.floor(p.clock.tick(base + span.value) / 480);
-    const step = Math.max(1, Math.ceil((last - first) / (w / 5)));
+    const firstTick = Math.max(0, p.clock.tick(base));
+    const lastTick = p.clock.tick(base + span.value);
+    const first = bars.value.atTick(firstTick).measure;
+    const last = bars.value.atTick(lastTick).measure;
+    // At full-song zoom, thin by whole measures, never by an arbitrary beat stride.
+    const step = Math.max(1, Math.ceil(((last - first + 1) * 7) / w));
+    for (let m = Math.ceil(first / step) * step; m <= last; m += step) {
+      const { start, length, beatLength } = bars.value.atMeasure(m);
+      const stop = Math.min(start + length - 1, lastTick);
+      const firstBeat = Math.max(0, Math.ceil((firstTick - start) / beatLength));
+      if (step > 1 && firstBeat > 0) continue;
+      for (let tick = start + firstBeat * beatLength; tick <= stop && beats.length < w; ) {
+        const position = x(p.clock.seconds(tick));
+        beats.push({ position, downbeat: tick === start });
+        if (step > 1 || x(p.clock.seconds(tick + beatLength)) - position < 7) break;
+        tick += beatLength;
+      }
+    }
     ctx.fillStyle = color;
-    ctx.globalAlpha = 0.14;
-    for (let i = 0; i <= w; i++) {
-      const beat = first + i * step;
-      if (beat > last) break;
-      const position = x(p.clock.seconds(beat * 480));
-      beats.push(position);
-      ctx.fillRect(position, 29, 1, h - 38);
+    for (const { position, downbeat } of beats) {
+      ctx.globalAlpha = downbeat ? 0.6 : 0.16;
+      ctx.fillRect(position - (downbeat ? 1 : 0.5), 29, downbeat ? 2 : 1, h - 43);
     }
   }
   ctx.globalAlpha = 0.77;
@@ -131,11 +144,12 @@ function draw() {
       ctx.fill();
     }
     ctx.fillStyle = '#0cb99c';
-    for (const pos of beats) {
+    for (const { position, downbeat } of beats) {
+      const r = downbeat ? 4 : 2.5;
       ctx.save();
-      ctx.translate(pos, h - 14);
+      ctx.translate(position, h - 14);
       ctx.rotate(Math.PI / 4);
-      ctx.fillRect(-2.5, -2.5, 5, 5);
+      ctx.fillRect(-r, -r, r * 2, r * 2);
       ctx.restore();
     }
   }
@@ -159,7 +173,17 @@ watch(
   },
 );
 watch(
-  [left, span, () => p.audio, () => p.hits, () => p.clock, () => p.padding, () => p.beats, theme],
+  [
+    left,
+    span,
+    bars,
+    () => p.audio,
+    () => p.hits,
+    () => p.clock,
+    () => p.padding,
+    () => p.beats,
+    theme,
+  ],
   requestDraw,
 );
 onMounted(() => {

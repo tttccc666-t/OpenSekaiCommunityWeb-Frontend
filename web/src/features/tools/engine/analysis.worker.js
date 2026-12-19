@@ -92,7 +92,7 @@ function detectAttacks(channels, sampleRate, sensitivity = 0.7) {
   const upper = Math.max(lower + 1, Math.ceil((2500 * size) / sampleRate));
   const halfContext = Math.round((0.13 * sampleRate) / hop);
   // A low-frequency transient is evidence for a drum hit, not an
-  // instrument label. This extra display weight never changes timing.
+  // instrument label. Use it to distinguish a pickup from a downbeat.
   const bassRise = new Float32Array(frames);
   const attacks = [];
   function sharpen(frame) {
@@ -346,7 +346,7 @@ function tempoScore(events, bpm) {
 // short intervals. Estimate the recurring duration *without* fitting a line
 // across a discontinuity. Anchor the phase to the first stable run, leaving
 // any later phase cut visible to the Jump assistant for manual review.
-function stableRhythmPulse(events, guess, hint) {
+function stableRhythmPulse(events, guess) {
   const strong = events.filter((hit) => hit.strength >= 0.16);
   if (strong.length < 8) return null;
   for (const stride of [2, 1]) {
@@ -380,7 +380,7 @@ function stableRhythmPulse(events, guess, hint) {
       (stride === 1 &&
         Math.abs(approx * 1.5 - guess) < 1.2 &&
         regular.length >= gaps.length * 0.95);
-    if ((!near && !harmonic) || (hint && !near && Math.abs(approx - hint) > 1.5)) continue;
+    if (!near && !harmonic) continue;
     if (approx < 55 - 0.3 || approx > 320 + 0.3) continue;
     const slopes = [];
     let runStart = 0,
@@ -431,11 +431,10 @@ function stableRhythmPulse(events, guess, hint) {
   }
   return null;
 }
-function refinePulse(events, guess) {
-  const choices = Array.from(
-    { length: 57 },
-    (_, i) => Math.round((guess + (i - 28) / 20) * 100) / 100,
-  );
+function refinePulse(events, guess, fixed = false) {
+  const choices = fixed
+    ? []
+    : Array.from({ length: 57 }, (_, i) => Math.round((guess + (i - 28) / 20) * 100) / 100);
   let best = { bpm: guess, ...tempoScore(events, guess) };
   for (const bpm of choices) {
     const evaluation = tempoScore(events, bpm);
@@ -443,7 +442,7 @@ function refinePulse(events, guess) {
   }
   const integer = Math.round(best.bpm),
     integerFit = tempoScore(events, integer);
-  if (Math.abs(integer - best.bpm) <= 0.15 && best.score - integerFit.score < 0.018) {
+  if (!fixed && Math.abs(integer - best.bpm) <= 0.15 && best.score - integerFit.score < 0.018) {
     best = { bpm: integer, ...integerFit };
   }
   const period = 60 / best.bpm;
@@ -469,7 +468,49 @@ function refinePulse(events, guess) {
   if (offsets.length >= 3) phase += workerMedian(offsets);
   return { bpm: best.bpm, phase, period, coherence: best.score };
 }
-function tempoTrack(rows, hint) {
+// Dense subdivisions can dominate for whole phrases. Only compare consecutive
+// octave-related windows; never fold a distinct tempo into the global average.
+function stabilizeOctaves(track, attacks, start) {
+  for (let i = 0; i < track.length; ) {
+    let j = i;
+    const votes = new Map();
+    while (j < track.length) {
+      const ratio = track[j] / track[i];
+      const multiple = 2 ** Math.round(Math.log2(ratio));
+      if (Math.abs(ratio / multiple - 1) > 0.006 || multiple < 0.5 || multiple > 2) break;
+      votes.set(track[j], (votes.get(track[j]) ?? 0) + 1);
+      j++;
+    }
+    if (votes.size > 1) {
+      // Prefer the prevailing pulse over extremes, but keep an explicit
+      // change between two clean, evenly accented click trains.
+      const score = ([bpm, count]) => Math.sqrt(count) / (1 + Math.abs(Math.log2(bpm / 140)));
+      const [pulse] = [...votes].sort((a, b) => score(b) - score(a))[0];
+      for (let k = i; k < j; ) {
+        let end = k + 1;
+        while (end < j && track[end] === track[k]) end++;
+        if (track[k] !== pulse && Math.abs(track[k] / pulse - 1) > 0.4) {
+          const from = start + k * frameStep;
+          const to = start + end * frameStep;
+          const hits = attacks.filter((h) => h.time >= from && h.time < to && h.strength > 0.17);
+          const step = 60 / track[k];
+          const even = hits.filter(
+            (h, n) =>
+              n &&
+              Math.abs(h.time - hits[n - 1].time - step) < 0.02 &&
+              Math.abs(h.drum - hits[n - 1].drum) < 0.13 &&
+              Math.abs(h.strength - hits[n - 1].strength) < 0.08,
+          );
+          if (hits.length < 8 || even.length < (hits.length - 1) * 0.85) track.fill(pulse, k, end);
+        }
+        k = end;
+      }
+    }
+    i = j;
+  }
+  return track;
+}
+function tempoTrack(rows) {
   const count = beatBPMs.length,
     prior = beatBPMs.map((bpm) => -0.043 * Math.abs(Math.log2(bpm / 145)));
   const transition = new Float32Array(count * count);
@@ -478,9 +519,7 @@ function tempoTrack(rows, hint) {
       if (i !== j)
         transition[i * count + j] = 0.4 + 0.25 * Math.abs(Math.log2(beatBPMs[i] / beatBPMs[j]));
     }
-  let value = rows[0].map(
-    (score, i) => score + prior[i] - (hint ? 1.6 * Math.abs(Math.log2(beatBPMs[i] / hint)) : 0),
-  );
+  let value = rows[0].map((score, i) => score + prior[i]);
   const parents = [];
   for (const row of rows.slice(1)) {
     const parent = new Uint16Array(count);
@@ -501,15 +540,7 @@ function tempoTrack(rows, hint) {
   }
   const path = [value.indexOf(Math.max(...value))];
   for (const parent of parents.reverse()) path.push(parent[path.at(-1)]);
-  const track = path.reverse().map((index) => beatBPMs[index]);
-  if (hint) {
-    for (let i = 0; i < track.length; i += 1) {
-      const octave = 2 ** Math.round(Math.log2(track[i] / hint));
-      if (Math.abs(track[i] / octave - hint) > 0.01 * hint) break;
-      track[i] = hint;
-    }
-  }
-  return track;
+  return path.reverse().map((index) => beatBPMs[index]);
 }
 function gridVotes(attacks, start, end, phase, period) {
   let votes = 0;
@@ -529,7 +560,43 @@ function gridVotes(attacks, start, end, phase, period) {
   }
   return votes;
 }
-function detectTempo(attacks, duration, hint) {
+// An isolated early syllable is often a pickup. Compare the possible
+// downbeats across up to eight bars of the opening tempo.
+function locateDownbeat(attacks, first, opening, meter) {
+  const { period, phase } = opening;
+  const origin = Math.max(0, phase + Math.ceil((first - 0.027 - phase) / period) * period);
+  const quarters = meter ? (meter.numerator * 4) / meter.denominator : 4;
+  if (!Number.isInteger(quarters) || quarters < 2 || quarters > 12)
+    return { zero: origin, review: true };
+  const beats = new Array(quarters * 8).fill(0);
+  const residuals = [];
+  for (const hit of attacks) {
+    const n = Math.round((hit.time - origin) / period);
+    if (hit.time >= opening.end || n >= beats.length) break;
+    const delta = hit.time - (origin + n * period);
+    if (n < 0 || Math.abs(delta) > Math.min(0.04, period * 0.16)) continue;
+    const accent = hit.strength * (0.25 + hit.drum) * Math.sqrt(hit.level);
+    beats[n] = Math.max(beats[n], accent);
+    if (hit.drum > 0.6 && hit.band === 0 && Math.abs(delta) < 0.018) residuals.push(delta);
+  }
+  // Repeated kick starts give a cleaner phase than mixed subdivisions.
+  const correction = residuals.length >= 5 ? workerMedian(residuals) : 0;
+  const scores = beats
+    .slice(0, quarters)
+    .map((initial, index) => {
+      let sum = 0;
+      for (let i = index + quarters; i < beats.length; i += quarters) sum += beats[i];
+      return { index, value: initial + sum / 4 };
+    })
+    .sort((a, b) => b.value - a.value);
+  const review = scores[0].value < 0.015 || scores[0].value <= scores[1].value * 1.16;
+  const rotation = review ? 0 : scores[0].index;
+  let zero = origin + correction + rotation * period;
+  // Keep room for the pickup when the preceding bar fits in the audio.
+  if (rotation && zero >= quarters * period - 0.01) zero -= quarters * period;
+  return { zero: Math.max(0, zero), review };
+}
+function detectTempo(attacks, duration, fixedBpm, openingMeter) {
   attacks = attacks.filter((hit) => !hit.decay);
   if (attacks.length < 6) return null;
   const clear = attacks.filter((hit) => hit.strength > 0.17);
@@ -545,10 +612,11 @@ function detectTempo(attacks, duration, hint) {
   for (let center = first + frameStep / 2; center < end; center += frameStep) {
     centers.push(center);
     const events = analysisWindow(attacks, center - windowSeconds / 2, center + windowSeconds / 2);
-    rows.push(beatBPMs.map((bpm) => tempoScore(events, bpm).score));
+    const candidates = fixedBpm ? [fixedBpm] : beatBPMs;
+    rows.push(candidates.map((bpm) => tempoScore(events, bpm).score));
     const scores = rows.at(-1),
       best = Math.max(...scores);
-    const candidate = best >= 0.2 ? beatBPMs[scores.indexOf(best)] : null;
+    const candidate = best >= 0.2 ? candidates[scores.indexOf(best)] : null;
     const pulse = {
       count: rows.length,
       candidate,
@@ -563,7 +631,9 @@ function detectTempo(attacks, duration, hint) {
     }
   }
   sendProgress('grid', 0, null, { count: 0 });
-  const track = tempoTrack(rows, hint),
+  const track = fixedBpm
+      ? rows.map(() => fixedBpm)
+      : stabilizeOctaves(tempoTrack(rows), attacks, first),
     regions = [],
     stops = [];
   for (let i = 0; i < track.length; ) {
@@ -580,13 +650,13 @@ function detectTempo(attacks, duration, hint) {
         ? stableRhythmPulse(
             analysisWindow(attacks, start - 5 * previous.period, stop),
             previous.bpm,
-            null,
           )
         : null;
-    const fit =
-      stableRhythmPulse(analysisWindow(attacks, start, stop), track[i], i === 0 ? hint : null) ||
-      (nearby?.coherence >= 0.97 && Math.abs(nearby.bpm - previous.bpm) < 0.08 && nearby) ||
-      refinePulse(analysisWindow(attacks, start + margin, stop - margin), track[i]);
+    const fit = fixedBpm
+      ? refinePulse(analysisWindow(attacks, start, stop), fixedBpm, true)
+      : stableRhythmPulse(analysisWindow(attacks, start, stop), track[i]) ||
+        (nearby?.coherence >= 0.97 && Math.abs(nearby.bpm - previous.bpm) < 0.08 && nearby) ||
+        refinePulse(analysisWindow(attacks, start + margin, stop - margin), track[i]);
     regions.push({ start, end: stop, ...fit });
     i = j;
     stops.push({ fraction: (0.75 * j) / track.length, seconds: stop, count: regions.length });
@@ -599,10 +669,7 @@ function detectTempo(attacks, duration, hint) {
   }
   if (!regions.some((fit) => fit.coherence >= 0.2)) return null;
   const opening = regions[0];
-  const zero = Math.max(
-    0,
-    opening.phase + Math.ceil((first - 0.027 - opening.phase) / opening.period) * opening.period,
-  );
+  const { zero, review: downbeatReview } = locateDownbeat(attacks, first, opening, openingMeter);
   const events = [{ tick: 0, bpm: opening.bpm, review: opening.coherence < 0.3 }];
   let tick = 0,
     phase = zero,
@@ -650,7 +717,7 @@ function detectTempo(attacks, duration, hint) {
       });
   }
   sendProgress('grid', 1, null, { count: events.length });
-  return { events, offset: -1000 * zero };
+  return { events, offset: -1000 * zero, downbeatReview };
 }
 
 // The chart is sent as ordered tick/time pairs only. Use a sliding lower
@@ -840,9 +907,9 @@ function calibrateReference(attacks, ref, duration) {
 }
 self.onmessage = ({ data }) => {
   try {
-    const { channels, sampleRate, duration, hint, reference } = data;
+    const { channels, sampleRate, duration, reference, fixedBpm, openingMeter } = data;
     const attacks = detectAttacks(channels, sampleRate);
-    const tempo = reference ? null : detectTempo(attacks, duration, hint);
+    const tempo = reference ? null : detectTempo(attacks, duration, fixedBpm, openingMeter);
     const fit = reference ? calibrateReference(attacks, reference, duration) : null;
     self.postMessage({ attacks, tempo, fit });
   } catch (error) {

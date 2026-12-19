@@ -1130,18 +1130,18 @@
     },
     {
       "path": "web/src/features/tools/ToolsPage.vue",
-      "bytes": 15378,
-      "sha256": "c0981bc42a388c16e84b3fcfceb8af02debef40b5365c9351cbfa63f8d29fdcb"
+      "bytes": 16895,
+      "sha256": "3b05e59e90188c66a381c149420bfc4f8a38b727fbda19099123fbed4b15a391"
     },
     {
       "path": "web/src/features/tools/WaveTimeline.vue",
-      "bytes": 7843,
-      "sha256": "f283df45726b0e7d214aeef6f69a413b338717adb5ce64845ccae253d7fae481"
+      "bytes": 8839,
+      "sha256": "ac4a0a1fa026110b8aa09f4c94ab1fe18f275eac6781ad103e04e2969a3b3cd8"
     },
     {
       "path": "web/src/features/tools/analysis.ts",
-      "bytes": 3733,
-      "sha256": "24eae4c0a458f6ea4c5fb53ce1da0f0b8e440998ee177b9e89881beb2c8cc3d4"
+      "bytes": 3832,
+      "sha256": "e29c4e9b8ed52855fbfa78efbea02225de0c15d504e860adf7d899d84115f8a8"
     },
     {
       "path": "web/src/features/tools/audioFiller-NOTICES.txt",
@@ -1185,33 +1185,33 @@
     },
     {
       "path": "web/src/features/tools/engine/analysis.worker.js",
-      "bytes": 33734,
-      "sha256": "3951ff238a904bd5bb53181f08c4e92b1185c6ee9cdfdd772d659cbd6e53884d"
+      "bytes": 37279,
+      "sha256": "2a9842492e78ddab5829b40b0eb2e0d549f69773632d81fda34617e83bef52a1"
     },
     {
       "path": "web/src/features/tools/engine/timing.d.ts",
-      "bytes": 2588,
-      "sha256": "4fd5b7c63779d9d1baa80362c672c4909b19282ea1a804bd5a5db74a611e789a"
+      "bytes": 2996,
+      "sha256": "d30d5fed8b57f1535379dd43bac20c92674f534be936e7e2c94da7c68d230d94"
     },
     {
       "path": "web/src/features/tools/engine/timing.js",
-      "bytes": 60289,
-      "sha256": "1d73717179a9f955e903d2bc2e069289ed5180d99cadaaec6250f4adc4b6d5e8"
+      "bytes": 61035,
+      "sha256": "9b136748004a2e377d416c3271c97295fc54f88d15773208395aeec814e754d0"
     },
     {
       "path": "web/src/features/tools/tools.css",
-      "bytes": 7109,
-      "sha256": "265d7461e71cba684193778cd8aed2c789d8c560433c8a998436c25a5298961b"
+      "bytes": 7932,
+      "sha256": "4243ec065996ae856e579e99695f328f679e002a2f1e49397369ef7a4023fc05"
     },
     {
       "path": "web/src/features/tools/useStudio.ts",
-      "bytes": 8835,
-      "sha256": "6119da971dca809982a61fe2b22acea07d00712079a554d790f22105df3a4e6d"
+      "bytes": 10983,
+      "sha256": "887e8949173b36e97856806484d4fc32285c7bc6551ff7f8e4f76b406fe1dfd2"
     },
     {
       "path": "web/src/features/tools/useTransport.ts",
-      "bytes": 5143,
-      "sha256": "71a2c5698170edec53c36c1178140cc7299fd16e9a74f0fbb50fe926078a9d50"
+      "bytes": 6175,
+      "sha256": "8615cc9054ea2b26e4e11acb958cf7e3662af2f6fdc8feb152fb6e4ddc1e0185"
     },
     {
       "path": "web/src/features/tour/WelcomeTour.vue",

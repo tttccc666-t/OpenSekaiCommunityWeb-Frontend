@@ -1,24 +1,60 @@
 import { ref, computed, onBeforeUnmount, watch, type Ref } from 'vue';
-import type { Clock } from './engine/timing';
+import { meterGrid, type Clock, type Meter } from './engine/timing';
 
 interface Loop {
   start: number;
   end: number;
   clicks: number[];
 }
+const commonTime = meterGrid();
+
 // Measure age in playback time, not from the metronome's look-ahead scheduler.
-export function beatPulse(clock: Clock, seconds: number, rate: number, clicks?: number[]) {
+export function beatPulse(
+  clock: Clock,
+  seconds: number,
+  rate: number,
+  clicks?: number[],
+  bars = commonTime,
+) {
   let last = -Infinity;
   if (clicks) {
     // Audition loops can include swing, rests and preview-only timing changes.
     for (const at of clicks) if (at <= seconds && at > last) last = at;
   } else {
-    let beat = Math.floor(clock.tick(seconds) / 480) * 480;
+    let beat = bars.beatAt(Math.max(0, clock.tick(seconds))).start;
     // The inverse clock rounds to the nearest tick, sometimes just ahead of playback.
-    if (clock.seconds(beat) > seconds) beat -= 480;
+    if (clock.seconds(beat) > seconds) beat = beat > 0 ? bars.beatAt(beat - 1).start : -1;
     if (beat >= 0) last = clock.seconds(beat);
   }
   return Math.max(0, 1 - (seconds - last) / (rate * 0.15));
+}
+
+export function metronomeBeats(
+  clock: Clock,
+  bars: ReturnType<typeof meterGrid>,
+  from: number,
+  until: number,
+  clicks?: number[],
+) {
+  const result: { at: number; strong: boolean }[] = [];
+  if (clicks) {
+    // Keep preview-only timing and rests intact; accent only actual bar boundaries.
+    for (const at of clicks) {
+      if (at < from || at >= until) continue;
+      const tick = clock.tick(at);
+      result.push({ at, strong: tick >= 0 && bars.atTick(tick).offset === 0 });
+    }
+    return result;
+  }
+  let beat = bars.beatAt(Math.max(0, clock.tick(from)));
+  // Bound scheduling even with extreme imported tempos or tiny meter divisions.
+  for (let index = 0; index <= 16; index++) {
+    const at = clock.seconds(beat.start);
+    if (at >= until) break;
+    if (at >= from) result.push({ at, strong: beat.downbeat });
+    beat = bars.beatAt(beat.next);
+  }
+  return result;
 }
 
 export function useTransport(
@@ -26,7 +62,9 @@ export function useTransport(
   padding: Ref<number>,
   clock: Ref<Clock>,
   filler: Ref<boolean>,
+  meters?: Ref<Meter[]>,
 ) {
+  const bars = computed(() => meterGrid(meters?.value));
   const cursor = ref(0),
     pulse = ref(0),
     playing = ref(false),
@@ -64,12 +102,14 @@ export function useTransport(
     const node = ctx.createOscillator(),
       volume = ctx.createGain();
     const time = Math.max(ctx.currentTime, start + at / rate);
+    const release = time + (strong ? 0.08 : 0.05);
+    node.type = strong ? 'triangle' : 'sine';
     node.frequency.value = strong ? 1320 : 880;
-    volume.gain.setValueAtTime(0.21, time);
-    volume.gain.exponentialRampToValueAtTime(0.001, time + 0.055);
+    volume.gain.setValueAtTime(strong ? 0.27 : 0.18, time);
+    volume.gain.exponentialRampToValueAtTime(0.001, release);
     node.connect(volume).connect(bus);
     node.start(time);
-    node.stop(time + 0.06);
+    node.stop(release + 0.005);
   }
   function draw() {
     if (!context || !playing.value) return;
@@ -82,19 +122,18 @@ export function useTransport(
       pause();
       return;
     }
-    if (!filler.value) pulse.value = beatPulse(clock.value, cursor.value, rate, loop?.clicks);
+    if (!filler.value)
+      pulse.value = beatPulse(clock.value, cursor.value, rate, loop?.clicks, bars.value);
     const end = cursor.value + 0.16 * rate;
-    if (loop) {
-      for (const t of loop.clicks) if (t >= scheduledUntil && t < end) schedule(context, t);
-    } else if (metro.value && !filler.value) {
-      const grid = clock.value;
-      const first = Math.max(0, Math.floor(grid.tick(scheduledUntil) / 480) * 480);
-      for (let index = 0; index <= 16; index++) {
-        const tick = first + index * 480;
-        const at = grid.seconds(tick);
-        if (at >= end) break;
-        if (at >= scheduledUntil) schedule(context, at, tick % 1920 === 0);
-      }
+    if (loop || (metro.value && !filler.value)) {
+      const clicks = metronomeBeats(
+        clock.value,
+        bars.value,
+        scheduledUntil,
+        loop ? Math.min(end, loop.end) : end,
+        loop?.clicks,
+      );
+      for (const { at, strong } of clicks) schedule(context, at, strong);
     }
     scheduledUntil = end;
     frame = requestAnimationFrame(draw);

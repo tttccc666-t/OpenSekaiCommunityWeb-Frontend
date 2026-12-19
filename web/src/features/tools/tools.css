@@ -201,6 +201,31 @@
 .studio .quick-actions {
   margin-left: auto;
 }
+.studio .tempo-row {
+  padding-top: 1rem;
+  font-size: 0.94rem;
+}
+.studio .tempo-switch {
+  display: flex;
+  padding: 0.2rem;
+  border-radius: 100px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.studio .tempo-switch button {
+  flex: 1 0 auto;
+  min-height: 2.3rem;
+  padding-inline: 1rem;
+  border-radius: inherit;
+  cursor: pointer;
+  font-weight: 600;
+}
+.studio .tempo-switch button[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+}
+.studio .bar-align .btn {
+  gap: 0.35rem;
+}
 .studio .stepper {
   display: inline-flex;
   align-items: center;
@@ -277,6 +302,18 @@
   text-decoration: underline;
 }
 @container (max-width:660px) {
+  .studio .tempo-switch,
+  .studio .bar-align {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .studio .bar-align .row {
+    gap: 0.35rem;
+  }
+  .studio .bar-align .btn {
+    padding-inline: 0.55rem;
+    font-size: 0.83rem;
+  }
   .studio .transport-left,
   .studio .transport-right {
     justify-content: space-between;
@@ -313,6 +350,7 @@
   }
 }
 @container (max-width:360px) {
+  .studio .bar-align .app-icon,
   .studio .quick-actions .app-icon {
     display: none;
   }

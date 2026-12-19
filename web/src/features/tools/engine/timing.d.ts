@@ -1,4 +1,5 @@
 export type Tempo = { tick: number; bpm: number };
+export type Meter = { measure: number; numerator: number; denominator: number };
 export type Clock = { seconds(tick: number): number; tick(seconds: number): number };
 export type Attack = { time: number; strength: number };
 export interface Chart {
@@ -10,6 +11,7 @@ export interface Chart {
     music_id: number;
   };
   bpms: Tempo[];
+  meters: Meter[];
   notes: { tick: number }[];
 }
 export interface ChartFile {
@@ -17,6 +19,11 @@ export interface ChartFile {
   kind: string;
 }
 export function blankChart(title?: string): Chart;
+export function meterGrid(meters?: Meter[]): {
+  atMeasure(measure: number): { start: number; length: number; beatLength: number };
+  atTick(tick: number): { measure: number; offset: number; length: number; beatLength: number };
+  beatAt(tick: number): { start: number; next: number; downbeat: boolean };
+};
 export function chartPoints(chart: Chart): number[];
 export function gridClock(bpms: Tempo[], offset: number): Clock;
 export function readChart(file: File): Promise<ChartFile>;

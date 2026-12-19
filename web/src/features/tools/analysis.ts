@@ -2,7 +2,7 @@ import { chartPoints, gridClock, type Attack, type Chart, type Tempo } from './e
 
 export interface Analysis {
   attacks: Attack[];
-  tempo?: { events: (Tempo & { review: boolean })[]; offset: number };
+  tempo?: { events: (Tempo & { review: boolean })[]; offset: number; downbeatReview?: boolean };
   fit?: { offset: number; matched: number; tested: number; median_abs_ms: number };
 }
 
@@ -22,6 +22,7 @@ export async function analyze(
   manual: boolean,
   signal: AbortSignal,
   update: (label: string, fraction: number) => void,
+  fixedBpm: number | null = null,
 ): Promise<Analysis> {
   const stride = Math.max(1, Math.round(buffer.sampleRate / 16000));
   const count = Math.ceil(buffer.length / stride);
@@ -78,7 +79,8 @@ export async function analyze(
           sampleRate: buffer.sampleRate / stride,
           duration: buffer.duration,
           reference,
-          hint: manual ? chart.bpms[0].bpm : null,
+          openingMeter: chart.meters[0],
+          fixedBpm: reference ? null : fixedBpm,
         },
         channels.map((c) => c.buffer),
       );

@@ -3,6 +3,7 @@ import {
   blankChart,
   readChart,
   gridClock,
+  meterGrid,
   silenceAtStart,
   type Chart,
   type Attack,
@@ -30,6 +31,7 @@ export function useStudio() {
     task = ref(''),
     progress = ref(0),
     scanning = ref(false),
+    fixed = ref(false),
     manual = ref(false);
   const validBlank = computed(
     () =>
@@ -42,7 +44,13 @@ export function useStudio() {
   const base = computed(() => name.value.replace(/\.[^.]+$/, '') || 'audio');
   const leading = computed(() => (audio.value ? silenceAtStart(audio.value) : 0));
   const clock = computed(() => gridClock(chart.value.bpms, chart.value.metadata.offset_ms));
-  const player = useTransport(audio, padding, clock, filler);
+  const player = useTransport(
+    audio,
+    padding,
+    clock,
+    filler,
+    computed(() => chart.value.meters),
+  );
   let controller: AbortController | undefined;
   let taps: number[] = [];
   let original: Chart | undefined;
@@ -64,6 +72,7 @@ export function useStudio() {
     chart.value = blankChart(base.value);
     original = undefined;
     manual.value = false;
+    fixed.value = false;
     outputs.value = false;
     advanced.value = false;
     taps = [];
@@ -103,7 +112,10 @@ export function useStudio() {
       }
     }
   }
-  async function scan() {
+  function scan() {
+    return scanTempo(fixed.value);
+  }
+  async function scanTempo(lock: boolean) {
     const buffer = audio.value;
     if (!buffer) return;
     advanced.value = false;
@@ -111,6 +123,7 @@ export function useStudio() {
     await perform('分析节奏', async (signal, update) => {
       scanning.value = true;
       const input = (original ??= chart.value);
+      const fixedBpm = lock && !input.notes.length ? input.bpms[0].bpm : null;
       const { attacks, fit, tempo } = await analyze(
         buffer,
         input,
@@ -124,13 +137,18 @@ export function useStudio() {
             update(fraction);
           }
         },
+        fixedBpm,
       );
       signal.throwIfAborted();
       hits.value = attacks;
       if (fit || tempo) {
+        fixed.value = fixedBpm !== null;
         chart.value = {
           ...input,
-          bpms: tempo ? tempo.events.map(({ tick, bpm }) => ({ tick, bpm })) : input.bpms,
+          bpms:
+            tempo && !input.notes.length && fixedBpm === null
+              ? tempo.events.map(({ tick, bpm }) => ({ tick, bpm }))
+              : input.bpms,
           metadata: { ...input.metadata, offset_ms: (fit ?? tempo!).offset },
         };
         if (fit)
@@ -142,8 +160,12 @@ export function useStudio() {
             ' 组起手，中位误差 ' +
             fit.median_abs_ms.toFixed(1) +
             ' ms。';
-        else if (tempo?.events.some((e) => e.review))
-          notice.value = '检测到可能的变速，请在「变速与跳拍」中试听复核。';
+        else {
+          if (tempo?.events.some((e) => e.review))
+            notice.value = '检测到可能的变速，请在「变速与跳拍」中试听复核。';
+          if (tempo?.downbeatReview)
+            notice.value += '小节起点不确定。打开节拍器试听，若重拍错位，可前后移动一拍。';
+        }
       } else
         notice.value = input.notes.length
           ? '没有可靠的整体偏移，请手动定位首拍。'
@@ -195,6 +217,7 @@ export function useStudio() {
   function apply(next: Chart) {
     clearStatus();
     manual.value = true;
+    if (next.bpms.length !== 1 || next.notes.length) fixed.value = false;
     original = undefined;
     chart.value = next;
   }
@@ -210,6 +233,40 @@ export function useStudio() {
     }
     return begin;
   });
+  function setTempoMode(lock: boolean) {
+    if (task.value || chart.value.notes.length || fixed.value === lock) return;
+    if (!lock) return scanTempo(false);
+    const bpm = chart.value.bpms[current.value].bpm;
+    if (bpm < 20 || bpm > 1000) {
+      error.value = '请先将当前 BPM 设在 20 到 1000 之间。';
+      return;
+    }
+    player.pause();
+    apply({ ...chart.value, bpms: [{ tick: 0, bpm }] });
+    fixed.value = true;
+    notice.value = '已将全曲设为固定速度。可直接修改 BPM，或重新分析首拍。';
+  }
+  function shiftBar(direction: -1 | 1) {
+    const c = chart.value;
+    if (task.value || c.notes.length) return;
+    const delta = direction * meterGrid(c.meters).beatAt(0).next;
+    if (c.meters.length > 1 || (c.bpms[1] && c.bpms[1].tick <= delta)) {
+      error.value = '移动会改变变拍或变速位置，请手动调整。';
+      return;
+    }
+    const offset = c.metadata.offset_ms - (delta / 480) * (60000 / c.bpms[0].bpm);
+    if (Math.abs(offset) > 3600000 || offset < -player.duration.value * 1000) {
+      error.value = '移动后首拍超出音频或偏移范围。';
+      return;
+    }
+    player.pause();
+    // A later bar origin means fewer elapsed ticks to each real tempo change.
+    apply({
+      ...c,
+      metadata: { ...c.metadata, offset_ms: offset },
+      bpms: c.bpms.map((row, i) => (i ? { ...row, tick: row.tick - delta } : row)),
+    });
+  }
   function setValue(field: 'bpm' | 'offset', n: number) {
     const limits = field === 'bpm' ? [20, 1000] : [-3600000, 3600000];
     if (!Number.isFinite(n) || n < limits[0] || n > limits[1]) {
@@ -281,6 +338,9 @@ export function useStudio() {
     task,
     progress,
     scanning,
+    fixed,
+    setTempoMode,
+    shiftBar,
     validBlank,
     padding,
     base,
