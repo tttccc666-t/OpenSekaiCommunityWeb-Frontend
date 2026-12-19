@@ -33,6 +33,7 @@ dialog.pulse-editor {
 }
 dialog.pulse-editor[open] {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 .pulse-editor :is(input:not([hidden]), select, button) {
@@ -172,6 +173,15 @@ dialog.pulse-editor[open] {
 .pulse-toolbar svg {
   height: 20px;
   width: 20px;
+}
+.pulse-toolbar button.pulse-timing {
+  color: var(--focus);
+  flex: none;
+}
+@media (min-width: 801px) and (max-width: 1060px), (max-width: 359px) {
+  .pulse-timing span {
+    display: none;
+  }
 }
 .pulse-divider {
   background: #51545f;
@@ -576,6 +586,12 @@ dialog.pulse-editor[open] {
 @media (max-width: 1100px) {
   .pulse-toolbar nav button span {
     display: none;
+  }
+}
+@media (min-width: 801px) and (max-width: 1060px) {
+  .pulse-toolbar > button,
+  .pulse-toolbar nav button {
+    padding-inline: 4px;
   }
 }
 @media (max-width: 800px) {

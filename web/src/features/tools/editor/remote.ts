@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { postJson } from '../../../lib/http';
+import { postJson, RequestError } from '../../../lib/http';
 import { parseWorkspaceGrant } from '../../chart-workspace/contract';
 import type { DownloadGrant } from '../../charts/distribution';
 
@@ -32,7 +32,7 @@ export async function fetchArchive(
   return archiveFile(response, chartId, signal, progress);
 }
 
-// Same-origin fallback for private buckets with no site CORS rule. Its fixed
+// Same-origin read for private buckets with no site CORS rule. Its fixed
 // endpoint derives the object from current account rights and a frozen version.
 export async function readBoundArchive(
   target: { id: number; version: string },
@@ -58,9 +58,23 @@ export async function readBoundArchive(
       csrf,
     }),
   });
-  if (response.headers.get('Content-Type')?.split(';')[0] !== 'application/zip') {
+  if (
+    response.status !== 200 ||
+    response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/zip'
+  ) {
     await response.body?.cancel();
-    throw Error('无法读取原谱面包，请重新检查版本与权限。');
+    const messages: Record<number, string> = {
+      401: '登录状态已失效，请重新登录。',
+      403: '当前账号没有编辑此谱面的权限。',
+      404: '作品或原谱面包不可用，请重新选择。',
+      409: '作品版本已更新，请重新选择。',
+      419: '登录状态已变更，请刷新后重试。',
+      429: '读取过于频繁，请稍后重试。',
+    };
+    throw new RequestError(
+      messages[response.status] ?? '无法读取原谱面包，请稍后重试。',
+      response.status,
+    );
   }
   return archiveFile(response, target.id, signal, progress);
 }

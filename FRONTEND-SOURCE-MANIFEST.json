@@ -1215,13 +1215,13 @@
     },
     {
       "path": "web/src/features/tools/editor/ChartEditor.vue",
-      "bytes": 49176,
-      "sha256": "eb217b0a91448edc94e26d8b971f861f503b7d8bee75113fe57fce7d5640a917"
+      "bytes": 50725,
+      "sha256": "025d7d24b298a62d03398acf4c03812cb0e0eee882f99b40006928c6d9a4523d"
     },
     {
       "path": "web/src/features/tools/editor/EditorIcon.vue",
-      "bytes": 3378,
-      "sha256": "2e03d61f5c335d8a44908c603b14f4176194acd9671925a52827c93f88e1dd29"
+      "bytes": 3436,
+      "sha256": "bfb43e11f69605ce30d45fd1b958f196e1cf34c4086f14c563cd979a3441b391"
     },
     {
       "path": "web/src/features/tools/editor/EventDialog.vue",
@@ -1240,8 +1240,8 @@
     },
     {
       "path": "web/src/features/tools/editor/OpenCommunity.vue",
-      "bytes": 6277,
-      "sha256": "783f4150385e7ea434d29f4afb8a381ce59ce5ac9f35391c492c891206b078af"
+      "bytes": 6601,
+      "sha256": "761aef0b8f8cc262ca0f8d31831d1d8f8c1c05578d14e23f10e8a0a32176fd54"
     },
     {
       "path": "web/src/features/tools/editor/PlayPreview.vue",
@@ -1287,6 +1287,11 @@
       "path": "web/src/features/tools/editor/Stepper.vue",
       "bytes": 822,
       "sha256": "14858fee5d171b285cf65e2bad80cac7a6f329d0edae2f8fdb707a8e0b98e102"
+    },
+    {
+      "path": "web/src/features/tools/editor/TimingDialog.vue",
+      "bytes": 9054,
+      "sha256": "30e44a99ced21ed7a6b70b35572d7d5a1d8c72f73072c48dae9036ea432009dc"
     },
     {
       "path": "web/src/features/tools/editor/assist.ts",
@@ -1655,8 +1660,8 @@
     },
     {
       "path": "web/src/features/tools/editor/editor.css",
-      "bytes": 14626,
-      "sha256": "a6d06c301695fef739c60c64fd7ec4de8ce8af80ef724fe73f019a13b4c1a34c"
+      "bytes": 15003,
+      "sha256": "35987e057cc402e5d0abe0811552461bf706461aa82e4b4984ac311399bd106d"
     },
     {
       "path": "web/src/features/tools/editor/events.ts",
@@ -1720,8 +1725,8 @@
     },
     {
       "path": "web/src/features/tools/editor/project.ts",
-      "bytes": 3469,
-      "sha256": "9dbb188353d7ed12fd35c54a82fb1f00b751b0ff78bd24ab45cbf4b0f2400efa"
+      "bytes": 2892,
+      "sha256": "428a10158852b3887908b6ddaef5027c65377e4a24c6fc723e6b5d3463ef236b"
     },
     {
       "path": "web/src/features/tools/editor/release.css",
@@ -1730,8 +1735,8 @@
     },
     {
       "path": "web/src/features/tools/editor/remote.ts",
-      "bytes": 3311,
-      "sha256": "25c48949f49acda22d333811bd36a22c9ea941ad301ec2cc2f9f5f0c61581ac6"
+      "bytes": 3850,
+      "sha256": "92987e6dead40953b24d997cc4d09e21ac7bb38c08d293dfc9c868835ccb879c"
     },
     {
       "path": "web/src/features/tools/editor/roll.ts",
@@ -1930,8 +1935,8 @@
     },
     {
       "path": "web/src/features/tools/editor/useDocument.ts",
-      "bytes": 3627,
-      "sha256": "49d4ce8649e5d1f29954a51241bbeba7af980a1db260f75144938f482fcd35c2"
+      "bytes": 3666,
+      "sha256": "4856453f3d97bbc6d91deebc9aeac7a75853e2138f1a33fab7ffa5e4faa160ac"
     },
     {
       "path": "web/src/features/tools/editor/useDrafts.ts",

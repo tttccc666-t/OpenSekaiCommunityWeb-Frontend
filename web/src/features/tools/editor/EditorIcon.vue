@@ -7,6 +7,7 @@ const paths = {
   critical: 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
   guide: 'M2 20L14 4h8L10 20z M7 17l2-3m2-3 2-3',
   bpm: 'M2 12h5l3-9 4 18 3-9h5',
+  timing: 'M2 10v4m4-9v14m4-16v18m4-14v10m4-12v14m4-9v4',
   meter: 'M7 3v6m4-6v6m-4 6v6m4-6v6 M3 12h18 M16 3h3v6h-3z M16 15h3v6h-3z',
   speed: 'M2 6l6 6-6 6M9 6l6 6-6 6 M16 6l6 6-6 6',
   volume: 'M3 9h4l6-5v16l-6-5H3z M16 9a5 5 0 0 1 0 6M19 5a10 10 0 0 1 0 14',

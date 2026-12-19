@@ -53,8 +53,10 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
     try {
       const valid = asEditorChart({ ...value, notes: [] });
       change({ ...valid, notes: chart.value.notes });
+      return true;
     } catch (e) {
       report(e);
+      return false;
     }
   }
   function edit(notes: Note[], selection: string[]) {

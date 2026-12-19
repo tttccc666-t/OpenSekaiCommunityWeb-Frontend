@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { RequestError } from '../../../lib/http';
 import { useAccount } from '../../account/useAccount';
 import { readReplacement, type Target } from '../../publishing/replacement';
 import { fetchArchive, readBoundArchive, requestArchive, type SourceVersion } from './remote';
@@ -58,29 +59,30 @@ async function load(local?: File) {
     csrf = account.session.value?.csrf;
   if (!info || !uid || !csrf || busy.value) return;
   const { signal } = controller;
-  problem.value = '';
+  problem.value = fallback.value = '';
   busy.value = '准备读取…';
   try {
     let file = local;
     if (!file) {
-      let downloadUrl = '';
       const progress = (size: number, total: number) => {
         busy.value =
           '读取中 · ' +
           (total ? Math.round((size / total) * 100) + '%' : (size / 1048576).toFixed(1) + ' MB');
       };
       try {
-        const grant = await requestArchive(info.id, csrf, signal);
-        downloadUrl = grant.url;
-        file = await fetchArchive(grant, signal, progress);
-      } catch {
+        file = await readBoundArchive(info, csrf, signal, progress);
+      } catch (error) {
         signal.throwIfAborted();
-        busy.value = '切换到站内读取…';
+        // A permission, version or rate-limit rejection is final. Only a
+        // transport or service failure should try the alternate reader.
+        if (error instanceof RequestError && error.status >= 400 && error.status < 500) throw error;
+        busy.value = '尝试从云端直接读取…';
+        const grant = await requestArchive(info.id, csrf, signal);
         try {
-          file = await readBoundArchive(info, csrf, signal, progress);
-        } catch (error) {
-          if (!downloadUrl || signal.aborted) throw error;
-          fallback.value = downloadUrl;
+          file = await fetchArchive(grant, signal, progress);
+        } catch {
+          signal.throwIfAborted();
+          fallback.value = grant.url;
           problem.value = '暂时无法直接读取。可先下载，再选择同一版本的 ZIP。';
           return;
         }
@@ -94,8 +96,12 @@ async function load(local?: File) {
       return;
     }
     emit('open', file, { viewer: uid, chartId: info.id, version: info.version });
-  } catch {
-    if (!signal.aborted) problem.value = '无法获取作品资源，请核对账号、权限或稍后重试。';
+  } catch (error) {
+    if (!signal.aborted)
+      problem.value =
+        error instanceof RequestError
+          ? error.message
+          : '无法获取作品资源，请核对账号、权限或稍后重试。';
   } finally {
     if (!signal.aborted) busy.value = '';
   }

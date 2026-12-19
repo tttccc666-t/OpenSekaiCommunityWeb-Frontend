@@ -10,6 +10,7 @@ import { useTransport } from '../useTransport';
 import sourceUrl from 'virtual:frontend-source';
 import PresetPanel from './PresetPanel.vue';
 import OpenCommunity from './OpenCommunity.vue';
+import TimingDialog from './TimingDialog.vue';
 import { useAccount } from '../../account/useAccount';
 import type { SourceVersion } from './remote';
 import PublishDialog from './PublishDialog.vue';
@@ -25,7 +26,7 @@ import { soundIndex, selectionRange } from './audition';
 import EventDialog from './EventDialog.vue';
 import { asEditorChart, joinHolds, splitHold, type Note, type Tool, type EventTool } from './model';
 import {
-  example,
+  emptyProject,
   formats,
   openChart,
   serialize,
@@ -45,7 +46,10 @@ const props = defineProps<{ initial?: Project; sourceId?: number }>();
 const emit = defineEmits<{ close: []; transfer: [project: Project] }>();
 const shell = ref<HTMLDialogElement>(),
   scorePicker = ref<HTMLInputElement>(),
+  timingPicker = ref<HTMLInputElement>(),
   musicPicker = ref<HTMLInputElement>();
+const audioTypes = 'audio/*,.flac,.wav,.ogg,.mp3,.m4a,.opus';
+const timingOpen = ref(false);
 const inspectorOpen = ref(false),
   exportOpen = ref(false),
   busy = ref(''),
@@ -81,8 +85,7 @@ function publish() {
   notice.value = '';
   publishing.value = true;
 }
-const demo = ref(!props.initial);
-const start = props.initial ?? example();
+const start = props.initial ?? emptyProject();
 function initialChart() {
   try {
     return asEditorChart(start.chart);
@@ -316,7 +319,6 @@ function restoreDraft(draft: Draft) {
     name.value = '';
     restoredName.value = value.name;
     audio.value = null;
-    demo.value = false;
     draftsOpen.value = preview.value = inspectorOpen.value = false;
     locate(value.position);
     report('已恢复谱面草稿，请重新选择音频和封面。');
@@ -581,6 +583,7 @@ function menus() {
     编辑: [
       ['撤销', () => history(), 'Ctrl+Z'],
       ['重做', () => history(true), 'Ctrl+Y'],
+      ['自动踩音', showTiming],
       ['剪切', cut, 'Ctrl+X'],
       ['复制', copy, 'Ctrl+C'],
       ['粘贴到播放线', () => paste(position.value), 'Ctrl+V'],
@@ -666,9 +669,7 @@ function clear() {
   options.value = 'options';
   reset();
   newDoc(asEditorChart(blankChart()));
-  demo.value = false;
   audio.value = null;
-  release.value = undefined;
   name.value = '';
   tick.value = 0;
 }
@@ -688,6 +689,21 @@ function transfer() {
   if (props.initial && !window.confirm('用当前音频和谱面替换踩音工作区？')) return;
   saved.value = chart.value;
   emit('transfer', { chart: chart.value, audio: audio.value, name: name.value });
+}
+
+function showTiming() {
+  pause();
+  if (!audio.value) {
+    timingPicker.value?.click();
+    return;
+  }
+  inspectorOpen.value = false;
+  notice.value = '';
+  timingOpen.value = true;
+}
+function applyTiming(next: ReturnType<typeof asEditorChart>) {
+  timingOpen.value = false;
+  if (properties(next)) report('已应用踩音结果，可撤销。');
 }
 
 async function load(file: File, score: boolean, version?: SourceVersion) {
@@ -714,11 +730,6 @@ async function load(file: File, score: boolean, version?: SourceVersion) {
     } else if (score) {
       const next = await openChart(file);
       controller.signal.throwIfAborted();
-      if (demo.value) {
-        audio.value = null;
-        name.value = '';
-      }
-      release.value = undefined;
       newDoc(next);
       preview.value = false;
       inspectorOpen.value = false;
@@ -727,19 +738,24 @@ async function load(file: File, score: boolean, version?: SourceVersion) {
         busy.value = '解码音频 ' + Math.round(p * 100) + '%';
       });
       controller.signal.throwIfAborted();
-      if (
-        demo.value &&
-        !dirty.value &&
-        chart.value === saved.value &&
-        !past.value.length &&
-        !future.value.length
-      )
-        newDoc(asEditorChart(blankChart(file.name.replace(/\.[^.]+$/, ''))));
-      else if (!chart.value.metadata.title)
-        properties({
+      if (!chart.value.metadata.title) {
+        const named = {
           ...chart.value,
           metadata: { ...chart.value.metadata, title: file.name.replace(/\.[^.]+$/, '') },
-        });
+        };
+        // Name a pristine document without discarding edits from before audio import.
+        if (
+          !audio.value &&
+          !release.value &&
+          !restoredName.value &&
+          !chart.value.notes.length &&
+          !dirty.value &&
+          !past.value.length &&
+          !future.value.length
+        )
+          replace(named);
+        else properties(named);
+      }
       if (release.value && !restoredName.value)
         release.value = {
           ...release.value,
@@ -752,26 +768,29 @@ async function load(file: File, score: boolean, version?: SourceVersion) {
       name.value = file.name;
       restoredName.value = '';
     }
-    demo.value = false;
     reset();
     if (resume !== undefined) locate(resume);
     else sync();
     schedule();
     report('已导入 ' + file.name);
+    return true;
   } catch (e) {
     if (!controller.signal.aborted) report(e);
   } finally {
     busy.value = '';
   }
 }
-function pick(event: Event, score: boolean) {
+async function pick(event: Event, score: boolean, analyze = false) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   input.value = '';
-  if (file) void load(file, score);
+  if (!file) return;
+  const loaded = await load(file, score);
+  if (loaded && analyze) showTiming();
 }
 function drop(e: DragEvent) {
   if (
+    timingOpen.value ||
     library.value ||
     draftsOpen.value ||
     publishing.value ||
@@ -786,6 +805,7 @@ function drop(e: DragEvent) {
 
 function key(e: KeyboardEvent) {
   if (
+    timingOpen.value ||
     library.value ||
     eventEdit.value ||
     publishing.value ||
@@ -900,11 +920,23 @@ function key(e: KeyboardEvent) {
 // Removing a nested editor can otherwise send keyboard focus to document.body,
 // outside the native dialog, until the next mouse click.
 watch(
-  [busy, exportOpen, help, library, publishing, eventEdit, draftsOpen, menu, inspectorOpen],
+  [
+    busy,
+    exportOpen,
+    help,
+    library,
+    timingOpen,
+    publishing,
+    eventEdit,
+    draftsOpen,
+    menu,
+    inspectorOpen,
+  ],
   () => {
     if (
       busy.value ||
       library.value ||
+      timingOpen.value ||
       exportOpen.value ||
       help.value ||
       publishing.value ||
@@ -921,6 +953,7 @@ watch(
 const blocked = computed(
   () =>
     !!busy.value ||
+    timingOpen.value ||
     exportOpen.value ||
     help.value ||
     publishing.value ||
@@ -971,8 +1004,16 @@ onBeforeUnmount(() => {
         ref="musicPicker"
         type="file"
         aria-label="编辑器音频"
-        accept="audio/*,.flac,.wav,.ogg,.mp3,.m4a,.opus"
+        :accept="audioTypes"
         @change="pick($event, false)"
+      />
+      <input
+        hidden
+        ref="timingPicker"
+        type="file"
+        aria-label="选择自动踩音音频"
+        :accept="audioTypes"
+        @change="pick($event, false, true)"
       />
       <input
         hidden
@@ -1042,6 +1083,14 @@ onBeforeUnmount(() => {
         </button>
         <button :title="name || '导入音频'" aria-label="导入音频" @click="musicPicker?.click()">
           <Icon name="music" />
+        </button>
+        <button
+          class="pulse-timing"
+          aria-label="自动踩音"
+          :title="audio ? '自动踩音' : '选择音频并自动踩音'"
+          @click="showTiming"
+        >
+          <Icon name="timing" /><span>自动踩音</span>
         </button>
         <b class="pulse-divider"></b>
         <button title="剪切 (Ctrl+X)" :disabled="!ids.length" aria-label="剪切" @click="cut">
@@ -1367,6 +1416,9 @@ onBeforeUnmount(() => {
           </p>
           <p>F 专注预览，Esc 返回。L 循环选区。试听页签可设置音乐、音效音量，输入起点直接预览。</p>
           <p>
+            选择「编辑 → 自动踩音」分析配乐。有音符时默认只校准偏移，试听后应用，Ctrl + Z 可撤销。
+          </p>
+          <p>
             预览暂停时，滚轮移动半拍，上下拖动微调。在单独预览中 ↑ ↓ 移动一格，← → 微调 1 tick。
             点页签右侧的滑杆或右键预览，可换按键贴图、切换镜像和打开逐帧工具栏。宽屏可并排编辑与预览。
           </p>
@@ -1469,6 +1521,15 @@ onBeforeUnmount(() => {
         :tick="eventEdit.tick"
         @save="properties"
         @close="eventEdit = null"
+      />
+      <TimingDialog
+        v-if="timingOpen && audio"
+        :audio
+        :chart
+        :name
+        :at="cursor"
+        @apply="applyTiming"
+        @close="timingOpen = false"
       />
       <OpenCommunity
         v-if="library"

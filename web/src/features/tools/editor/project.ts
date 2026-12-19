@@ -1,45 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { blankChart, readChart, writeMaker, writeSus, type Chart } from '../engine/timing';
 import { readMmws, writeMmws } from '../engine/mmws';
-import { asEditorChart, makeNote, type EditorChart, type Note } from './model';
+import { asEditorChart, type EditorChart } from './model';
 
 export type Project = { chart: Chart; audio: AudioBuffer | null; name: string };
 
-export function example(): Project {
-  const chart = asEditorChart(blankChart('Pulse'));
-  for (let bar = 0; bar < 12; bar++) {
-    const t = bar * 1920;
-    const notes: Note[] = [
-      makeNote('hold', t + 120, 4, 2, t + 840, 0),
-      makeNote('tap', t + 360, 10, 2),
-      makeNote('tap', t + 720, 6, 2),
-      makeNote('flick', t + 1200, 8, 2),
-      makeNote('tap', t + 1560, 2, 2),
-      { ...makeNote('tap', t + 1800, 6, 2), critical: true },
-    ];
-    if (bar % 2)
-      notes.forEach((n) => {
-        n.lane = 10 - n.lane;
-        if (n.type === 'hold') n.end.lane = 10 - n.end.lane;
-      });
-    chart.notes.push(...notes);
-  }
-  const rate = 24000;
-  const audio = new AudioBuffer({ sampleRate: rate, numberOfChannels: 1, length: rate * 24 });
-  const data = audio.getChannelData(0);
-  for (let i = 0; i < data.length; i++) {
-    const t = i / rate,
-      beat = t % 0.5,
-      x = t % 0.25;
-    const f = [220, 261.63, 329.63, 392, 440, 392, 329.63, 261.63][Math.floor(t * 2) % 8];
-    data[i] =
-      0.42 * Math.exp(-beat * 22) * Math.sin(beat * (650 - 500 * beat)) +
-      Math.min(1, x * 240) *
-        Math.exp(-x * 14) *
-        Math.sin(2 * Math.PI * x * f * (beat >= 0.25 ? 2 : 1)) *
-        0.16;
-  }
-  return { chart, audio, name: 'Pulse.wav' };
+export function emptyProject(): Project {
+  return { chart: blankChart(), audio: null, name: '' };
+}
+
+// A timing preview can be a note-free analysis copy. Never import its notes,
+// metadata or other events into the active document.
+export function timingChange(source: EditorChart, preview: Chart, offsetOnly: boolean) {
+  const bpms = offsetOnly ? source.bpms : preview.bpms;
+  const offset = preview.metadata.offset_ms;
+  if (
+    offset === source.metadata.offset_ms &&
+    bpms.length === source.bpms.length &&
+    bpms.every((row, i) => row.tick === source.bpms[i].tick && row.bpm === source.bpms[i].bpm)
+  )
+    return null;
+  return { ...source, bpms, metadata: { ...source.metadata, offset_ms: offset } };
 }
 
 export async function openChart(file: File) {
