@@ -9,8 +9,12 @@ export interface Chart {
     designer: string;
     offset_ms: number;
     music_id: number;
+    music_file?: string;
+    jacket_file?: string;
   };
   bpms: Tempo[];
+  hi_speeds?: { tick: number; speed: number }[];
+  se_volumes?: { tick: number; volume: number }[];
   meters: Meter[];
   notes: { tick: number }[];
 }
@@ -19,6 +23,7 @@ export interface ChartFile {
   kind: string;
 }
 export function blankChart(title?: string): Chart;
+export function normalizeChart(chart: Chart): Chart;
 export function meterGrid(meters?: Meter[]): {
   atMeasure(measure: number): { start: number; length: number; beatLength: number };
   atTick(tick: number): { measure: number; offset: number; length: number; beatLength: number };
@@ -41,6 +46,9 @@ export interface ArchiveFields {
   level: number;
 }
 interface Plan {
+  firstSec: number | null;
+  endSec: number;
+  nodes: number;
   padding: number;
   filler: number;
   seconds: number;
@@ -50,13 +58,15 @@ export function archiveTiming(
   state: { audio: AudioBuffer; chart: Chart; leading: number },
   choice: ArchiveChoice,
 ): Plan;
-export function communityScore(source: Chart, plan: Plan, id: string): unknown;
+export function communityScore(source: Chart, plan: Plan, id: string, musicId?: number): unknown;
 export function communityId(): string;
+export function stableMusicId(id: string): number;
 export function archiveManifest(
   fields: ArchiveFields,
   plan: Plan,
   id: string,
-): { fillerSec: number };
+): { fillerSec: number; previewStartTimeSec: number; id: string; title: string };
+export function zipCrc(blob: Blob, check?: () => void): Promise<number>;
 export function makeArchive(files: [string, Blob][], check?: () => void): Promise<Blob>;
 export type Mode = 'swing' | 'gaps' | 'shift';
 type Step = { tick: number; active: boolean };

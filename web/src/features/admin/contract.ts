@@ -25,6 +25,7 @@ export interface AdminUser {
   canSetRole: boolean;
 }
 export interface AdminChart {
+  canEdit?: boolean;
   id: number;
   title: string;
   scoreTitle: string;
@@ -180,6 +181,7 @@ export function parseAdminPage(value: unknown, tab: AdminTab, actorId: number): 
         throw fail();
     } else if (tab === 'charts') {
       if (
+        (x.canEdit !== undefined && typeof x.canEdit !== 'boolean') ||
         !['title', 'scoreTitle', 'difficulty', 'status'].every((k) => text(x[k])) ||
         !zone(x.zone) ||
         typeof x.playLevel !== 'number' ||

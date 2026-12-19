@@ -38,6 +38,7 @@ function navigate(target: number, nextFilter: 'all' | 'unread' = filter.value) {
   });
 }
 function icon(type: string) {
+  if (type === 'chart_revision') return 'history';
   if (['like', 'follow'].includes(type)) return 'heart';
   if (['listing', 'listing_result', 'chart_listing', 'verification'].includes(type))
     return 'shield';
@@ -176,7 +177,17 @@ watch(
           <span class="inbox-message-icon"><AppIcon :name="icon(item.type)" :size="20" /></span>
           <div class="inbox-message-content">
             <div class="inbox-message-heading">
-              <h2>{{ item.title || '社区消息' }}</h2>
+              <h2>
+                <button
+                  v-if="item.type === 'chart_revision' && item.url"
+                  class="revision-title"
+                  :disabled="locked"
+                  @click="open(item)"
+                >
+                  {{ item.title }}
+                </button>
+                <template v-else>{{ item.title || '社区消息' }}</template>
+              </h2>
               <span v-if="!item.isRead" class="inbox-new">未读</span>
             </div>
             <p v-if="item.body" class="inbox-body">{{ item.body }}</p>
@@ -196,7 +207,8 @@ watch(
                   :disabled="locked"
                   @click="open(item)"
                 >
-                  查看详情<AppIcon name="arrow" :size="15" />
+                  {{ item.type === 'chart_revision' ? '查看差异' : '查看详情'
+                  }}<AppIcon name="arrow" :size="15" />
                 </UiButton>
               </div>
             </div>
@@ -216,6 +228,18 @@ watch(
   <NotificationChannels />
 </template>
 <style scoped>
+.revision-title {
+  font: inherit;
+  cursor: pointer;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+.revision-title:hover,
+.revision-title:focus-visible {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
 .inbox-page {
   max-width: 960px;
   margin: 28px auto 64px;

@@ -42,6 +42,9 @@ export function parseChartDetail(value: unknown): ChartDetailData {
     ) ||
     !(detail.updatedAt === null || string(detail.updatedAt)) ||
     !integer(detail.revision, 1) ||
+    (detail.publicCommit !== undefined &&
+      (!integer(detail.publicCommit, 2) ||
+        Number(detail.publicCommit) > Number(detail.revision))) ||
     !['views', 'downloads', 'dislikes', 'commentsCount'].every((key) => integer(detail[key])) ||
     typeof detail.fillerSec !== 'number' ||
     !Number.isFinite(detail.fillerSec) ||

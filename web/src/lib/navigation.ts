@@ -19,7 +19,7 @@ export const creation: Entry[] = [
     to: '/my-charts',
     label: '作品与共创',
     icon: 'music',
-    aliases: ['/my-chart', '/replace-chart'],
+    aliases: ['/my-chart', '/replace-chart', '/chart-history'],
   },
   { to: '/listings', label: '上架申请', icon: 'check' },
 ];

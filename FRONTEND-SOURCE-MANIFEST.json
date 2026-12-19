@@ -20,8 +20,8 @@
     },
     {
       "path": "scripts/frontend-source.mjs",
-      "bytes": 27398,
-      "sha256": "1b91cfabf13631d1da6ff2d30b9c37dd1819800f56bd65878c2ecf8f8704eb4d"
+      "bytes": 28801,
+      "sha256": "d7b331021e8939c6027b06704d8dd0efefaa114848aa62c943f07c0b1a0deb4b"
     },
     {
       "path": "web/LICENSE",
@@ -110,8 +110,8 @@
     },
     {
       "path": "web/src/components/iconPaths.ts",
-      "bytes": 4011,
-      "sha256": "7eed8431228dcc516830eeee13a56cd07c69d7a42854dbf5b64dc48762540170"
+      "bytes": 4237,
+      "sha256": "8c9c09bf824d4e9513ef5a33e29e1bd6cc9ba566496f4c4685b6d08ef9fddfb2"
     },
     {
       "path": "web/src/components/selectOptions.ts",
@@ -160,8 +160,8 @@
     },
     {
       "path": "web/src/features/account/contract.ts",
-      "bytes": 7452,
-      "sha256": "c791ce400abf1a2c5ee5299587ff321303b78560f8ab194714ca80d19b532361"
+      "bytes": 7496,
+      "sha256": "1f07ad0e7603ad7d2626908a861ba62769865719e6ade9ef05fee69077f86921"
     },
     {
       "path": "web/src/features/account/emailFlow.ts",
@@ -180,8 +180,8 @@
     },
     {
       "path": "web/src/features/admin/AdminPage.vue",
-      "bytes": 18172,
-      "sha256": "e8ce77241ee05b4b4af0942c3d55805852b3ed587dd435e5ea98944aef4ae389"
+      "bytes": 18399,
+      "sha256": "78effc97df455762e00f0e09b049ff3490ccd16533721debe2c850deadd58d04"
     },
     {
       "path": "web/src/features/admin/AdminUserDialog.vue",
@@ -205,8 +205,8 @@
     },
     {
       "path": "web/src/features/admin/admin.css",
-      "bytes": 10044,
-      "sha256": "6cb1d49bfc4a3bf285487b3d4e74677be5044c8336761dd3de60c3ccdc7b26b5"
+      "bytes": 10250,
+      "sha256": "f58197425012714ddaff4a71bc15865dd3036be3d9210ec3af7785adf1bf1971"
     },
     {
       "path": "web/src/features/admin/chartGovernance.ts",
@@ -215,8 +215,8 @@
     },
     {
       "path": "web/src/features/admin/contract.ts",
-      "bytes": 7176,
-      "sha256": "73047cfce5e4ff12e265fa5f6252ebc5f6adb0d1668f3d142a04a4d1c31ae0ea"
+      "bytes": 7268,
+      "sha256": "a02e96abef83e6fe8cd526f138c66fb655bd8a599738b5342aebf834562754e3"
     },
     {
       "path": "web/src/features/admin/useAdmin.ts",
@@ -379,6 +379,41 @@
       "sha256": "cb32e8d4af15df30115ca4a5bddc1cdd144bd1e986ffdc4e68dd8eecbc98068b"
     },
     {
+      "path": "web/src/features/chart-history/HistoryPage.vue",
+      "bytes": 21892,
+      "sha256": "90951d59a7878cfbc2ab2acd9144fde7995d8aa7e1f05329a54c58dd05d8f597"
+    },
+    {
+      "path": "web/src/features/chart-history/LatestScoreDiff.vue",
+      "bytes": 3022,
+      "sha256": "a2d0b5f86f462251fea85e0726cce99526c93f4f001dd78616ce82f54140a505"
+    },
+    {
+      "path": "web/src/features/chart-history/RevisionLinks.vue",
+      "bytes": 679,
+      "sha256": "4e02cb6eabcbc45f20eeba0659175644ec8eef51273951e9f1c5202f41334bf4"
+    },
+    {
+      "path": "web/src/features/chart-history/ScoreDiff.vue",
+      "bytes": 14403,
+      "sha256": "1077c786f2682e0a9993501f71399e7fdb9aea9254629b775fb0ba081bcf5f49"
+    },
+    {
+      "path": "web/src/features/chart-history/drawScoreDiff.ts",
+      "bytes": 12182,
+      "sha256": "1647f4e6de1231d5b4065afb539e0b27c552310d0bc6f3a350f4ea79bd4a1c78"
+    },
+    {
+      "path": "web/src/features/chart-history/history.ts",
+      "bytes": 5383,
+      "sha256": "c5294212eac94fcead970978ee592255a5bc7586dd227b6f9e0f2a6d988a86e3"
+    },
+    {
+      "path": "web/src/features/chart-history/scoreDiff.ts",
+      "bytes": 6986,
+      "sha256": "34268988619a9e68bbd1449c2cac54b7136b621ed8b32a98a16f04f5052253d7"
+    },
+    {
       "path": "web/src/features/chart-render/RenderChartButton.vue",
       "bytes": 4756,
       "sha256": "09738a0a1345216ab658d21162d251ab6b5b2d4b2f8892ead82c90917db9cc10"
@@ -395,13 +430,13 @@
     },
     {
       "path": "web/src/features/chart-workspace/WorkspaceDetailPage.vue",
-      "bytes": 8610,
-      "sha256": "e66eb0774c818eb7535070e4696f086192d1c06f1305106321c9ed358b215d5d"
+      "bytes": 8541,
+      "sha256": "a18548177ddab9140f6107e0e150716dbc649605746989be289eb17d8e5532ee"
     },
     {
       "path": "web/src/features/chart-workspace/WorkspacePage.vue",
-      "bytes": 20269,
-      "sha256": "cd1a2c924e7d4a66d6c35ab3a3c7c5a19462194a28c8216a4d7ab169e2bc4eaf"
+      "bytes": 20225,
+      "sha256": "736654c2ce88d57a0688ed08c0813073d09b790546cf891496680a262958d473"
     },
     {
       "path": "web/src/features/chart-workspace/contract.ts",
@@ -430,8 +465,8 @@
     },
     {
       "path": "web/src/features/charts/ChartPage.vue",
-      "bytes": 21215,
-      "sha256": "3553acbb9b1a32aa48e8cefffec2cd5464981a8284847ad9627f4a6f149bb5ae"
+      "bytes": 22010,
+      "sha256": "1ea65f981d574ec74604341e8f091121f918dd28e3088234299985fbbc8699c9"
     },
     {
       "path": "web/src/features/charts/ConfirmationImage.vue",
@@ -445,8 +480,8 @@
     },
     {
       "path": "web/src/features/charts/contract.ts",
-      "bytes": 2643,
-      "sha256": "c9c31f31dec4945058683fe67d981ce0fd4b0feafd19df1e42c65b655fe94731"
+      "bytes": 2795,
+      "sha256": "69285aaa663037d7071bdc67dfc7935567a452bda36944dcef070f23301dd082"
     },
     {
       "path": "web/src/features/charts/distribution.ts",
@@ -465,8 +500,8 @@
     },
     {
       "path": "web/src/features/charts/types.ts",
-      "bytes": 836,
-      "sha256": "6f02852cd1159c4b58426f57ef607d80653c8ef8d6361456913cc4bf385deac1"
+      "bytes": 863,
+      "sha256": "c19f1947dd46c417377766a82741c60be528802ca27a454b937aa221a53c82da"
     },
     {
       "path": "web/src/features/charts/useChart.ts",
@@ -1040,13 +1075,13 @@
     },
     {
       "path": "web/src/features/publishing/ReplacementPage.vue",
-      "bytes": 13390,
-      "sha256": "4d389cea32c3a1d733b10fe9570def923310d26fed1ebb5ab74c523fe001bb90"
+      "bytes": 12949,
+      "sha256": "6a9eb81d0558daccc9730c72daae1ebc4cdd71168c93f4e980bd13011a4c7bd5"
     },
     {
       "path": "web/src/features/publishing/UploadJobCard.vue",
-      "bytes": 6263,
-      "sha256": "6f37f6ca46534fb67c8fee75852946cc10a5f79d0ee0c6342c10501dc76a640e"
+      "bytes": 6664,
+      "sha256": "f76c4995eb8b12e0455c5b9018cf56bfbaf02fcd74f189a36915dda356f23a81"
     },
     {
       "path": "web/src/features/publishing/UploadPage.vue",
@@ -1055,8 +1090,13 @@
     },
     {
       "path": "web/src/features/publishing/contract.ts",
-      "bytes": 6580,
-      "sha256": "15a63ce954665df3e376379fbf6b1a5801b5689e1e54cb380dea7e7d540b2f47"
+      "bytes": 6807,
+      "sha256": "ff5be803583984eb9d6524f6b618b2348e0007cdbf68c49771eca4c398a999b0"
+    },
+    {
+      "path": "web/src/features/publishing/replacement.ts",
+      "bytes": 2275,
+      "sha256": "1024f487591dda1ca0ec72586b66ed26124675f03c3e268fcc45c15a0bebb687"
     },
     {
       "path": "web/src/features/publishing/transport.ts",
@@ -1090,13 +1130,13 @@
     },
     {
       "path": "web/src/features/social/InboxPage.vue",
-      "bytes": 13658,
-      "sha256": "fcd383b8ae41fe7644abc39865f070856f1a9703a41d2dc361d5d231da42f73f"
+      "bytes": 14372,
+      "sha256": "e9f77d99fb49249a3a039101c412a1eb8f4bb4cdbddea01fd51d3caa9ca4ef20"
     },
     {
       "path": "web/src/features/social/contract.ts",
-      "bytes": 5307,
-      "sha256": "2bb07671a984aa5841f016a035e2fdc59ec780331f43070f5a28e00aa1b8f1da"
+      "bytes": 5405,
+      "sha256": "2ee38bf7b76a15bf9b65e8225c8d78939f858fca69e0cf3e621e3525ba4c3901"
     },
     {
       "path": "web/src/features/social/useSocial.ts",
@@ -1130,8 +1170,8 @@
     },
     {
       "path": "web/src/features/tools/ToolsPage.vue",
-      "bytes": 16895,
-      "sha256": "3b05e59e90188c66a381c149420bfc4f8a38b727fbda19099123fbed4b15a391"
+      "bytes": 18267,
+      "sha256": "24f68abb4172e367a72743b1be210545e250c2075089867251ed59ecfdab52a4"
     },
     {
       "path": "web/src/features/tools/WaveTimeline.vue",
@@ -1170,8 +1210,743 @@
     },
     {
       "path": "web/src/features/tools/downloads.ts",
-      "bytes": 3580,
-      "sha256": "fe047fdf043b758c05ca66704b24c76829c1fae991716f3450e0c73dd2553230"
+      "bytes": 6925,
+      "sha256": "c6f0cb80a4d11fdbc0d8fcf7a813b6517cc923e54082cb61b2ac28b0caba6216"
+    },
+    {
+      "path": "web/src/features/tools/editor/ChartEditor.vue",
+      "bytes": 49176,
+      "sha256": "eb217b0a91448edc94e26d8b971f861f503b7d8bee75113fe57fce7d5640a917"
+    },
+    {
+      "path": "web/src/features/tools/editor/EditorIcon.vue",
+      "bytes": 3378,
+      "sha256": "2e03d61f5c335d8a44908c603b14f4176194acd9671925a52827c93f88e1dd29"
+    },
+    {
+      "path": "web/src/features/tools/editor/EventDialog.vue",
+      "bytes": 4652,
+      "sha256": "c737de9b8cb4667f1a1e91fe8c697faf5bd44baff44d4825ad208023bba2a77d"
+    },
+    {
+      "path": "web/src/features/tools/editor/HoldControls.vue",
+      "bytes": 6637,
+      "sha256": "1a05f44b76005ad5c1cfde4db3bbbc3d68dc9a74ffbf9b2394d20b86ca033990"
+    },
+    {
+      "path": "web/src/features/tools/editor/Inspector.vue",
+      "bytes": 20420,
+      "sha256": "42d167839b034fb245285338883de92a6e5fe1f186e2ed516823e0a8578c8c84"
+    },
+    {
+      "path": "web/src/features/tools/editor/OpenCommunity.vue",
+      "bytes": 6277,
+      "sha256": "783f4150385e7ea434d29f4afb8a381ce59ce5ac9f35391c492c891206b078af"
+    },
+    {
+      "path": "web/src/features/tools/editor/PlayPreview.vue",
+      "bytes": 11668,
+      "sha256": "170edec750beda739e0c444945d2d06c116e4eae6a505c68b65e7a2ae1cb3503"
+    },
+    {
+      "path": "web/src/features/tools/editor/PresetPanel.vue",
+      "bytes": 5641,
+      "sha256": "f82fb19b7d1c86e7eaf9395c1cae508da47c9165ee8e82872405868a298c839c"
+    },
+    {
+      "path": "web/src/features/tools/editor/PreviewMenu.vue",
+      "bytes": 3148,
+      "sha256": "8df931a824a2d151288b55eb0da9b13148a5a0752bed5dbb2cffdc20761e6d3e"
+    },
+    {
+      "path": "web/src/features/tools/editor/PreviewSettings.vue",
+      "bytes": 6402,
+      "sha256": "4a9d0c3691ad6b487a4904f52b659994c7d02e0a045871aba495aa1438f72cae"
+    },
+    {
+      "path": "web/src/features/tools/editor/PreviewTransport.vue",
+      "bytes": 5592,
+      "sha256": "ca8fda2b109dd53b9405d44671ff1bc551295a62e824816e25a56fb0484a2ebe"
+    },
+    {
+      "path": "web/src/features/tools/editor/PublishDialog.vue",
+      "bytes": 26076,
+      "sha256": "620eb966119a4d3feb4f4a0ab4717103ea26a317a99bf297e7ce6e293d48e08d"
+    },
+    {
+      "path": "web/src/features/tools/editor/ReplacementPicker.vue",
+      "bytes": 2248,
+      "sha256": "a7b389d05e68432bd2a5794da3f23bc4e0dbed5ea8a87d8d659d18fbfe75ff7d"
+    },
+    {
+      "path": "web/src/features/tools/editor/RollCanvas.vue",
+      "bytes": 26601,
+      "sha256": "e48bfa5f96a64302fa19eeda92b10c9510da380058efcc4bc7edf4d03cde82cf"
+    },
+    {
+      "path": "web/src/features/tools/editor/Stepper.vue",
+      "bytes": 822,
+      "sha256": "14858fee5d171b285cf65e2bad80cac7a6f329d0edae2f8fdb707a8e0b98e102"
+    },
+    {
+      "path": "web/src/features/tools/editor/assist.ts",
+      "bytes": 2907,
+      "sha256": "b55530d990635497b0dfb43abc2358d310d597557ea42a02dbe64118d384f253"
+    },
+    {
+      "path": "web/src/features/tools/editor/audition.ts",
+      "bytes": 3594,
+      "sha256": "28f9e89035a0e92dfb385d29f9896d5a10d3e45fa5126a0d0397aa9295350e2f"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/b0.png",
+      "bytes": 13790,
+      "sha256": "ed05c8efbf1d8171f269f412ce097ee3a7ad78e8ca3bded8b556c9c7377b612b"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/b1.png",
+      "bytes": 10361,
+      "sha256": "2fcc3fb5d15011a802ce29c6992e3fba4256da1fc7b7f4ed9b1228bc48efb8c6"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/b2.png",
+      "bytes": 13163,
+      "sha256": "f4761460b158b8adf271de2af1b9eebf24299cfce53ac4db9227f559a1e24b1f"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/b3.png",
+      "bytes": 13359,
+      "sha256": "d31fe80978980a630a70f1cb2e7793f8ed7ad83a200ea18ebc9b4fad3b65957c"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/b4.png",
+      "bytes": 12935,
+      "sha256": "78c5f0b36ae26cdc4b9403cd1e8293d111bce3ed93c2c55fb1e05f0df6d95cf9"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/b5.png",
+      "bytes": 12768,
+      "sha256": "ffd31c4b1ddc8e8f59062796073d5c5939823973bca27afe882ffcd243e25bc5"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/b6.png",
+      "bytes": 13063,
+      "sha256": "2f37bdfffc29a2ba172a2224839fd2841e71fb51207b0a734846c39a051f67dc"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/b7.png",
+      "bytes": 12613,
+      "sha256": "37adaa87dd83f1da44c7054b46b9b3d3d29605fa2e6696db5811a39138860308"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/b8.png",
+      "bytes": 12860,
+      "sha256": "19d9be2238ff2b0534c5d988db477b41e5f2275b6cda0dd4b576c4f52ca49191"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/b9.png",
+      "bytes": 12842,
+      "sha256": "a64d265a7ac46c65b5a0e14012eb7ef0a8a6e5cd7aa09db217013a1d2ef2f54c"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/p0.png",
+      "bytes": 12982,
+      "sha256": "a416c1ebd3b862d02cd909faa96dcb95f91e206e32bae4cc671300b057f0351c"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/p1.png",
+      "bytes": 4890,
+      "sha256": "9204c9f1d639af46244cf5c48124d59988f27c366a1fd58d71198432ad7dd782"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/p2.png",
+      "bytes": 10958,
+      "sha256": "40352265f1c4e36637f77c07d70a7b51fc2f728220377173f416a365b62e9b57"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/p3.png",
+      "bytes": 13622,
+      "sha256": "2586a8681fdf1977b245ff337db6bba0afd096ceb93d70b9e3358867cae8badd"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/p4.png",
+      "bytes": 7055,
+      "sha256": "ec5d3ae9133c903144a9b6ccc273116ab2d09e1b32bcaefc38a4de2209a3bff1"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/p5.png",
+      "bytes": 12812,
+      "sha256": "b43039e6f0f127f2f70707d9afaa5efa85dc4cd7c93e11a66dea959a2fe27e31"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/p6.png",
+      "bytes": 14939,
+      "sha256": "d2fc21621d3b5d4941969953db1f41c0c89ff0abe5602aafc5e2648d223cd7df"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/p7.png",
+      "bytes": 7585,
+      "sha256": "2c14df36f9c8c9002b4f521b155f7f6e17e851d682eee33dc3b9cdef789b269c"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/p8.png",
+      "bytes": 13961,
+      "sha256": "b5f591365634e9737f7b9da2f0708380fae6903274fa00cfa3db114242d95a77"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/p9.png",
+      "bytes": 14857,
+      "sha256": "ee6e42f073c5d88bc4487f752b30ffdcbe3ad4e9b6ec69df2e490cdca01c9570"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/pe.png",
+      "bytes": 5940,
+      "sha256": "f547f32508f42ab874f2fa22a0da976ec38b8bf07457acbf19ad0e1a7bd85691"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/combo/pt.png",
+      "bytes": 9457,
+      "sha256": "bed5b4160cb5a43c29f6279602dc01335d6350b1a357bda5ed23d66c202700b8"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/default.png",
+      "bytes": 986454,
+      "sha256": "70b1add5c371563c64a4e19ef2cb83896a6f4baedb21b8da8ca40ea0880a3540"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/judge/perfect.png",
+      "bytes": 18252,
+      "sha256": "bab383561609e5f6653bb70b76f45c7d228ad20fe3fa03f0d2b8cf741269cd4e"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/life/bg.png",
+      "bytes": 123414,
+      "sha256": "e17742148b313ba5548fb196872353b1f453a34a8e9b90f2785c24dfd3ca81bc"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/life/digit/0.png",
+      "bytes": 54827,
+      "sha256": "3cb2d62e8a3374cd9672d3c1d2ec8d5560193c9fd6d2d82a8fc07d4676af064a"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/life/digit/1.png",
+      "bytes": 33185,
+      "sha256": "58f99bd900f9b16dd44ad6be587b64e577039f2c10c5b2c8573bc39ba4347a94"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/life/digit/s0.png",
+      "bytes": 218002,
+      "sha256": "bef43cd0a7fffa72c63431a159f934039c08090641a12216e4bff0277070e7c8"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/life/digit/s1.png",
+      "bytes": 110808,
+      "sha256": "8eae06ea87e5c71c35fd0a0ecf765ce53c30697bf55e6e7392bad48a71fe3ce3"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/life/normal.png",
+      "bytes": 41370,
+      "sha256": "87efa3f67d84da000d04fbde92b65992ef493b001bd70043fb02e2c312b57f39"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/bar.png",
+      "bytes": 9867,
+      "sha256": "67ff11ddac1191ec8995430d5d6a4e294fbef5ffc31090223cae7e65e22ba934"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/bg.png",
+      "bytes": 49756,
+      "sha256": "0feab32f1a50add0565ea87953e7861a8d3f4a1a6106fdc7a45067dd9d897372"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/0.png",
+      "bytes": 859,
+      "sha256": "9afb38165526a40993d24004f64b137bf3a5894fe3b5ba28f8af5b304be2f2ba"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/1.png",
+      "bytes": 355,
+      "sha256": "6fa26615f3e2d3e771a6b9963d1ef873da6e5df2c94476003df6f03122fa56cf"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/2.png",
+      "bytes": 762,
+      "sha256": "a17fffe2e9c245e2c9eccc1688be688957c01b1760f4214678f90fb638293c27"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/3.png",
+      "bytes": 881,
+      "sha256": "704171b2ec5c003c0a79220f99189e4436290fc34bb372cf2cf6f5d94efd8b96"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/4.png",
+      "bytes": 475,
+      "sha256": "58c2bf2be8f9fb81caa00d13a817c2e6faf7022da829acc694c83545a90c09fc"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/5.png",
+      "bytes": 807,
+      "sha256": "edaa79ae5c86e4d16bbe31720ddeac6a798631ea801c2133c71f7a40f2200091"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/6.png",
+      "bytes": 954,
+      "sha256": "07d248fbb7cf2d1ba3b5018e78c61801523e16a5661c9818664d66702cb19697"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/7.png",
+      "bytes": 545,
+      "sha256": "069fc44d4021819a81a9ecfb2369d49bb8e55e8cbef81b426cbee7bad889a279"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/8.png",
+      "bytes": 976,
+      "sha256": "dd967be6321f25103a7ce8677405a0e7900eda0ae003956e0cc754caae5a101b"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/9.png",
+      "bytes": 973,
+      "sha256": "5c52fa8bbb8016f2fc8c3c25b4fbfff18f216c3f53f98022c6e33297104b727d"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/n.png",
+      "bytes": 3441,
+      "sha256": "eb16ad1802e98587ffd0f6b24b4c33b0ef7012f08cf5333f6fbd193300245ff3"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/s0.png",
+      "bytes": 2013,
+      "sha256": "4c13e0e9f9630680b7c01c46a26356aad98476b113b0bd120eb5c857ef14391e"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/s1.png",
+      "bytes": 1216,
+      "sha256": "3d1372a373e563b8f8be9434ea41fdb4f8d53a2b970837e63096a74fb23c2ee0"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/s2.png",
+      "bytes": 1972,
+      "sha256": "283eb21a6354468d4ee682092b793748f868041ac29321a2660cc21fd0902116"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/s3.png",
+      "bytes": 2078,
+      "sha256": "43febfba10ad230e8c9340a1f0c1f61979151c3c5d5ee41f2378c4dd36590d9f"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/s4.png",
+      "bytes": 1779,
+      "sha256": "9960e39c69d9f457ff2f2d72c0f40bd3accdf57beb1b669c4198eef0c2a7650e"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/s5.png",
+      "bytes": 1930,
+      "sha256": "8e61c04d6a8f3756dc50eb2d9351165f0411fa31cfbee2dbe7989838435c3a07"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/s6.png",
+      "bytes": 2017,
+      "sha256": "cad81c31f1fde9340aa795bde4ffde6403b1a866931727d60a05ec240a8cf850"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/s7.png",
+      "bytes": 1711,
+      "sha256": "9fb49e2270ccc72f4db06bcf3170bdce07b028b3226f8108c000c2afff23b938"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/s8.png",
+      "bytes": 1868,
+      "sha256": "fd4beeba88e3e3200492ad8d00de8e01de8805d4c0cedaec3c988481cbc58e2d"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/s9.png",
+      "bytes": 2084,
+      "sha256": "a024284e3aea1fc451cd7323e05ec7c1a0d8b6a15d5835f30c3c43cf013671ee"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/digit/sn.png",
+      "bytes": 2013,
+      "sha256": "4c13e0e9f9630680b7c01c46a26356aad98476b113b0bd120eb5c857ef14391e"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/fg.png",
+      "bytes": 37234,
+      "sha256": "a38f21251b533d2a56a9a6cf60d6127d494e9b251d329f5fb6fb63ea72aae27b"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/rank/chr/a.png",
+      "bytes": 6598,
+      "sha256": "7fb5262ff21df61125c1db76f382f437773764d0db3876d8d1056dfb2509df8b"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/rank/chr/b.png",
+      "bytes": 5189,
+      "sha256": "12911e8c350113e6d441d7e5bb940ce8070aa40e75397b1a2e92f9b5a8a282bd"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/rank/chr/c.png",
+      "bytes": 7216,
+      "sha256": "a163d08d9b059ebce8808559d9b1b4732479692c1f615439bd12059f56ecae27"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/rank/chr/d.png",
+      "bytes": 5547,
+      "sha256": "33cecf1f68592d9778b97493a67fbc28e12a6a56ba85a50fbca768b83e31b49b"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/rank/chr/s.png",
+      "bytes": 8865,
+      "sha256": "cfad978f2ec398f71eec028a90ed9e7b8b2751c76295a36f0c13e38e35d2b0ae"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/rank/txt/en/a.png",
+      "bytes": 32768,
+      "sha256": "2d1f16a0728eb573b15c43cfb0e96d1df1688f13d480cb764868ef40053759f4"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/rank/txt/en/b.png",
+      "bytes": 32637,
+      "sha256": "153648ef9d68de023ce3b8c3f3ddbc6b509a4c6f9cd3bfa0d66bca30dab9d7b7"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/rank/txt/en/c.png",
+      "bytes": 34289,
+      "sha256": "19f7e047c431c3d8fc0b18ce30534911bd5b32b59c8489f00a82d78f83e6714c"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/rank/txt/en/d.png",
+      "bytes": 33274,
+      "sha256": "df9d298ccb4a4f373e016dc2504b51327e7b33c2ef334961471efd80569ec666"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/hud/score/rank/txt/en/s.png",
+      "bytes": 32593,
+      "sha256": "23f5ac75b1474efc02ad6292285b67a4be050f963398150cf4df52b85116a43c"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/editor/stage.png",
+      "bytes": 2049090,
+      "sha256": "1ff0bd12981cc3b3821e7b926f8a94c680f1a94a95e2976e60ac5f4039cfce5a"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/notes/01/longNoteLine.png",
+      "bytes": 549,
+      "sha256": "f20337dc65ab7fa707e526e37e85e27ef543fef8710a076b0f3bc58a2748d1cc"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/notes/01/touchLine_eff.png",
+      "bytes": 2724,
+      "sha256": "36f658ec4eef751c68971f79b74afd884b415ac1b8837229d913b7e36b274a24"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/notes/02/longNoteLine.png",
+      "bytes": 227,
+      "sha256": "bf38dfbae908ae4d13c13eefe5e2fb6a33a53271ed5c7ffd4b5c06d0eccbb2f8"
+    },
+    {
+      "path": "web/src/features/tools/editor/chartmaker/notes/02/touchLine_eff.png",
+      "bytes": 2724,
+      "sha256": "36f658ec4eef751c68971f79b74afd884b415ac1b8837229d913b7e36b274a24"
+    },
+    {
+      "path": "web/src/features/tools/editor/community.ts",
+      "bytes": 6608,
+      "sha256": "bdfb120cb6360857fe185814e93d4151d3e9ebb92c0da20a84823bf3f916bd54"
+    },
+    {
+      "path": "web/src/features/tools/editor/editor.css",
+      "bytes": 14626,
+      "sha256": "a6d06c301695fef739c60c64fd7ec4de8ce8af80ef724fe73f019a13b4c1a34c"
+    },
+    {
+      "path": "web/src/features/tools/editor/events.ts",
+      "bytes": 5176,
+      "sha256": "bfd58d51e06a2fa7c2566246af6484fb0534436af67a53a323e6a03d45d23ec6"
+    },
+    {
+      "path": "web/src/features/tools/editor/model.ts",
+      "bytes": 13883,
+      "sha256": "fd4777a9c336a4a6379adbf72f1c87a07ff0c0c0ec82e03861cd006fffd604b5"
+    },
+    {
+      "path": "web/src/features/tools/editor/noteSkins.ts",
+      "bytes": 5710,
+      "sha256": "590f0d46fba3b3b3c4aac0ba4d9bb9335808ed7db5d460a59c0c56096ec285e9"
+    },
+    {
+      "path": "web/src/features/tools/editor/playfield.ts",
+      "bytes": 5901,
+      "sha256": "9e6ed82ccec678a0a2c6156363db4087da43bf00357f918b3494540b362a5a37"
+    },
+    {
+      "path": "web/src/features/tools/editor/preferences.ts",
+      "bytes": 3176,
+      "sha256": "160f04861db274fa4a40d399f350cdb850406d49c4de0cf90065776b1ca4688d"
+    },
+    {
+      "path": "web/src/features/tools/editor/previewAssets.ts",
+      "bytes": 1292,
+      "sha256": "53bbe0b47ee14ecf21e2b66d1c6df2359bdd37794622894208529b19620b647d"
+    },
+    {
+      "path": "web/src/features/tools/editor/previewEffects.ts",
+      "bytes": 6375,
+      "sha256": "46a4fdb42401333e375c6abf55f9112ba538ca8f8cedfda8a06a2b37b8d9fe94"
+    },
+    {
+      "path": "web/src/features/tools/editor/previewHud.ts",
+      "bytes": 4646,
+      "sha256": "97bc7577fd76e2b3800df0b292102e57b2918164cd1526c56c65d05d04b1cf15"
+    },
+    {
+      "path": "web/src/features/tools/editor/previewMesh.ts",
+      "bytes": 5730,
+      "sha256": "ab5455c4103d27ad5440c53e6435b50fef177c132a89d030fa2524ab5f744ca1"
+    },
+    {
+      "path": "web/src/features/tools/editor/previewPoints.ts",
+      "bytes": 4115,
+      "sha256": "39694f765944e3cabee2e4e6d13b8103dff114d57440f470dd0c23b3a02a6198"
+    },
+    {
+      "path": "web/src/features/tools/editor/previewScore.ts",
+      "bytes": 11237,
+      "sha256": "308ef0eceadd68634c3ca1d206f925b0dad6f902c4341495047d13f1f61d8236"
+    },
+    {
+      "path": "web/src/features/tools/editor/previewSprites.ts",
+      "bytes": 4581,
+      "sha256": "ae52ee0e313061bd6e198085ee6a5993e9e51df7f989c7e5e69773c6f2d5db65"
+    },
+    {
+      "path": "web/src/features/tools/editor/project.ts",
+      "bytes": 3469,
+      "sha256": "9dbb188353d7ed12fd35c54a82fb1f00b751b0ff78bd24ab45cbf4b0f2400efa"
+    },
+    {
+      "path": "web/src/features/tools/editor/release.css",
+      "bytes": 9371,
+      "sha256": "b2ed1c3088c98ba733aca364e0f0242530c485ee29eba06f6d631bf4c746760e"
+    },
+    {
+      "path": "web/src/features/tools/editor/remote.ts",
+      "bytes": 3311,
+      "sha256": "25c48949f49acda22d333811bd36a22c9ea941ad301ec2cc2f9f5f0c61581ac6"
+    },
+    {
+      "path": "web/src/features/tools/editor/roll.ts",
+      "bytes": 9120,
+      "sha256": "3ef4a43669f2faf3a33debbca8aeca2472d569f9cf218b54e27d9eb667eefe86"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_0.png",
+      "bytes": 17870,
+      "sha256": "fbf0cb8f15f3697148ab338ffe02650a84d2398eb16b705a6697e25bed8dd119"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_1.png",
+      "bytes": 16369,
+      "sha256": "1060183e5ed99bd5be88db51b2568fbb2243c0a7733020ccdf2463dd50f3966c"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_2.png",
+      "bytes": 15776,
+      "sha256": "5a928d4c665701035e717f2d856fdf9c2662dcbd57547121e6a804c5ea935485"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_3.png",
+      "bytes": 16744,
+      "sha256": "9e11ed53dd903b44c2afa5b7b6a0a4dd88b529636fbbac29c8562477e534aaae"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_4.png",
+      "bytes": 10922,
+      "sha256": "58122c189e1cd2f757dde33bd9f63f2649584f8db2362e661073252653aa96a7"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_5.png",
+      "bytes": 12238,
+      "sha256": "6bfa2e2f5077e9b9eb178ee204451738da84dd89b4d55b155c6b8669bf15b75f"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_6.png",
+      "bytes": 11036,
+      "sha256": "7a6f809b9859e263cf39ab3829285957787ab8ba878444b20b5a6b693a701f57"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_01.png",
+      "bytes": 14494,
+      "sha256": "e856eefaf73fff492bdbdb16320b3ea1601c016ebf0f5591fc58becfef062c02"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_01_diagonal.png",
+      "bytes": 19296,
+      "sha256": "4b83878cfef23a03a3e22557d411645be7ec01b29fab633248eae01d1e78674a"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_02.png",
+      "bytes": 20249,
+      "sha256": "96277c76254dbfefe6db0d5fa072956461b2f0b001543c7a623cb3cd5e93fe2b"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_02_diagonal.png",
+      "bytes": 24842,
+      "sha256": "de3160d094f111896d1a490775a9940a7390cd5e2d60148e869ec2f60084acc3"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_03.png",
+      "bytes": 28668,
+      "sha256": "3b53de222a6c9fdfd136e65009d72e5a6a52ae17af5082ad7823ab897554aa20"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_03_diagonal.png",
+      "bytes": 32467,
+      "sha256": "3ff0b80e6617f03ba2e3da0864858eaaeec1e5c4f613f9967308797a770026f6"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_04.png",
+      "bytes": 37019,
+      "sha256": "6d18ac883bf8e1132e81ce429e3dcc57d1d073237025d20611de5957cef5fc27"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_04_diagonal.png",
+      "bytes": 40788,
+      "sha256": "816f19e2810522cf472b384d6d12b04834415d1cae284e952e5f9c66f39dfe06"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_05.png",
+      "bytes": 46231,
+      "sha256": "40a9d6cbdef4900f2b9911239bf55e72bbad74135a116d7984c4ee1d2c6ea2e9"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_05_diagonal.png",
+      "bytes": 49139,
+      "sha256": "be666a424abee9517bc61d66c2aad18f469da54e9e744c4c8101e268503cbeb0"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_06.png",
+      "bytes": 54283,
+      "sha256": "becd89219a3b5c32c54517cb812dcba1f2472f91e59ea28ff598230524aa2095"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_06_diagonal.png",
+      "bytes": 57432,
+      "sha256": "a48ce353e8fc1340cfdeb4d18e66651ba3d3c768d95e2a7112e29e34dbea44d0"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_01.png",
+      "bytes": 14441,
+      "sha256": "4446f7ed3ad3aa92946958921ba0c60ec3b477b6fa6fa08a59737164902ff70a"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_01_diagonal.png",
+      "bytes": 18730,
+      "sha256": "833c57f3c413691620759be134743c4725e5a8204e7ce1fd8a4f2a9b0dd8d564"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_02.png",
+      "bytes": 19795,
+      "sha256": "a90ec56bc4293dffeed6a415f520586c0a64aec52ffbbd57d20d25726983ee03"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_02_diagonal.png",
+      "bytes": 24056,
+      "sha256": "130476959784089854575fa33514246885a425d1036ebacbabf3f68416fd3432"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_03.png",
+      "bytes": 28056,
+      "sha256": "e425c15106930d2b56bd9af61eb4d3986a5c82993671080ff5e3f40f9ee2809c"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_03_diagonal.png",
+      "bytes": 31526,
+      "sha256": "ca46dee9535205b53583c02fc2c1b1a02468c6f0212eb00a4b6e8968096c26bf"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_04.png",
+      "bytes": 36451,
+      "sha256": "db12fc1a0a9977c34582a3ef965765ce5578dbea4f7eb32783908a453f0924ce"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_04_diagonal.png",
+      "bytes": 40020,
+      "sha256": "3d439fa1d0bbf55ecbd29ba9631cb5f2ea7fbfb695e008df13848bfed7706920"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_05.png",
+      "bytes": 45480,
+      "sha256": "0bf12742c078f79ba266ee0f4a5a5fe406767f27d380a74a9f45291b6116817a"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_05_diagonal.png",
+      "bytes": 48372,
+      "sha256": "b04f9b5426fcc0ec5c30a75c2d30bf773886b0052a7d6ee796705a61d520398b"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_06.png",
+      "bytes": 53703,
+      "sha256": "ce2884ed3c73f743ba5f243fd945bbb42db75ceebdfae0a6e34d2d388f18c504"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_flick_arrow_crtcl_06_diagonal.png",
+      "bytes": 55796,
+      "sha256": "d456b018607304f52f8961ce1618907cbf4deaa2faaeaa15dface1c799694dab"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_friction_among_crtcl.png",
+      "bytes": 6738,
+      "sha256": "d819fc64aeb314fe3a91ab4563a4190581097aa3e6b47788623b6ec747ce01d4"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_friction_among_flick.png",
+      "bytes": 7045,
+      "sha256": "578401586eb27a7d4290508a1586ef7f120635b9db6b514b61cc52e88024a909"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_friction_among_long.png",
+      "bytes": 7776,
+      "sha256": "3cefcd298c5cafd120817380f9167142356870631249637b9b82957eb1213ab6"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_long_among.png",
+      "bytes": 13375,
+      "sha256": "1ac95ac630e22095aee2a2ddb157021b88d6d8f02c14a8e181f0a12eeab28418"
+    },
+    {
+      "path": "web/src/features/tools/editor/skins/custom02/notes_long_among_crtcl.png",
+      "bytes": 13140,
+      "sha256": "98e92a778dde38aac7c913cdec9007350fbf7beb68d67d60f62c64b403e2c8d3"
+    },
+    {
+      "path": "web/src/features/tools/editor/stage.ts",
+      "bytes": 8523,
+      "sha256": "2a0625eb9dddac4d1a5e2bd6fb2ccc762583b1af58dbb10a420a1b615cacd3b9"
+    },
+    {
+      "path": "web/src/features/tools/editor/transforms.ts",
+      "bytes": 4636,
+      "sha256": "8f30313814befa6aabbe62b155ce233c0e32c76d9afdf6f332cf62fff316faec"
+    },
+    {
+      "path": "web/src/features/tools/editor/useDocument.ts",
+      "bytes": 3627,
+      "sha256": "49d4ce8649e5d1f29954a51241bbeba7af980a1db260f75144938f482fcd35c2"
+    },
+    {
+      "path": "web/src/features/tools/editor/useDrafts.ts",
+      "bytes": 5887,
+      "sha256": "0eb6e82b957fb007f9ca23545c9f810c73e8832950da6a63b74ceec20111ff25"
+    },
+    {
+      "path": "web/src/features/tools/editor/useReleaseQueue.ts",
+      "bytes": 4424,
+      "sha256": "3424c4faa5654a2663d21eae017bd49e7295d2edeaa58a07772c2051ec00a4fa"
+    },
+    {
+      "path": "web/src/features/tools/editor/zip.ts",
+      "bytes": 5713,
+      "sha256": "21f95cee83c88bafd40bf49434e64bba793eb28d1136fc4b90934f9e510a6f91"
     },
     {
       "path": "web/src/features/tools/engine/AGPL.txt",
@@ -1180,8 +1955,8 @@
     },
     {
       "path": "web/src/features/tools/engine/NOTICE.txt",
-      "bytes": 1826,
-      "sha256": "59f3cb4557ea277b80375a77129c01b5cb79d84d2f92e77e63c04c57d92fa77f"
+      "bytes": 3684,
+      "sha256": "79d4daeabb8c8593542fa3c60023b46ce613aceed49e52009f97b694aa8c4d65"
     },
     {
       "path": "web/src/features/tools/engine/analysis.worker.js",
@@ -1189,29 +1964,34 @@
       "sha256": "2a9842492e78ddab5829b40b0eb2e0d549f69773632d81fda34617e83bef52a1"
     },
     {
+      "path": "web/src/features/tools/engine/mmws.ts",
+      "bytes": 10144,
+      "sha256": "a55c5e46d2465ab63518769be941ef4837a5e15b159f9f193c11124c750ca972"
+    },
+    {
       "path": "web/src/features/tools/engine/timing.d.ts",
-      "bytes": 2996,
-      "sha256": "d30d5fed8b57f1535379dd43bac20c92674f534be936e7e2c94da7c68d230d94"
+      "bytes": 3460,
+      "sha256": "8b4fd8251863a2497dfd4451988084dffb02d21ac3afeea8141f87e97ab620f0"
     },
     {
       "path": "web/src/features/tools/engine/timing.js",
-      "bytes": 61035,
-      "sha256": "9b136748004a2e377d416c3271c97295fc54f88d15773208395aeec814e754d0"
+      "bytes": 61532,
+      "sha256": "c5d00194c3f3b393c5da7a76c7f6a38b066ddf7b511adf1b2594c1cd3c4c4f02"
     },
     {
       "path": "web/src/features/tools/tools.css",
-      "bytes": 7932,
-      "sha256": "4243ec065996ae856e579e99695f328f679e002a2f1e49397369ef7a4023fc05"
+      "bytes": 8155,
+      "sha256": "b960c8cadb9dbcf8c3d3ee8a5246f63d6e7a7b0cb3db701730778f68de069ba0"
     },
     {
       "path": "web/src/features/tools/useStudio.ts",
-      "bytes": 10983,
-      "sha256": "887e8949173b36e97856806484d4fc32285c7bc6551ff7f8e4f76b406fe1dfd2"
+      "bytes": 11391,
+      "sha256": "da28bf180570febc7ba43662f91cc1957f167c88d1b97138dfc6aec43678f516"
     },
     {
       "path": "web/src/features/tools/useTransport.ts",
-      "bytes": 6175,
-      "sha256": "8615cc9054ea2b26e4e11acb958cf7e3662af2f6fdc8feb152fb6e4ddc1e0185"
+      "bytes": 8846,
+      "sha256": "92216ec57d9413922b46ccecfebbe22db49c70bd6a88e1a3fe83bfc2298b4bb8"
     },
     {
       "path": "web/src/features/tour/WelcomeTour.vue",
@@ -1250,8 +2030,8 @@
     },
     {
       "path": "web/src/lib/navigation.ts",
-      "bytes": 2600,
-      "sha256": "dbbab7952dd82eeba6bd91b76ee62867313b525d16c3ffed3f5e8766232715c2"
+      "bytes": 2618,
+      "sha256": "a405fd78e025bf79e58cb7de0ee10baa158ef3aaa71a39cf085996e36902681f"
     },
     {
       "path": "web/src/lib/preferences.ts",
@@ -1260,8 +2040,8 @@
     },
     {
       "path": "web/src/main.ts",
-      "bytes": 5834,
-      "sha256": "cb45ea6667acc4b7bda50f8e1f24ebf0ad82dc25673f68b770107b8e93fc3024"
+      "bytes": 5991,
+      "sha256": "808b740207beea52cee03543a51da4b5dfb9ee41362d9222584eadb28b62dc3b"
     },
     {
       "path": "web/src/styles.css",

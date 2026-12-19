@@ -15,7 +15,7 @@ const LICENSE = 'AGPL-3.0-only';
 export const SOURCE_LIMITS = Object.freeze({
   file: 16 * 1024 * 1024,
   total: 32 * 1024 * 1024,
-  archive: 20 * 1024 * 1024,
+  archive: 24 * 1024 * 1024,
   entries: 2048,
 });
 const FIXED = Object.freeze([
@@ -64,6 +64,35 @@ const RENDERER_SKINS = new Set([
     'long_among',
     'long_among_crtcl',
   ].map((n) => `skins/custom01/notes_${n}.png`),
+]);
+const EDITOR = 'web/src/features/tools/editor/';
+const PREVIEW_BASE = [
+  'editor/default',
+  'editor/stage',
+  'editor/hud/score/bg',
+  'editor/hud/score/fg',
+  'editor/hud/score/bar',
+  'editor/hud/life/bg',
+  'editor/hud/life/normal',
+  'editor/hud/judge/perfect',
+  ...['0', '1', 's0', 's1'].map((n) => 'editor/hud/life/digit/' + n),
+  ...['p', 'b'].flatMap((kind) => [...'0123456789'].map((n) => 'editor/combo/' + kind + n)),
+  'editor/combo/pe',
+  'editor/combo/pt',
+  ...['', 's'].flatMap((kind) =>
+    [...'0123456789n'].map((n) => 'editor/hud/score/digit/' + kind + n),
+  ),
+  ...['chr', 'txt/en'].flatMap((dir) =>
+    [...'dcbas'].map((rank) => 'editor/hud/score/rank/' + dir + '/' + rank),
+  ),
+  ...['01', '02'].flatMap((n) =>
+    ['longNoteLine', 'touchLine_eff'].map((name) => 'notes/' + n + '/' + name),
+  ),
+];
+export const PREVIEW_TEXTURES = PREVIEW_BASE.map((name) => EDITOR + 'chartmaker/' + name + '.png');
+const EDITOR_ASSETS = new Set([
+  ...PREVIEW_TEXTURES,
+  ...[...RENDERER_SKINS].map((name) => EDITOR + name.replace('custom01/', 'custom02/')),
 ]);
 const INTEGRITY_PATHS = new Set([
   'LICENSE.txt',
@@ -123,6 +152,10 @@ Their integration does not relicense the other components. See GPLv3 section 13
 and AGPLv3 section 13 for combination and network source obligations.
 The audio codec notices are in web/src/features/tools/audioFiller-NOTICES.txt.
 
+The chart editor reuses the bundled custom01 sprites and the corresponding
+custom02 set supplied in OJskImage (renderer/static/notes_new). Preserve
+the vendor attribution and license. The editor stage is original background art.
+
 FRONTEND-SOURCE-MANIFEST.json lists the SHA-256 and size of each supplied input.
 The ZIP uses sorted UTF-8 paths, fixed DOS timestamps and deflate/CRC32. Identical
 input bytes and the same Node/zlib version produce identical archive bytes. No Git
@@ -165,7 +198,8 @@ export function allowedFrontendInput(name) {
     name === AUDIO_NOTICES ||
     name === TIMING + 'AGPL.txt' ||
     name === TIMING + 'NOTICE.txt' ||
-    name === GAME_BACKGROUND
+    name === GAME_BACKGROUND ||
+    EDITOR_ASSETS.has(name)
   )
     return true;
   if (name.startsWith(VENDOR)) {
@@ -331,6 +365,7 @@ function validateFrontendInputs(records) {
     FONT,
     OFL,
     GAME_BACKGROUND,
+    ...(byName.has(EDITOR + 'noteSkins.ts') ? EDITOR_ASSETS : []),
     'web/public/favicon.svg',
     ...[...VENDOR_TEXT, ...RENDERER_SKINS].map((tail) => VENDOR + tail),
   ]) {

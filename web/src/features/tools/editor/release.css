@@ -1,0 +1,470 @@
+.pulse-editor > header button.pulse-release {
+  flex-shrink: 0;
+  color: var(--focus);
+  margin-inline: 4px;
+}
+.release-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  background: rgb(0 2 4 / 0.7);
+}
+.release-dialog {
+  --aqua: #21ebd7;
+  width: min(816px, 100%);
+  min-width: 0;
+  max-height: 100%;
+  overflow: auto;
+  background: #1d2026;
+  color: #f6f7fa;
+  outline: 0;
+  border: 1px solid #515761;
+  border-radius: 10px;
+  padding: 20px 30px;
+  box-shadow: 0 18px 90px #0007;
+  font-size: 16px;
+  line-height: 1.45;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.release-dialog
+  :is(
+    header,
+    footer,
+    .release-tabs,
+    .release-choices,
+    .release-audio,
+    .release-review,
+    .release-lookup,
+    .release-account,
+    .release-progress,
+    .release-pages
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.release-dialog header > svg {
+  width: 34px;
+  height: 34px;
+  color: var(--aqua);
+}
+.release-dialog h2 {
+  font-size: clamp(20px, 1.75vw, 26px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+.release-dialog header button {
+  margin-left: auto;
+  padding: 6px;
+}
+.release-dialog header button svg {
+  width: 25px;
+  height: 25px;
+}
+.release-dialog .release-tabs {
+  border-bottom: 1px solid #545a64;
+  margin: 10px 0 25px;
+  gap: 14px;
+}
+.release-dialog .release-tabs button {
+  color: #d9dbe1;
+  font-weight: 600;
+  font-size: 17px;
+  background: none;
+  padding: 14px 24px 11px;
+  border-radius: 0;
+  border-bottom: 4px solid transparent;
+  margin-bottom: -1px;
+}
+.release-dialog .release-tabs button[aria-pressed='true'] {
+  border-color: var(--aqua);
+  color: white;
+  background: none;
+}
+.release-dialog fieldset {
+  display: grid;
+  gap: 18px;
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.release-dialog :is(fieldset, label, div, input, select, textarea) {
+  min-width: 0;
+}
+.release-dialog label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+}
+.pulse-editor .release-dialog :is(input:not([hidden]), select, textarea) {
+  width: 100%;
+  min-height: 38px;
+  max-width: 100%;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.3;
+  padding: 7px 12px;
+  background: #12151a;
+  color: #fafbff;
+  border: 1px solid #535966;
+  border-radius: 5px;
+}
+.release-dialog :is(textarea, input)::placeholder {
+  color: #99a1ad;
+}
+.pulse-editor .release-dialog fieldset textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.release-dialog :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: 1px;
+}
+.release-song {
+  display: grid;
+  grid-template-columns: 122px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.release-dialog button.release-art {
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 2px dashed var(--aqua);
+  border-radius: 9px;
+  overflow: hidden;
+  background: #101a1d;
+  padding: 0;
+  font-size: 15px;
+}
+.release-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.release-dialog .release-art svg {
+  width: 42px;
+  height: 42px;
+  color: var(--aqua);
+}
+.release-info,
+.release-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 26px;
+}
+.release-info {
+  gap: 18px 24px;
+}
+.release-info label,
+.release-choices label {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+@media (min-width: 761px) {
+  .release-info label:nth-child(odd) {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+  .release-info label:nth-child(even) {
+    grid-template-columns: 4.2em minmax(0, 1fr);
+  }
+}
+.release-choices {
+  flex-wrap: wrap;
+}
+.release-choices label {
+  flex: 1;
+}
+.release-dialog .release-choices > button {
+  font-size: 14px;
+  color: #c2c8d3;
+  background: none;
+}
+.release-dialog .release-choices > button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.release-advanced {
+  padding-top: 16px;
+  border-top: 1px solid #454b58;
+}
+.release-advanced input[type='file'] {
+  padding: 6px;
+  font-size: 14px;
+}
+.release-dialog small {
+  color: #b7bdc9;
+}
+.release-seek {
+  display: flex;
+  gap: 4px;
+  align-items: end;
+}
+.release-seek label {
+  flex: 1;
+}
+.release-audio,
+.release-dialog footer {
+  border-top: 1px solid #4a4f59;
+  padding-top: 18px;
+  margin-top: 18px;
+}
+.release-audio {
+  color: #c1c9d5;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.release-dialog footer {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.release-dialog
+  :is(footer, .release-account, .release-lookup, .release-pages, .release-seek)
+  button {
+  border: 1px solid #858c97;
+  min-height: 42px;
+  padding: 7px 19px;
+  gap: 10px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.release-dialog :is(.release-account, .release-lookup, .release-pages, .release-seek) button {
+  min-height: 38px;
+  font-size: 14px;
+  padding: 6px 12px;
+}
+.release-dialog footer button.release-primary {
+  margin-left: auto;
+  background: var(--aqua);
+  color: #002622;
+  border-color: var(--aqua);
+  min-width: 134px;
+}
+.release-dialog footer button.release-primary:not(:disabled):hover {
+  background: #81fff2;
+}
+.release-dialog footer button svg {
+  width: 21px;
+  height: 21px;
+}
+.release-account,
+.release-dialog .release-pages {
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 16px 0;
+}
+.release-account span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.release-dialog > .release-account {
+  padding-top: 0;
+}
+.release-dialog a {
+  color: var(--aqua);
+  text-underline-offset: 4px;
+  text-decoration: underline;
+}
+.release-dialog :is(p, h3) {
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.release-dialog p {
+  font-size: 15px;
+  color: #c9cfda;
+}
+.release-dialog p[role='alert'] {
+  color: #ffacac;
+}
+.release-dialog p.release-warning {
+  color: #ffd48b;
+}
+.release-dialog h3 {
+  font-weight: 700;
+  font-size: 21px;
+}
+.release-review {
+  margin: 20px 0 16px;
+}
+.release-review img {
+  width: 96px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.release-review :is(h3, p) {
+  margin: 2px 0;
+}
+.release-check {
+  border-block: 1px solid #454b58;
+  padding: 6px 0;
+  margin: 16px 0 12px;
+}
+.release-check p:last-child {
+  max-height: 6em;
+  overflow: auto;
+  white-space: pre-line;
+}
+.release-progress {
+  margin: 14px 0;
+}
+.release-progress progress {
+  flex: 1;
+  min-width: 0;
+  height: 12px;
+  accent-color: var(--aqua);
+}
+.release-progress span {
+  white-space: nowrap;
+}
+.release-lookup input {
+  flex: 1;
+}
+.release-targets {
+  margin-top: 12px;
+  overflow: auto;
+  max-height: min(48dvh, 420px);
+}
+.release-targets button {
+  width: 100%;
+  text-align: left;
+  gap: 16px;
+  padding: 12px 4px;
+  border-bottom: 1px solid #414753;
+}
+.release-targets button > div {
+  flex: 1;
+}
+.release-targets :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.release-targets span {
+  font-size: 13px;
+  color: var(--aqua);
+}
+.release-pages span {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 800px) {
+  .pulse-editor > header button.pulse-release {
+    margin-left: auto;
+  }
+  .release-dialog {
+    padding: 16px;
+  }
+  .release-dialog .release-tabs {
+    margin: 6px 0 16px;
+    gap: 0;
+  }
+  .release-dialog .release-tabs button {
+    flex: 1;
+    padding-inline: 6px;
+    font-size: 16px;
+  }
+  .release-song {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .release-info,
+  .release-columns {
+    gap: 12px;
+  }
+  .release-info label {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .release-dialog fieldset {
+    gap: 14px;
+  }
+  .release-dialog :is(label, .release-audio, footer) {
+    font-size: 14px;
+  }
+  .release-dialog :is(input:not([hidden]), select, textarea) {
+    font-size: 16px;
+    padding: 7px 8px;
+  }
+  .release-choices label {
+    gap: 6px;
+  }
+  .release-dialog footer button {
+    padding-inline: 12px;
+    min-width: 0;
+  }
+}
+@media (max-width: 590px) {
+  .pulse-editor .pulse-release span {
+    display: none;
+  }
+  .release-song {
+    grid-template-columns: 80px 1fr;
+    gap: 12px;
+  }
+  .release-info label:nth-child(-n + 2) {
+    grid-column: 1/-1;
+  }
+  .release-info {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .pulse-editor .release-dialog fieldset textarea {
+    min-height: 74px;
+  }
+  .release-choices label {
+    flex-basis: 40%;
+    grid-template-columns: 1fr;
+  }
+  .release-dialog .release-choices {
+    gap: 8px;
+  }
+  .release-dialog .release-choices button {
+    margin-left: auto;
+  }
+  .release-advanced {
+    grid-template-columns: 1fr;
+  }
+  .release-dialog .release-lookup {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .release-dialog .release-lookup input {
+    min-width: 130px;
+  }
+  .release-targets button {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .release-dialog footer button.release-primary {
+    min-width: 0;
+  }
+  .release-dialog footer {
+    gap: 6px;
+  }
+}
+@media (max-width: 380px) {
+  .pulse-editor > header button {
+    padding-inline: 6px;
+  }
+  .release-dialog {
+    padding: 12px;
+  }
+  .release-dialog footer button svg {
+    display: none;
+  }
+  .release-dialog footer button {
+    padding-inline: 9px;
+  }
+}

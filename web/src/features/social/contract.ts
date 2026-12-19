@@ -71,6 +71,7 @@ export function socialRoute(value: unknown): string | null {
   )
     return path;
   if (/^\/chart\?id=[1-9][0-9]{0,11}#comment-[1-9][0-9]{0,11}$/.test(path)) return path;
+  if (/^\/chart-history\?id=[1-9][0-9]{0,11}&revision=[1-9][0-9]{0,11}$/.test(path)) return path;
   return null;
 }
 export function parseInbox(value: unknown, userId: number): InboxPage {

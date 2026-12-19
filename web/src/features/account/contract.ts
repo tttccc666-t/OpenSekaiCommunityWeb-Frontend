@@ -206,6 +206,8 @@ export function accountDestination(value: unknown): string {
         '/my-charts',
         '/my-chart',
         '/replace-chart',
+        '/chart-history',
+        '/tools',
         '/inbox',
         '/following',
         '/tickets',

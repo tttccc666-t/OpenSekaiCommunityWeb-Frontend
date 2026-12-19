@@ -5,6 +5,7 @@ import UiLink from '../../components/UiLink.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
+import RevisionLinks from '../chart-history/RevisionLinks.vue';
 import { useAccount } from '../account/useAccount';
 import AudioPlayer from '../charts/AudioPlayer.vue';
 import ConfirmationImage from '../charts/ConfirmationImage.vue';
@@ -97,12 +98,8 @@ async function grant(isPreview: boolean) {
             class="btn btn-outline"
             :to="`/my-charts?chart=${detail.chartId}`"
             ><AppIcon name="users" />管理作品</UiLink
-          ><UiLink
-            v-if="canReplace"
-            class="btn btn-outline"
-            :to="`/replace-chart?id=${detail.chartId}`"
-            ><AppIcon name="upload" />更新文件</UiLink
-          ><UiLink
+          ><RevisionLinks v-if="canReplace" :id="detail.chartId" />
+          <UiLink
             v-if="detail.status === 'published'"
             class="btn btn-ghost"
             :to="`/chart?id=${detail.chartId}`"

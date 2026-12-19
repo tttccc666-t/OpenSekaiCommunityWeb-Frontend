@@ -9,6 +9,7 @@ import { surfaceStyle } from '../../lib/preferences';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
+import RevisionLinks from '../chart-history/RevisionLinks.vue';
 import PublicAvatar from '../../components/PublicAvatar.vue';
 import ArtistPagination from '../artists/ArtistPagination.vue';
 import ConfirmationImage from '../charts/ConfirmationImage.vue';
@@ -301,7 +302,8 @@ onMounted(async () => {
                 />
               </div>
               <div class="admin-chart-copy">
-                <RouterLink :to="`/chart?id=${c.id}`"
+                <RouterLink
+                  :to="c.status === 'draft' ? `/my-chart?id=${c.id}` : `/chart?id=${c.id}`"
                   ><h3>{{ c.title }}</h3></RouterLink
                 >
                 <p class="admin-muted">{{ c.scoreTitle }}</p>
@@ -312,6 +314,7 @@ onMounted(async () => {
                 <p class="admin-muted">
                   {{ c.author.username }} · {{ c.views }} 浏览 / {{ c.downloads }} 下载
                 </p>
+                <div v-if="c.canEdit" class="admin-revisions"><RevisionLinks :id="c.id" /></div>
               </div>
               <div class="admin-confirmation">
                 <ConfirmationImage

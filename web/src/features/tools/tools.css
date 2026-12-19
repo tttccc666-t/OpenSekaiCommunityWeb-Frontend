@@ -33,10 +33,13 @@
 .studio .studio-tabs {
   border-bottom: 1px solid var(--edge);
   gap: 0;
+  overflow-x: auto;
+  flex-wrap: nowrap;
 }
 .studio-tabs button {
   position: relative;
-  padding: 0.45rem 1.35rem 0.9rem;
+  padding: 0.45rem clamp(0.45rem, 2vw, 1.35rem) 0.9rem;
+  flex-shrink: 0;
   font-weight: 650;
   cursor: pointer;
   color: var(--ink-subtle);
@@ -58,6 +61,15 @@
 }
 .studio-tabs button[aria-pressed='true']:after {
   transform: scaleX(1);
+}
+@media (max-width: 430px) {
+  .studio-tabs button {
+    font-size: 0.875rem;
+    gap: 0.25rem;
+  }
+  .studio-tabs svg {
+    width: 16px;
+  }
 }
 .studio .desk {
   min-width: 0;

@@ -1,4 +1,7 @@
 export const iconPaths: Record<string, string> = {
+  history: 'M3 4v5h5 M3.5 9a9 9 0 1 1-.1 5 M12 7v5l3 2',
+  link: 'M10 13a4.5 4.5 0 0 0 6.5 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.7 1.7 M14 11a4.5 4.5 0 0 0-6.5 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.7-1.7',
+  right: 'M4 12h16m-7-7 7 7-7 7',
   rewind: 'M5 5v14 M19 5 9 12l10 7Z',
   forward: 'M19 5v14 M5 5l10 7-10 7Z',
   metronome: 'M3 20h18L16 4H8Zm9-4 8-12M8 16h8',

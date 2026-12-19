@@ -6,30 +6,21 @@ import UiLink from '../../components/UiLink.vue';
 import { computed, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
-import { readJson, postJson } from '../../lib/http';
+import { postJson } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
 import TurnstileChallenge from '../account/TurnstileChallenge.vue';
 import { chartIdFromQuery } from '../charts/query';
 import UploadJobCard from './UploadJobCard.vue';
-import { parseSnapshot, type UploadFields, type UploadJob } from './contract';
+import RevisionLinks from '../chart-history/RevisionLinks.vue';
+import type { UploadFields, UploadJob } from './contract';
+import { readReplacement, type Target } from './replacement';
 import { useUploads } from './useUploads';
 
 const account = useAccount(),
   route = useRoute();
 const id = computed(() => chartIdFromQuery(route.query.id));
-type Target = {
-  id: number;
-  title: string;
-  status: 'published' | 'draft';
-  revision: number;
-  permission: 'admin' | 'owner' | 'cocreator';
-  version: string;
-  description: string;
-  originalTitle: string;
-  translatedTitle: string;
-  previewStartSec: number | null;
-};
 const target = shallowRef<Target | null>(null),
+  stale = ref(false),
   token = ref(''),
   challenge = ref<InstanceType<typeof TurnstileChallenge>>();
 const identityKey = () =>
@@ -38,53 +29,20 @@ const upload = useUploads({
   read: async (_url, signal) => {
     const marker = identityKey(),
       expected = id.value;
-    if (!expected) throw new Error('上传任务数据格式异常：谱面编号无效。');
-    const packet = await readJson<unknown>(
-      `/web-api/chart-replacements.php?chart_id=${expected}`,
-      signal,
-    );
+    const result = await readReplacement(expected, account.session.value?.user?.id, signal);
     if (signal?.aborted || marker !== identityKey())
       throw new DOMException('Aborted', 'AbortError');
-    if (
-      !packet ||
-      typeof packet !== 'object' ||
-      !('chart' in packet) ||
-      !('snapshot' in packet) ||
-      !('viewerId' in packet) ||
-      packet.viewerId !== account.session.value?.user?.id
-    )
-      throw new Error('上传任务数据格式异常。');
-    const value = packet.chart as Partial<Target>;
-    if (
-      !value ||
-      value.id !== expected ||
-      typeof value.title !== 'string' ||
-      value.title.length > 256 ||
-      !Number.isSafeInteger(value.revision) ||
-      !['admin', 'owner', 'cocreator'].includes(value.permission ?? '') ||
-      !['draft', 'published'].includes(value.status ?? '') ||
-      typeof value.version !== 'string' ||
-      !/^[a-f0-9]{64}$/.test(value.version) ||
-      !['description', 'originalTitle', 'translatedTitle'].every(
-        (key) => typeof value[key as keyof Target] === 'string',
-      ) ||
-      !(
-        value.previewStartSec === null ||
-        (typeof value.previewStartSec === 'number' &&
-          Number.isFinite(value.previewStartSec) &&
-          value.previewStartSec >= 0 &&
-          value.previewStartSec <= 86400)
-      )
-    )
-      throw new Error('上传任务数据格式异常。');
-    const snapshot = parseSnapshot(packet.snapshot);
-    target.value = value as Target;
-    return snapshot;
+    if (!target.value) target.value = result.target;
+    else if (target.value.version !== result.target.version) stale.value = true;
+    return result.snapshot;
   },
   post: (_url, body, _action, signal) =>
     postJson('/web-api/chart-replacements.php', body, 'chart-replacements', signal),
 });
-const fields = reactive<UploadFields & { replaceChartId: number; replaceVersion: string }>({
+const fields = reactive<
+  UploadFields & { replaceChartId: number; replaceVersion: string; commitMessage: string }
+>({
+  commitMessage: '',
   description: '',
   originalTitle: '',
   translatedTitle: '',
@@ -97,6 +55,7 @@ const formError = ref('');
 watch(target, (value) => {
   if (!value || upload.locked.value) return;
   fields.description = value.description;
+  fields.commitMessage = '';
   fields.originalTitle = value.originalTitle;
   fields.translatedTitle = value.translatedTitle;
   fields.previewStartSec = value.previewStartSec;
@@ -108,6 +67,7 @@ watch(
   () => {
     upload.setOwner(null);
     target.value = null;
+    stale.value = false;
     token.value = '';
     formError.value = '';
     if (account.session.value?.user && id.value) {
@@ -127,8 +87,15 @@ const ready = computed(
     (upload.selectedJob.value?.status === 'uploading'
       ? !!upload.file.value ||
         upload.selectedJob.value.bytesReceived === upload.selectedJob.value.bytesTotal
-      : upload.initUncertain.value || (!!upload.file.value && !!token.value)),
+      : upload.initUncertain.value || (!stale.value && !!upload.file.value && !!token.value)),
 );
+function reloadVersion() {
+  upload.clearSelection();
+  target.value = null;
+  stale.value = false;
+  token.value = '';
+  void upload.refresh();
+}
 function onToken(value: string) {
   token.value = value;
 }
@@ -209,16 +176,21 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
     </UiButton>
     <form v-if="target" v-glass-panel class="replacement-panel" @submit.prevent="submit">
       <h2>{{ target.title }}</h2>
+      <div class="replacement-actions"><RevisionLinks :id="target.id" hide-upload /></div>
+      <p v-if="target.editingForOther">
+        你正在更新 {{ target.ownerName }} 的作品。重传成功后将通知作者。
+      </p>
       <p>
-        当前第 {{ target.revision }} 版 ·
+        基于第 {{ target.revision }} 版 ·
         {{
-          target.status === 'draft' ? '仅自己及已接受的共同作者可见' : '公开'
+          target.status === 'draft' ? '本次改动仅有编辑权限的人可见' : '更新说明与改动将公开显示'
         }}。更新不会改变分区或可见性，也不额外扣除每日投稿次数。
       </p>
       <p v-if="target.permission === 'cocreator'" class="section-hint">
         共同作者可更新谱面包和简介；原曲名、译名与试听起点沿用上传者现有设置。
       </p>
-      <fieldset :disabled="upload.locked.value">
+      <p v-if="stale" role="status">已有新版本，请载入最新版本后再提交下一次更新。</p>
+      <fieldset :disabled="upload.locked.value || (stale && !upload.selectedJob.value)">
         <label class="replacement-file"
           ><AppIcon name="archive" :size="30" /><strong>{{
             upload.file.value?.name ?? '选择新的 ZIP 谱面包'
@@ -229,6 +201,13 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
             accept=".zip,application/zip"
             aria-label="选择替换谱面 ZIP"
             @change="picked" /></label
+        ><label
+          >更新说明（可选）<input
+            v-model="fields.commitMessage"
+            class="input"
+            maxlength="200"
+            placeholder="例如：修正尾奏的滑键"
+          /> </label
         ><label
           >简介与 #标签<textarea
             v-model="fields.description"
@@ -285,16 +264,16 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
           撤销本次更新</UiButton
         ><UiButton
           v-if="
-            !upload.busy.value && upload.selectedJob.value && !upload.selectedJob.value.canCancel
+            !upload.busy.value &&
+            !upload.pending.value &&
+            !upload.initUncertain.value &&
+            (upload.selectedJob.value ? !upload.selectedJob.value.canCancel : stale)
           "
           class="btn btn-ghost"
           type="button"
-          @click="
-            upload.clearSelection();
-            upload.refresh();
-          "
+          @click="reloadVersion"
         >
-          开始另一次更新
+          {{ stale ? '载入最新版本' : '开始另一次更新' }}
         </UiButton>
       </div>
       <div v-if="upload.busy.value || upload.phase.value === 'uncertain'" role="status">

@@ -24,6 +24,11 @@ const router = createRouter({
       meta: { title: '作品详情' },
     },
     {
+      path: '/chart-history',
+      component: () => import('./features/chart-history/HistoryPage.vue'),
+      meta: { title: '版本记录' },
+    },
+    {
       path: '/replace-chart',
       component: () => import('./features/publishing/ReplacementPage.vue'),
       meta: { title: '更新谱面文件' },

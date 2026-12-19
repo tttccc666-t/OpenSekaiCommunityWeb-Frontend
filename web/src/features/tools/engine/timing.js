@@ -42,8 +42,10 @@ function bucket(map, key, make) {
 function numberText(number, places = 10) {
   return number.toFixed(places).replace(/\.?0+$/, '');
 }
-function positiveSpeed(value) {
-  return Number.isFinite(+value) && +value > 0 ? +value : 1;
+function noteSpeed(value) {
+  // Some community scores use signed per-note scroll multipliers. Preserve the
+  // sign on round trips even in players that draw these as a normal-speed key.
+  return Number.isFinite(+value) && +value !== 0 ? +value : 1;
 }
 function blankChart(title = '') {
   return {
@@ -265,7 +267,7 @@ function normalizeChart(chart) {
         one.tick = int(one.tick, '音符 Tick');
         one.lane = int(one.lane, '轨道', 0, 11);
         one.width = int(one.width, '键宽', 1, 12 - one.lane);
-        one.speed = positiveSpeed(one.speed);
+        one.speed = noteSpeed(one.speed);
       }
       if (playable.type === 'flick' && playable.flick === 'none') playable.flick = 'up';
       return playable;
@@ -287,7 +289,7 @@ function susCells(data) {
     .map((token) => {
       const match = /^([0-9A-Z]{2})(?:,([^,]+))?,?$/.exec(token);
       if (!match) throw Error('SUS 的 NoteSpeed 数据行无法识别。');
-      return [match[1], positiveSpeed(match[2])];
+      return [match[1], noteSpeed(match[2])];
     });
 }
 const spot = (tick, lane) => tick * 16 + lane;
@@ -682,7 +684,10 @@ function readMaker(raw) {
           critical: !!+row.type,
           friction: [4, 8, 11].includes(base) || [4, 6, 8].includes(category),
           flick,
-          speed: positiveSpeed(row.speedRatio),
+          speed: noteSpeed(row.speedRatio),
+          ...(category === 1 && base === 2 && row.nextConnectionId === -1
+            ? { maker_tail_base: 2 }
+            : {}),
           ...(row.isDecoration ? { decoration: true } : {}),
           ...(typeof row.guideColor === 'string' && row.guideColor
             ? { guide_color: row.guideColor }
@@ -760,7 +765,7 @@ function makerData(chart, community = false) {
     const flick = p.flick !== 'none';
     if (p.friction) return flick ? [8, 4] : [4, 11];
     if (flick) return [3, 3];
-    return end ? [1, 1] : [0, 1];
+    return end ? [1, p.maker_tail_base === 2 ? 2 : 1] : [0, 1];
   };
   for (const note of chart.notes) {
     const points = pointsOf(note),
@@ -980,7 +985,7 @@ function archiveTiming(state, choice) {
     cut = 0;
   // Remove only complete, note-free leading measures. Preserve the phase of
   // bars, slides, guides and all subsequent changes of tempo and scroll rate.
-  if (provisional < 0 || (goal - provisional > 1.2 && leading > 1.5)) {
+  if (provisional < 0 || (choice !== 'none' && goal - provisional > 1.2 && leading > 1.5)) {
     const wanted = Math.max(0, clock.tick(goal - provisional));
     const available = Number.isFinite(first) ? bars.atTick(first).measure : Infinity;
     const measure = bars.atTick(wanted).measure;
@@ -1029,7 +1034,7 @@ function archiveTiming(state, choice) {
     editorSeconds: Math.max(1, Math.ceil(Math.max(seconds, endSec) - filler + 2)),
   };
 }
-function communityScore(source, plan, id) {
+function communityScore(source, plan, id, musicId) {
   const chart = structuredClone(source),
     cut = plan.cut;
   if (cut) {
@@ -1050,7 +1055,7 @@ function communityScore(source, plan, id) {
         if (p.tick < 0) throw Error('导出会截断音符，请检查前置偏移。');
       }
   }
-  chart.metadata.music_id = stableMusicId(id);
+  chart.metadata.music_id = musicId ?? stableMusicId(id);
   chart.metadata.offset_ms = -1000 * plan.filler;
   const out = makerData(chart, true);
   // Runtime invariant: gameTime(t') = sourceTime(t) + actual WAV padding.
@@ -1076,7 +1081,7 @@ function cleanField(s) {
 }
 
 function archiveManifest(v, p, id) {
-  const level = int(v.level, '等级', 1, 999);
+  const level = int(v.level, '等级', 1, 2147483647);
   if (!v.title) throw Error('请填写曲名。');
   return {
     formatVersion: 1,
@@ -1109,6 +1114,15 @@ const crcTable = Uint32Array.from({ length: 256 }, (_, value) => {
   for (let bit = 0; bit < 8; bit++) n = n & 1 ? (n >>> 1) ^ 0xedb88320 : n >>> 1;
   return n >>> 0;
 });
+export async function zipCrc(blob, check = () => {}) {
+  let crc = 0xffffffff;
+  for (let start = 0; start < blob.size; start += 1024 * 1024) {
+    const chunk = new Uint8Array(await blob.slice(start, start + 1024 * 1024).arrayBuffer());
+    for (let i = 0; i < chunk.length; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ chunk[i]) & 255];
+    check();
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
 async function makeArchive(files, check = () => {}) {
   const utf8 = new TextEncoder(),
     chunks = [],
@@ -1124,16 +1138,10 @@ async function makeArchive(files, check = () => {}) {
   for (const [name, blob] of files) {
     check();
     const filename = utf8.encode(name);
-    let crc = 0xffffffff;
-    for (let start = 0; start < blob.size; start += 1024 * 1024) {
-      const chunk = new Uint8Array(await blob.slice(start, start + 1024 * 1024).arrayBuffer());
-      for (let i = 0; i < chunk.length; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ chunk[i]) & 255];
-      check();
-    }
-    crc = (crc ^ 0xffffffff) >>> 0;
+    const crc = await zipCrc(blob, check);
     let content = blob,
       method = 0;
-    if (!name.endsWith('.png') && globalThis.CompressionStream) {
+    if (!/\.(?:png|jpe?g|ogg|mp3|mp4)$/i.test(name) && globalThis.CompressionStream) {
       try {
         const stream = blob.stream().pipeThrough(new CompressionStream('deflate-raw'));
         const compressed = await new Response(stream).blob();
@@ -1632,6 +1640,7 @@ function rhythmMoves(chart, clock, mode, steps) {
 }
 export {
   blankChart,
+  normalizeChart,
   meterGrid,
   chartPoints,
   gridClock,
@@ -1643,6 +1652,7 @@ export {
   archiveTiming,
   communityScore,
   communityId,
+  stableMusicId,
   archiveManifest,
   makeArchive,
   rhythmSteps,

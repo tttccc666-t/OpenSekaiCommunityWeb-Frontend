@@ -4,7 +4,16 @@ import { meterGrid, type Clock, type Meter } from './engine/timing';
 interface Loop {
   start: number;
   end: number;
-  clicks: number[];
+  clicks?: number[];
+}
+type Cue = { at: number; pitch: number; gain: number; flick: boolean };
+export interface Audition {
+  // Editor-only clock for a score opened without its recording. The timing
+  // and padding tools never supply it and continue to require real audio.
+  scoreLength?: Ref<number>;
+  music: Ref<number>;
+  effects: Ref<number>;
+  cues: Ref<(from: number, until: number) => Cue[]>;
 }
 const commonTime = meterGrid();
 
@@ -63,6 +72,7 @@ export function useTransport(
   clock: Ref<Clock>,
   filler: Ref<boolean>,
   meters?: Ref<Meter[]>,
+  audition?: Audition,
 ) {
   const bars = computed(() => meterGrid(meters?.value));
   const cursor = ref(0),
@@ -71,10 +81,18 @@ export function useTransport(
     metro = ref(false),
     speed = ref('1'),
     playError = ref('');
-  const duration = computed(() => (audio.value ? audio.value.duration + padding.value : 0));
+  const duration = computed(() =>
+    audio.value ? audio.value.duration + padding.value : (audition?.scoreLength?.value ?? 0),
+  );
   let context: AudioContext | undefined,
     source: AudioBufferSourceNode | undefined,
+    musicBus: GainNode | undefined,
     bus: GainNode | undefined;
+  if (audition)
+    watch(audition.music, (level) => {
+      if (musicBus && context)
+        musicBus.gain.setTargetAtTime(level / 100, context.currentTime, 0.012);
+    });
   let start = 0,
     rate = 1,
     frame = 0,
@@ -92,6 +110,8 @@ export function useTransport(
     pulse.value = 0;
     cancelAnimationFrame(frame);
     source?.stop();
+    musicBus?.disconnect();
+    musicBus = undefined;
     bus?.disconnect();
     source = undefined;
     bus = undefined;
@@ -111,12 +131,35 @@ export function useTransport(
     node.start(time);
     node.stop(release + 0.005);
   }
+  function hit(ctx: AudioContext, cue: Cue) {
+    if (!bus || !audition || cue.at < cursor.value - 0.02 || cue.at >= duration.value) return;
+    const node = ctx.createOscillator(),
+      gain = ctx.createGain();
+    const when = Math.max(ctx.currentTime, start + cue.at / rate);
+    const stop = when + (cue.flick ? 0.11 : 0.065);
+    node.type = 'triangle';
+    node.frequency.setValueAtTime(cue.pitch, when);
+    node.frequency.exponentialRampToValueAtTime(cue.pitch * (cue.flick ? 2.4 : 0.55), stop);
+    gain.gain.setValueAtTime(Math.max(0.0002, cue.gain * audition.effects.value * 0.0026), when);
+    gain.gain.exponentialRampToValueAtTime(0.0001, stop);
+    node.connect(gain).connect(bus);
+    node.start(when);
+    node.stop(stop + 0.003);
+  }
   function draw() {
     if (!context || !playing.value) return;
     cursor.value = position();
     if (loop && cursor.value >= loop.end) {
-      void play(loop);
-      return;
+      if (!source?.loop) {
+        void play(loop);
+        return;
+      }
+      // Let Web Audio loop sample-accurately, independently of display refresh.
+      const length = loop.end - loop.start;
+      const elapsed = (context.currentTime - start) * rate;
+      start += (Math.max(1, Math.floor((elapsed - loop.start) / length)) * length) / rate;
+      cursor.value = position();
+      scheduledUntil = loop.start;
     }
     if (cursor.value >= duration.value) {
       pause();
@@ -125,7 +168,11 @@ export function useTransport(
     if (!filler.value)
       pulse.value = beatPulse(clock.value, cursor.value, rate, loop?.clicks, bars.value);
     const end = cursor.value + 0.16 * rate;
-    if (loop || (metro.value && !filler.value)) {
+    if (audition && audition.effects.value > 0) {
+      const to = loop ? Math.min(end, loop.end) : end;
+      for (const cue of audition.cues.value(scheduledUntil, to)) hit(context, cue);
+    }
+    if (loop?.clicks || (metro.value && !filler.value)) {
       const clicks = metronomeBeats(
         clock.value,
         bars.value,
@@ -138,30 +185,45 @@ export function useTransport(
     scheduledUntil = end;
     frame = requestAnimationFrame(draw);
   }
-  async function play(segment?: Loop) {
+  async function play(segment?: Loop, resumeAt?: number) {
     pause();
-    if (!audio.value) return;
+    if (!(duration.value > 0)) return;
     const id = serial;
     try {
       const ctx = (context ??= new AudioContext());
       if (ctx.state !== 'running') await ctx.resume();
-      if (id !== serial || !audio.value) return;
+      if (id !== serial || !(duration.value > 0)) return;
       loop = segment;
-      if (segment) cursor.value = segment.start;
+      if (segment)
+        cursor.value =
+          resumeAt !== undefined && resumeAt >= segment.start && resumeAt < segment.end
+            ? resumeAt
+            : segment.start;
       else if (cursor.value >= duration.value) cursor.value = 0;
       scheduledUntil = cursor.value;
       rate = Number(speed.value);
       start = ctx.currentTime - cursor.value / rate;
       bus = ctx.createGain();
       bus.connect(ctx.destination);
-      source = ctx.createBufferSource();
-      source.buffer = audio.value;
-      source.playbackRate.value = rate;
-      source.connect(bus);
-      source.start(
-        ctx.currentTime + Math.max(0, padding.value - cursor.value) / rate,
-        Math.max(0, cursor.value - padding.value),
-      );
+      if (audio.value) {
+        source = ctx.createBufferSource();
+        source.buffer = audio.value;
+        if (audition && segment && segment.end > segment.start && padding.value === 0) {
+          source.loop = true;
+          source.loopStart = segment.start;
+          source.loopEnd = segment.end;
+        }
+        source.playbackRate.value = rate;
+        if (audition) {
+          musicBus = ctx.createGain();
+          musicBus.gain.value = audition.music.value / 100;
+          source.connect(musicBus).connect(bus);
+        } else source.connect(bus);
+        source.start(
+          ctx.currentTime + Math.max(0, padding.value - cursor.value) / rate,
+          Math.max(0, cursor.value - padding.value),
+        );
+      }
       playing.value = true;
       playError.value = '';
       draw();
@@ -185,7 +247,7 @@ export function useTransport(
   }
   watch([audio, padding], reset, { flush: 'sync' });
   watch(speed, () => {
-    if (playing.value) void play(loop);
+    if (playing.value) void play(loop, position());
   });
   onBeforeUnmount(() => {
     pause();

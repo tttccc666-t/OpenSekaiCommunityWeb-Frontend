@@ -5,6 +5,7 @@ import UiLink from '../../components/UiLink.vue';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
+import RevisionLinks from '../chart-history/RevisionLinks.vue';
 import { surfaceStyle } from '../../lib/preferences';
 import GlisseControl from '../glass/GlisseControl.vue';
 import GlisseSurface from '../glass/GlisseSurface.vue';
@@ -276,9 +277,8 @@ onMounted(() => void account.refresh());
           </p>
         </div>
         <div class="workspace-actions">
-          <UiLink class="btn btn-outline" :to="`/replace-chart?id=${row.id}`"
-            ><AppIcon name="upload" :size="16" />更新文件</UiLink
-          ><UiButton type="button" class="btn btn-outline" :disabled="busy" @click="manage(row.id)">
+          <RevisionLinks :id="row.id" />
+          <UiButton type="button" class="btn btn-outline" :disabled="busy" @click="manage(row.id)">
             <AppIcon name="users" :size="16" />共创管理</UiButton
           ><UiButton
             type="button"

@@ -57,7 +57,17 @@ const size = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MiB`;
     <div class="upload-job-actions">
       <UiLink
         variant="filled"
-        v-if="job.status === 'done' && job.chartId"
+        v-if="job.status === 'done' && job.chartId && job.committedRevision"
+        class="btn btn-primary btn-sm"
+        :to="{
+          path: '/chart-history',
+          query: { id: job.chartId, revision: job.committedRevision },
+        }"
+        ><AppIcon name="history" :size="16" />查看第 {{ job.committedRevision }} 版差异</UiLink
+      >
+      <UiLink
+        v-else-if="job.status === 'done' && job.chartId"
+        variant="filled"
         class="btn btn-primary btn-sm"
         :to="{ path: '/chart', query: { id: job.chartId } }"
         ><AppIcon name="music" :size="16" />查看谱面</UiLink

@@ -16,6 +16,7 @@ export interface ChartDetailData {
     publishedAt: string;
     updatedAt: string | null;
     revision: number;
+    publicCommit?: number;
     views: number;
     downloads: number;
     dislikes: number;

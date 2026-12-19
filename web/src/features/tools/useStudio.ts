@@ -10,6 +10,7 @@ import {
 } from './engine/timing';
 import { analyze, tapBpm } from './analysis';
 import { useTransport } from './useTransport';
+import type { Project } from './editor/project';
 import { decodeMedia, exportAudio, outputName, type AudioFormat } from './audioFiller';
 import { chartDownload, save, type ZipSettings, type Output } from './downloads';
 
@@ -214,6 +215,16 @@ export function useStudio() {
     filler.value = next;
     if (!next && audio.value && !original && !manual.value) void scan();
   }
+  function acceptProject(project: Project) {
+    clear();
+    audio.value = project.audio;
+    name.value = project.name;
+    filler.value = false;
+    kind.value = '编辑器';
+    chartName.value = project.chart.metadata.title || '未命名';
+    apply(project.chart);
+    notice.value = '已接收编辑器中的谱面和音频。';
+  }
   function apply(next: Chart) {
     clearStatus();
     manual.value = true;
@@ -321,6 +332,7 @@ export function useStudio() {
   });
   onBeforeUnmount(cancel);
   return {
+    acceptProject,
     audio,
     name,
     chartName,

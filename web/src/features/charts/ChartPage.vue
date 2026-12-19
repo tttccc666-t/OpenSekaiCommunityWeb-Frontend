@@ -2,9 +2,10 @@
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
-import { computed, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
+import RevisionLinks from '../chart-history/RevisionLinks.vue';
 import PublicAvatar from '../../components/PublicAvatar.vue';
 import { zoneLabels } from '../catalog/types';
 import AudioPlayer from './AudioPlayer.vue';
@@ -21,6 +22,8 @@ import { useChart } from './useChart';
 import { useChartView } from './useChartView';
 import { preferredTitles } from '../../lib/preferences';
 
+const LatestScoreDiff = defineAsyncComponent(() => import('../chart-history/LatestScoreDiff.vue'));
+const showChanges = ref(false);
 const route = useRoute();
 const resource = useChart();
 useChartView(resource.result);
@@ -57,6 +60,7 @@ const credits = computed(() =>
 );
 
 function refresh() {
+  showChanges.value = false;
   failedCover.value = false;
   failedVideo.value = false;
   if (id.value === null) resource.reset();
@@ -266,10 +270,12 @@ watch(
       </div>
     </article>
     <ChartTools :key="`tools-${chart.id}`" :chart-id="chart.id" @updated="applyToolState" />
-    <div v-if="canReplace" class="chart-owner-controls">
-      <UiLink class="btn btn-outline" :to="`/replace-chart?id=${chart.id}`"
-        ><AppIcon name="upload" :size="16" />更新谱面文件</UiLink
-      ><UiLink class="btn btn-ghost" :to="canDelete ? `/my-charts?chart=${chart.id}` : '/my-charts'"
+    <div class="chart-owner-controls">
+      <RevisionLinks :id="chart.id" :read-only="!canReplace" />
+      <UiLink
+        v-if="canReplace"
+        class="btn btn-ghost"
+        :to="canDelete ? `/my-charts?chart=${chart.id}` : '/my-charts'"
         >作品与共创管理</UiLink
       >
     </div>
@@ -285,29 +291,47 @@ watch(
     <section class="chart-confirmation" aria-labelledby="chart-confirmation-title">
       <div class="section-heading">
         <h2 id="chart-confirmation-title">谱面确认图</h2>
-        <span class="result-count">{{ detail.imagePending ? '待重绘' : '公开确认图' }}</span>
-      </div>
-      <RenderChartButton
-        :key="`render-${chart.id}`"
-        :chart-id="chart.id"
-        @regenerated="imageRegenerated"
-      />
-      <ConfirmationImage
-        v-if="detail.imageUrl"
-        :key="`${chart.id}-${renderVersion}`"
-        :src="detail.imageUrl"
-        :title="chart.title"
-      />
-      <div v-else class="empty-state">
-        <AppIcon name="info" :size="28" />
-        <p>
-          {{
-            detail.imagePending
-              ? '确认图尚未生成，谱面文件不受影响。'
-              : '该谱面暂未提供可用的确认图。'
+        <UiButton
+          v-if="detail.publicCommit"
+          type="button"
+          class="btn btn-outline"
+          :aria-pressed="showChanges"
+          @click="showChanges = !showChanges"
+        >
+          <AppIcon :name="showChanges ? 'eye' : 'history'" :size="17" />{{
+            showChanges ? '查看原图' : '查看改动'
           }}
-        </p>
+        </UiButton>
+        <span v-else class="result-count">{{ detail.imagePending ? '待重绘' : '公开确认图' }}</span>
       </div>
+      <LatestScoreDiff
+        v-if="showChanges && detail.publicCommit"
+        :id="chart.id"
+        :revision="detail.publicCommit"
+      />
+      <template v-else>
+        <RenderChartButton
+          :key="`render-${chart.id}`"
+          :chart-id="chart.id"
+          @regenerated="imageRegenerated"
+        />
+        <ConfirmationImage
+          v-if="detail.imageUrl"
+          :key="`${chart.id}-${renderVersion}`"
+          :src="detail.imageUrl"
+          :title="chart.title"
+        />
+        <div v-else class="empty-state">
+          <AppIcon name="info" :size="28" />
+          <p>
+            {{
+              detail.imagePending
+                ? '确认图尚未生成，谱面文件不受影响。'
+                : '该谱面暂未提供可用的确认图。'
+            }}
+          </p>
+        </div>
+      </template>
     </section>
   </template>
 </template>

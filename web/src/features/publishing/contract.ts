@@ -24,6 +24,7 @@ export interface UploadJob {
   createdAt: string;
   updatedAt: string;
   chartId: number | null;
+  committedRevision?: number;
   error: string | null;
   canCancel: boolean;
   canRetry: boolean;
@@ -81,6 +82,7 @@ export function parseJob(value: unknown): UploadJob {
       'createdAt',
       'updatedAt',
       'chartId',
+      ...('committedRevision' in value ? ['committedRevision'] : []),
       'error',
       'canCancel',
       'canRetry',
@@ -108,6 +110,8 @@ export function parseJob(value: unknown): UploadJob {
     !date(value.createdAt) ||
     !date(value.updatedAt) ||
     !(value.chartId === null || int(value.chartId, 1)) ||
+    ('committedRevision' in value &&
+      (!int(value.committedRevision, 2) || value.status !== 'done' || !value.chartId)) ||
     !(value.error === null || text(value.error, 4000)) ||
     ['canCancel', 'canRetry', 'canDismiss'].some((k) => typeof value[k] !== 'boolean')
   )

@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { shallowRef, computed } from 'vue';
+import {
+  asEditorChart,
+  duplicateNote,
+  mirrorNote,
+  withNotes,
+  type EditorChart,
+  type Note,
+} from './model';
+
+type Snapshot = { chart: EditorChart; ids: string[] };
+export function useDocument(initial: EditorChart, report: (e: unknown) => void) {
+  const chart = shallowRef(initial);
+  const ids = shallowRef<string[]>([]);
+  const selected = computed(() => {
+    const set = new Set(ids.value);
+    return chart.value.notes.filter((n) => set.has(n.id));
+  });
+  const saved = shallowRef(initial);
+  const dirty = computed(() => chart.value !== saved.value);
+  const past = shallowRef<Snapshot[]>([]);
+  const future = shallowRef<Snapshot[]>([]);
+  let clipboard: Note[] = [];
+  const current = () => ({ chart: chart.value, ids: ids.value });
+  function restore(s: Snapshot) {
+    chart.value = s.chart;
+    ids.value = s.ids;
+  }
+  function replace(value: EditorChart) {
+    restore({ chart: value, ids: [] });
+    saved.value = value;
+    past.value = [];
+    future.value = [];
+    clipboard = [];
+  }
+  function history(redo = false) {
+    const [from, to] = redo ? [future, past] : [past, future];
+    const last = from.value.at(-1);
+    if (!last) return;
+    to.value = [...to.value, current()];
+    from.value = from.value.slice(0, -1);
+    restore(last);
+  }
+  function change(value: EditorChart, selection = ids.value) {
+    // Share unchanged notes across snapshots. Cap retained work for large projects.
+    const cap = Math.max(4, Math.min(60, Math.floor(200000 / Math.max(1, value.notes.length))));
+    past.value = [...past.value, current()].slice(-cap);
+    future.value = [];
+    restore({ chart: value, ids: selection });
+  }
+  function properties(value: EditorChart) {
+    try {
+      const valid = asEditorChart({ ...value, notes: [] });
+      change({ ...valid, notes: chart.value.notes });
+    } catch (e) {
+      report(e);
+    }
+  }
+  function edit(notes: Note[], selection: string[]) {
+    try {
+      change(withNotes(chart.value, notes), selection);
+    } catch (e) {
+      report(e);
+    }
+  }
+  function modify(update: (n: Note) => Note) {
+    if (!selected.value.length) return;
+    const set = new Set(ids.value);
+    try {
+      edit(
+        chart.value.notes.map((n) => (set.has(n.id) ? update(n) : n)),
+        ids.value,
+      );
+    } catch (e) {
+      report(e);
+    }
+  }
+  const mirror = () => modify(mirrorNote);
+  function remove() {
+    if (!selected.value.length) return;
+    const set = new Set(ids.value);
+    edit(
+      chart.value.notes.filter((n) => !set.has(n.id)),
+      [],
+    );
+  }
+  function copy() {
+    if (selected.value.length) clipboard = selected.value;
+  }
+  function insert(source: Note[], delta: number) {
+    if (!source.length) return;
+    const notes = source.map((n) => duplicateNote(n, delta));
+    edit(
+      [...chart.value.notes, ...notes],
+      notes.map((n) => n.id),
+    );
+  }
+  function paste(at: number, flipped = false) {
+    if (clipboard.length)
+      insert(flipped ? clipboard.map(mirrorNote) : clipboard, at - clipboard[0].tick);
+  }
+  function duplicate(step: number) {
+    if (!selected.value.length) return;
+    const end = selected.value.reduce(
+      (max, n) => Math.max(max, n.type === 'hold' ? n.end.tick : n.tick),
+      0,
+    );
+    insert(selected.value, end - selected.value[0].tick + step);
+  }
+  return {
+    chart,
+    ids,
+    selected,
+    saved,
+    dirty,
+    past,
+    future,
+    history,
+    replace,
+    properties,
+    edit,
+    modify,
+    mirror,
+    remove,
+    copy,
+    paste,
+    duplicate,
+    insert,
+  };
+}

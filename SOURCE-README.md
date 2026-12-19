@@ -48,6 +48,10 @@ Their integration does not relicense the other components. See GPLv3 section 13
 and AGPLv3 section 13 for combination and network source obligations.
 The audio codec notices are in web/src/features/tools/audioFiller-NOTICES.txt.
 
+The chart editor reuses the bundled custom01 sprites and the corresponding
+custom02 set supplied in OJskImage (renderer/static/notes_new). Preserve
+the vendor attribution and license. The editor stage is original background art.
+
 FRONTEND-SOURCE-MANIFEST.json lists the SHA-256 and size of each supplied input.
 The ZIP uses sorted UTF-8 paths, fixed DOS timestamps and deflate/CRC32. Identical
 input bytes and the same Node/zlib version produce identical archive bytes. No Git

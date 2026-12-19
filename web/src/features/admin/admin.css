@@ -230,6 +230,18 @@
 .admin-chart-copy h3 {
   font-size: 0.9375rem;
 }
+.admin-revisions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.admin-revisions .btn {
+  padding-inline: 10px;
+  font-size: 0.8125rem;
+  min-height: 38px;
+}
 .admin-chart-copy p {
   font-size: 0.75rem;
   margin-top: 4px;

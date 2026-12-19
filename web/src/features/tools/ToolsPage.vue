@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref, computed, watch } from 'vue';
+import { onMounted, onBeforeUnmount, ref, computed, watch, defineAsyncComponent } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import type { Project } from './editor/project';
+import { chartIdFromQuery } from '../charts/query';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
 import UiSelect from '../../components/UiSelect.vue';
@@ -45,6 +48,7 @@ const {
   load,
   switchTool,
   apply,
+  acceptProject,
   setValue,
   tap,
   download,
@@ -62,6 +66,24 @@ const {
   seek,
   reset,
 } = useStudio();
+const ChartEditor = defineAsyncComponent(() => import('./editor/ChartEditor.vue'));
+const router = useRouter();
+const route = useRoute();
+const editorOpen = computed(() => route.query.editor === '1');
+const sourceId = computed(() => chartIdFromQuery(route.query.chart) ?? undefined);
+const initial = computed<Project | undefined>(() =>
+  audio.value ? { chart: chart.value, audio: audio.value, name: name.value } : undefined,
+);
+watch(editorOpen, (open) => {
+  if (open) pause();
+});
+function closeEditor(project?: Project) {
+  if (project) acceptProject(project);
+  void router.replace({
+    path: route.path,
+    query: { ...route.query, editor: undefined, chart: undefined },
+  });
+}
 const picker = ref<HTMLInputElement>(),
   sheet = ref<HTMLInputElement>();
 const dragging = ref(false);
@@ -96,6 +118,7 @@ function toggle() {
 }
 function key(event: KeyboardEvent) {
   if (
+    editorOpen.value ||
     !audio.value ||
     task.value ||
     event.altKey ||
@@ -178,7 +201,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
       >
         <AppIcon :name="tab ? 'music' : 'waveform'" />{{ tab ? '音频补白' : '自动踩音' }}
       </button>
+      <button
+        type="button"
+        :disabled="!!task"
+        @click="router.replace({ path: route.path, query: { ...route.query, editor: '1' } })"
+      >
+        <AppIcon name="music" />谱面编辑器
+      </button>
     </div>
+    <ChartEditor
+      v-if="editorOpen"
+      :key="sourceId"
+      :source-id
+      :initial
+      @close="closeEditor()"
+      @transfer="closeEditor"
+    />
     <input
       hidden
       type="file"
@@ -207,7 +245,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
       <div v-if="!audio && !task" class="drop-zone">
         <AppIcon :name="filler ? 'music' : 'waveform'" :size="46" />
         <h2>{{ filler ? '为音频添加前置静音' : '导入音频，自动识别 BPM 和首拍' }}</h2>
-        <p>拖入 MP3、WAV、OGG、FLAC 或 MP4 等文件，最大 200 MB。文件不会上传。</p>
+        <p>
+          拖入 MP3、WAV、OGG、FLAC 或 MP4 等文件，最大 200
+          MB。音频在本机处理，只有在编辑器确认投稿后才会上传。
+        </p>
         <div class="row">
           <UiButton class="btn btn-primary" @click="picker?.click()"
             ><AppIcon name="upload" />导入音频</UiButton
