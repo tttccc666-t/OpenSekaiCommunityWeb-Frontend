@@ -440,6 +440,14 @@ html[data-surface='glass'] .admin-table-head {
   }
 }
 @media (max-width: 700px) {
+  .admin-page .page-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-page .page-heading .admin-action-wrap {
+    justify-content: flex-start;
+    gap: 8px;
+  }
   .admin-workspace {
     padding: 0;
     border: 0;

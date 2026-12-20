@@ -27,6 +27,7 @@ import {
 } from './contract';
 import AdminUserDialog from './AdminUserDialog.vue';
 import ListingReview from './ListingReview.vue';
+import ChartReportReview from './ChartReportReview.vue';
 import DomainPanel from './DomainPanel.vue';
 import DeleteChartsButton from '../chart-delete/DeleteChartsButton.vue';
 import DeletionJobsPanel from '../chart-delete/DeletionJobsPanel.vue';
@@ -39,6 +40,30 @@ const account = useAccount(),
   route = useRoute(),
   router = useRouter();
 const tab = computed(() => (isAdminTab(route.query.tab) ? route.query.tab : 'users'));
+const tabBar = ref<HTMLElement>();
+// Reveal the selected tab on a narrow deep link, without scrolling the page.
+watch(
+  [tabBar, tab, surfaceStyle],
+  ([bar, active], _, onCleanup) => {
+    if (!bar) return;
+    const item = bar.children[adminTabs.findIndex((entry) => entry.id === active)];
+    if (!item) return;
+    const reveal = () => {
+      const bounds = bar.getBoundingClientRect(),
+        rect = item.getBoundingClientRect();
+      if (rect.left < bounds.left || rect.right > bounds.right) {
+        bar.scrollLeft += rect.left - bounds.left + (rect.width - bounds.width) / 2;
+      }
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(bar);
+    observer.observe(item);
+    onCleanup(() => observer.disconnect());
+  },
+  { flush: 'post' },
+);
 const q = ref(''),
   zone = ref('all'),
   selected = ref<AdminUser | null>(null),
@@ -67,6 +92,7 @@ const listings = computed(() =>
   result.value?.tab === 'listings' ? (result.value.items as AdminListing[]) : [],
 );
 const choices = ref<Record<number, string>>({});
+const reviewing = ref<number>();
 const page = computed(() =>
   /^\d+$/.test(String(route.query.page)) ? Math.max(1, Number(route.query.page)) : 1,
 );
@@ -96,10 +122,12 @@ function switchTab(next: typeof tab.value) {
   navigate(1, next);
 }
 async function save(action: string, fields: Record<string, unknown>) {
+  localNotice.value = '';
+  reviewing.value = action === 'chart-review' ? Number(fields.reportId) : undefined;
   const ok = await api.mutate(action, fields);
   if (ok) {
     selected.value = null;
-    localNotice.value = '操作已保存。';
+    localNotice.value = api.notice.value;
     await load();
   }
 }
@@ -178,7 +206,7 @@ onMounted(async () => {
     </div>
     <template v-else>
       <div v-glass-panel class="admin-workspace">
-        <nav class="admin-tabs" aria-label="管理类别">
+        <nav ref="tabBar" class="admin-tabs" aria-label="管理类别">
           <UiButton
             v-for="item in adminTabs"
             :key="item.id"
@@ -338,6 +366,7 @@ onMounted(async () => {
                   ><AppIcon name="play" :size="16" />在线预览</UiLink
                 >
                 <form
+                  v-if="c.status === 'published' && c.canEdit !== false"
                   class="admin-zone-form"
                   @submit.prevent="
                     save('chart-zone', { chartId: c.id, zone: choices[c.id] ?? c.zone })
@@ -396,41 +425,16 @@ onMounted(async () => {
                 >
               </form>
             </article>
-            <article v-for="r in chartReports" :key="r.id" class="admin-review admin-record">
-              <div>
-                <RouterLink :to="`/chart?id=${r.chartId}`"
-                  ><h3>{{ r.chartTitle }}</h3></RouterLink
-                >
-                <p class="admin-muted">
-                  {{ r.reporterName }} · {{ r.createdAt }} · {{ zoneLabels[r.zone] }}
-                </p>
-                <p><b>举报理由：</b>{{ r.reason }}</p>
-                <blockquote v-if="r.details">{{ r.details }}</blockquote>
-              </div>
-              <form
-                class="admin-review-actions"
-                @submit.prevent="
-                  save('chart-review', { chartId: r.chartId, decision: choices[r.id] })
-                "
-              >
-                <label
-                  >处理结果<UiSelect
-                    v-model="choices[r.id]"
-                    label="处理结果"
-                    placeholder="请选择处理结果"
-                    :options="{
-                      keep: '维持现状',
-                      abstract: '转到抽象区',
-                      beginner: '转到未上架',
-                      quality: '转到上架',
-                    }"
-                    required
-                    :disabled="busy" /></label
-                ><UiButton variant="filled" class="btn btn-primary" :disabled="busy || pending"
-                  >确认处理</UiButton
-                >
-              </form>
-            </article>
+            <ChartReportReview
+              v-for="r in chartReports"
+              :key="`${result.actorId}:${r.id}:${r.version}:${r.lastReportId}:${r.pendingCount}`"
+              :report="r"
+              :busy="busy || pending"
+              :saving="busy && reviewing === r.id"
+              :error="reviewing === r.id ? api.error.value : ''"
+              @submit-review="save('chart-review', $event)"
+              @refresh="load"
+            />
             <ListingReview
               v-for="r in listings"
               :key="`${result.actorId}:${r.id}:${r.revision}`"

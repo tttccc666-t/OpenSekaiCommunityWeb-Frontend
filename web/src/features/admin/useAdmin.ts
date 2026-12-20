@@ -87,11 +87,17 @@ export function useAdmin() {
       if (
         ack.action !== action ||
         ack.actorId !== actor ||
+        (action === 'chart-review' && ack.id !== fields.chartId) ||
         !Number.isSafeInteger(ack.id) ||
         typeof ack.replayed !== 'boolean'
       )
         throw new Error('操作回执异常，请刷新确认结果，勿重复提交。');
-      notice.value = '操作已保存。';
+      notice.value =
+        action === 'chart-review'
+          ? ack.replayed
+            ? '举报已被处理，本次未重复执行。'
+            : '举报已处理，相关通知已发送。'
+          : '操作已保存。';
       return true;
     } catch (e) {
       if (own === generation && actor === identity()) {

@@ -58,6 +58,21 @@ export interface AdminChartReport {
   id: number;
   chartId: number;
   chartTitle: string;
+  authorName: string;
+  difficulty: string;
+  playLevel: number;
+  status: string;
+  statusLocked: boolean;
+  ownChart: boolean;
+  canReview: boolean;
+  canWarn: boolean;
+  pendingCount: number;
+  lastReportId: number;
+  version: string;
+  coverUrl: string | null;
+  imageUrl: string | null;
+  chartUrl: string | null;
+  previewUrl: string | null;
   zone: Zone;
   reason: string;
   details: string;
@@ -208,7 +223,28 @@ export function parseAdminPage(value: unknown, tab: AdminTab, actorId: number): 
         throw fail();
       if (
         tab === 'chart-reports' &&
-        (!zone(x.zone) || !['reason', 'details', 'reporterName'].every((k) => text(x[k])))
+        (!zone(x.zone) ||
+          !['reason', 'details', 'reporterName', 'authorName', 'difficulty', 'status'].every((k) =>
+            text(x[k]),
+          ) ||
+          !['statusLocked', 'ownChart', 'canReview', 'canWarn'].every(
+            (k) => typeof x[k] === 'boolean',
+          ) ||
+          !integer(x.pendingCount, 1) ||
+          !integer(x.lastReportId, x.id) ||
+          !text(x.version) ||
+          !/^[a-f0-9]{64}$/.test(x.version) ||
+          !Number.isFinite(x.playLevel) ||
+          !links(x) ||
+          (x.status !== 'published' &&
+            [x.coverUrl, x.imageUrl, x.chartUrl, x.previewUrl].some((link) => link !== null)) ||
+          (x.imageUrl !== null &&
+            x.imageUrl !== `/web-api/chart-media.php?id=${x.chartId}&kind=image`) ||
+          (x.coverUrl !== null &&
+            (!text(x.coverUrl) ||
+              !new RegExp(`^/web-api/cover[.]php[?]id=${x.chartId}&v=[1-9][0-9]*$`).test(
+                x.coverUrl,
+              ))))
       )
         throw fail();
       if (
