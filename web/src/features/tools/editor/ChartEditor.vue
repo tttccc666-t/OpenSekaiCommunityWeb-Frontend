@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import './editor.css';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import {
+  computed,
+  defineAsyncComponent,
+  h,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue';
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
 import { timecode } from '../analysis';
 import { decodeMedia } from '../audioFiller';
@@ -15,14 +25,14 @@ import { useAccount } from '../../account/useAccount';
 import type { SourceVersion } from './remote';
 import PublishDialog from './PublishDialog.vue';
 import { createRevisionEdits, readPackage, syncDetails, type Release } from './community';
-import PlayPreview from './PlayPreview.vue';
 import { stepTick } from './previewScore';
 
 import PreviewMenu from './PreviewMenu.vue';
 import PreviewSettings from './PreviewSettings.vue';
 import { inspectScore, quantize, nudge, type Finding } from './assist';
 import { useDrafts, loadDraft, type Draft } from './useDrafts';
-import { soundIndex, selectionRange } from './audition';
+import { soundIndex, selectionRange, editHit, sustainIndex, type HitCue } from './audition';
+import type { Point } from './model';
 import EventDialog from './EventDialog.vue';
 import { asEditorChart, joinHolds, splitHold, type Note, type Tool, type EventTool } from './model';
 import {
@@ -38,6 +48,8 @@ import { divisions, useEditorOptions } from './preferences';
 import { useDocument } from './useDocument';
 import { snapped } from './roll';
 import RollCanvas from './RollCanvas.vue';
+import SekaiControls from './SekaiControls.vue';
+import { stampFor, reverseTime, type Stamp } from './sekai';
 import Inspector from './Inspector.vue';
 import Icon from './EditorIcon.vue';
 import Stepper from './Stepper.vue';
@@ -111,6 +123,7 @@ const {
   modify,
   mirror,
   remove,
+  clips,
   copy,
   paste,
   duplicate,
@@ -183,7 +196,11 @@ function openEvent(kind: EventTool, at: number) {
   eventEdit.value = { kind, tick: at };
 }
 const tool = ref<Tool>('tap');
+const stamp = shallowRef<Stamp | undefined>(stampFor('tap'));
+const locked = ref(false);
 const {
+  layout,
+  auditionEdits,
   width,
   snap,
   zoom,
@@ -217,6 +234,7 @@ const step = computed(() => 1920 / snap.value);
 const clock = computed(() => gridClock(chart.value.bpms, chart.value.metadata.offset_ms));
 const bars = computed(() => meterGrid(chart.value.meters));
 const cues = computed(() => soundIndex(chart.value));
+const sustain = computed(() => sustainIndex(chart.value));
 const looped = ref(false),
   startAt = ref(0);
 // Provide Web Audio with a clock, not a synthetic buffer the size of the
@@ -262,15 +280,34 @@ function repeatSelection() {
     looped.value = playing.value;
   });
 }
-const { cursor, playing, metro, speed, playError, duration, pause, play, seek, reset } =
-  useTransport(
-    audio,
-    ref(0),
-    clock,
-    ref(false),
-    computed(() => chart.value.meters),
-    { music: musicVolume, effects: effectsVolume, cues, scoreLength },
-  );
+const {
+  cursor,
+  playing,
+  metro,
+  speed,
+  playError,
+  duration,
+  pause,
+  play,
+  seek,
+  reset,
+  auditionHit,
+} = useTransport(
+  audio,
+  ref(0),
+  clock,
+  ref(false),
+  computed(() => chart.value.meters),
+  { music: musicVolume, effects: effectsVolume, cues, sustain, scoreLength },
+);
+const strike = shallowRef<HitCue>();
+function rollEdit(notes: Note[], selection: string[], note?: Note, point?: Point) {
+  if (!edit(notes, note && editing.value ? [] : selection) || !note || !point) return;
+  const hit = editHit(chart.value, note, point);
+  if (!hit) return;
+  strike.value = hit;
+  if (auditionEdits.value) void auditionHit(hit);
+}
 watch(
   playing,
   (v) => {
@@ -395,10 +432,26 @@ watch(playError, (v) => {
 });
 
 const wideLayout = window.matchMedia('(min-width: 820px)');
+const mobileLayout = window.matchMedia(
+  '(max-width: 820px), (max-width: 1024px) and (max-height: 540px), (pointer: coarse) and (max-width: 1366px)',
+);
+const mobileDevice = ref(mobileLayout.matches);
+const sekai = computed(() =>
+  layout.value === 'auto' ? mobileDevice.value : layout.value === 'sekai',
+);
+const editing = computed(() => sekai.value && !preview.value);
+watch(locked, (active) => {
+  if (active) ids.value = [];
+});
+const playRange = computed(() =>
+  Math.max(1920 * 8, clock.value.tick(Math.max(duration.value, scoreLength.value)) + 1920),
+);
+const meter = computed(() => bars.value.atTick(tick.value));
 const canSplit = ref(wideLayout.matches);
 const sideBySide = ref(false);
 function measureLayout() {
   canSplit.value = wideLayout.matches;
+  mobileDevice.value = mobileLayout.matches;
 }
 function showWorkspace(mode: 'timeline' | 'preview' | 'split') {
   sideBySide.value = mode === 'split';
@@ -410,7 +463,7 @@ function exitFocus() {
   previewMenu.value = undefined;
   previewSettings.value = false;
   focusPreview.value = false;
-  if (sideBySide.value) preview.value = false;
+  if (sideBySide.value || sekai.value) preview.value = false;
 }
 const focusPreview = ref(false);
 const previewSettings = ref(false);
@@ -475,8 +528,23 @@ function focusMode() {
 }
 const preview = ref(false),
   options = ref('options');
-const paired = computed(() => canSplit.value && sideBySide.value && !preview.value);
+const paired = computed(() => !sekai.value && canSplit.value && sideBySide.value && !preview.value);
 const showPreview = computed(() => preview.value || paired.value);
+// Editing a score does not need to download the WebGL stage. Even if the
+// connection drops, a touch user must be able to leave full-screen preview.
+const previewFallback = (message: string) => ({
+  render: () =>
+    h('div', { class: 'pulse-preview pulse-preview-status' }, [
+      h('p', { role: 'status' }, message),
+      h('button', { class: 'pulse-primary', onClick: () => showWorkspace('timeline') }, '返回编辑'),
+    ]),
+});
+const PlayPreview = defineAsyncComponent({
+  loader: () => import('./PlayPreview.vue'),
+  loadingComponent: previewFallback('正在载入预览…'),
+  errorComponent: previewFallback('暂时无法载入预览，请检查网络。当前编辑内容仍保留。'),
+  timeout: 20000,
+});
 watch(preview, (on) => {
   previewSettings.value = false;
   if (!on) focusPreview.value = false;
@@ -486,7 +554,18 @@ const menu = ref(''),
   help = ref(false);
 const presets = ref<InstanceType<typeof PresetPanel>>();
 const findings = computed(() => inspectScore(chart.value, audio.value?.duration));
+// The desktop inspector has two panes. Touch uses one full-height pane at a
+// time; never leave the desktop's lower pane empty after a device rotation.
+watch(sekai, (active) => {
+  if (!active && options.value === 'chart') options.value = 'options';
+});
+function inspectTouch() {
+  notice.value = '';
+  options.value = 'chart';
+  inspectorOpen.value = true;
+}
 function check() {
+  notice.value = '';
   options.value = 'issues';
   inspectorOpen.value = true;
 }
@@ -495,6 +574,20 @@ function jumpIssue(issue: Finding) {
   preview.value = false;
   locate(issue.tick);
   inspectorOpen.value = false;
+}
+let lastFinding: Finding | undefined;
+function nextIssue() {
+  const rows = findings.value;
+  if (!rows.length) {
+    report(chart.value.notes.length ? '未发现重叠、三键同押或时间越界。' : '请先放置音符。');
+    return;
+  }
+  const last = lastFinding?.tick === tick.value ? rows.indexOf(lastFinding) : -1;
+  const next = last < 0 ? rows.findIndex((f) => f.tick >= tick.value) : last + 1;
+  const i = next < 0 || next >= rows.length ? 0 : next;
+  lastFinding = rows[i];
+  jumpIssue(rows[i]);
+  report(`${i + 1}/${rows.length} · ${rows[i].message}`);
 }
 function adjust(kind: 'quantize' | 'move', dt = 0, dl = 0) {
   try {
@@ -647,13 +740,29 @@ function menus() {
   } satisfies Record<string, [string, () => void, string?][]>;
 }
 const items: Record<string, [string, () => void, string?][]> = menus();
+const desktopMenus: typeof items = {
+  ...items,
+  视图: [
+    ['OpenSekai 触控制谱', () => changeLayout('sekai')],
+    ['MikuMikuWorld 桌面制谱', () => changeLayout('mmw')],
+    ['根据设备自动布局', () => changeLayout('auto')],
+    ...items.视图,
+  ],
+};
 function dismiss(e: Event) {
   previewMenu.value = undefined;
   if (!(e.target as Element)?.closest('.preview-settings, .pulse-preview-trigger'))
     previewSettings.value = false;
   if (!(e.target as Element)?.closest('.pulse-menu')) menu.value = '';
 }
-function choose(t: Tool) {
+function changeLayout(value: typeof layout.value) {
+  layout.value = value;
+  inspectorOpen.value = false;
+  showWorkspace('timeline');
+}
+function choose(t: Tool, selectedStamp = stampFor(t)) {
+  if (editing.value && t !== 'select') ids.value = [];
+  stamp.value = selectedStamp;
   tool.value = t;
   preview.value = false;
 }
@@ -975,10 +1084,12 @@ onBeforeRouteUpdate(
 onMounted(() => {
   shell.value?.showModal();
   wideLayout.addEventListener('change', measureLayout);
+  mobileLayout.addEventListener('change', measureLayout);
   window.addEventListener('beforeunload', unload);
 });
 onBeforeUnmount(() => {
   wideLayout.removeEventListener('change', measureLayout);
+  mobileLayout.removeEventListener('change', measureLayout);
   controller.abort();
   window.clearTimeout(timer);
   window.removeEventListener('beforeunload', unload);
@@ -990,7 +1101,11 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <dialog
       class="pulse-editor"
-      :class="{ 'preview-focus': focusPreview }"
+      :class="{
+        'preview-focus': focusPreview,
+        'sekai-mode': editing,
+        'sekai-preview': sekai && preview,
+      }"
       ref="shell"
       aria-label="谱面编辑器"
       @pointerdown="dismiss"
@@ -1023,12 +1138,12 @@ onBeforeUnmount(() => {
         accept=".mmws,.unchmmws,.sus,.json,.gz,.zip"
         @change="pick($event, true)"
       />
-      <header :inert="blocked">
+      <header v-if="!sekai" :inert="blocked">
         <button aria-label="返回制谱工具" title="返回制谱工具" @click="emit('close')">
           <Icon name="back" />
         </button>
         <i class="pulse-brand" aria-hidden="true"></i>
-        <div v-for="(group, label) in items" :key="label" class="pulse-menu">
+        <div v-for="(group, label) in desktopMenus" :key="label" class="pulse-menu">
           <button :aria-expanded="menu === label" @click="menu = menu === label ? '' : label">
             {{ label }}
           </button>
@@ -1066,7 +1181,7 @@ onBeforeUnmount(() => {
           <Icon name="cloud" /><span>{{ origin ? '重传' : '发布' }}</span>
         </button>
       </header>
-      <section class="pulse-toolbar" aria-label="工具栏" :inert="blocked">
+      <section v-if="!sekai" class="pulse-toolbar" aria-label="工具栏" :inert="blocked">
         <button title="新建空白工程" aria-label="新建" @click="clear"><Icon name="new" /></button>
         <button
           title="导入谱面 · ZIP / MMWS / SUS / JSON"
@@ -1139,7 +1254,60 @@ onBeforeUnmount(() => {
       </section>
       <main :inert="blocked">
         <div class="pulse-document" :class="{ 'pulse-split': paired }" tabindex="-1">
-          <div class="pulse-tabs">
+          <SekaiControls
+            v-if="editing"
+            :title
+            :skin
+            :dirty
+            :chart
+            :tick
+            :meter
+            :duration
+            :playing
+            :range="playRange"
+            :time="previewTime"
+            :tool
+            :stamp
+            :undo="!!past.length"
+            :redo="!!future.length"
+            :selection="ids.length"
+            :items
+            :layout
+            :draft="draftState"
+            :clips
+            v-model:snap="snap"
+            v-model:zoom="zoom"
+            v-model:width="width"
+            v-model:locked="locked"
+            v-model:speed="speed"
+            v-model:metro="metro"
+            v-model:effects="effects"
+            v-model:simple-effects="simpleEffects"
+            v-model:effects-volume="effectsVolume"
+            v-model:music-volume="musicVolume"
+            v-model:audition-edits="auditionEdits"
+            @back="emit('close')"
+            @history="history"
+            @select="choose"
+            @seek="locate"
+            @play="toggle"
+            @save="saveProject"
+            @preview="focusMode"
+            @inspect="inspectTouch"
+            @check="check"
+            @next-issue="nextIssue"
+            @nudge="nudgePreview($event, true)"
+            @reverse="modify(reverseTime(selected))"
+            @copy="copy"
+            @paste="(index, flipped) => paste(position, flipped, index)"
+            @remove="remove"
+            @mirror="mirror"
+            @deselect="ids = []"
+            @event="openEvent($event, position)"
+            @timing="showTiming"
+            @layout="changeLayout"
+          />
+          <div v-else class="pulse-tabs">
             <button :aria-pressed="!showPreview" @click="showWorkspace('timeline')">
               <Icon name="music" />音符时间轴
             </button>
@@ -1147,7 +1315,7 @@ onBeforeUnmount(() => {
               <Icon name="play" />谱面预览
             </button>
             <button
-              v-if="canSplit && !focusPreview"
+              v-if="!sekai && canSplit && !focusPreview"
               aria-label="并排预览"
               :aria-pressed="paired"
               title="并排编辑与预览"
@@ -1270,6 +1438,9 @@ onBeforeUnmount(() => {
           />
           <RollCanvas
             v-if="!preview"
+            :sekai
+            :locked="sekai && locked"
+            :stamp="sekai ? stamp : undefined"
             :skin
             :chart
             :audio
@@ -1280,27 +1451,39 @@ onBeforeUnmount(() => {
             :tick
             :playing
             :hide-wave="hideWave"
+            :play-time="cursor"
+            :effects
+            :simple-effects="simpleEffects"
+            :strike
+            :cues="playing && effects ? cues : undefined"
             :selected="ids"
             @event="openEvent"
             @zoom="zoom = $event"
             @changed="properties"
             @select="ids = $event"
-            @edit="edit"
+            @edit="rollEdit"
             @error="report"
             @seek="locate"
           />
         </div>
         <div v-if="inspectorOpen" class="pulse-scrim" @click="inspectorOpen = false"></div>
-        <aside :class="{ 'pulse-open': inspectorOpen }">
+        <aside
+          :class="{ 'pulse-open': inspectorOpen, 'pulse-picked': sekai && ids.length }"
+          aria-label="编辑属性"
+        >
           <div class="pulse-tabs">
-            <strong><Icon name="inspector" />谱面属性</strong>
+            <strong
+              ><Icon name="inspector" />{{
+                sekai && ids.length ? '已选 ' + ids.length + ' 个音符' : '谱面属性'
+              }}</strong
+            >
             <button class="pulse-drawer" aria-label="关闭属性" @click="inspectorOpen = false">
               <Icon name="close" />
             </button>
           </div>
-          <div class="pulse-pane">
+          <div v-show="!sekai || options === 'chart'" class="pulse-pane">
             <Inspector
-              :expanded="inspectorOpen"
+              :expanded="inspectorOpen && (!sekai || options === 'chart')"
               :chart
               :name
               :selected
@@ -1318,7 +1501,10 @@ onBeforeUnmount(() => {
               @error="report"
             />
           </div>
-          <div class="pulse-tabs">
+          <div class="pulse-tabs pulse-option-tabs">
+            <button v-if="sekai" :aria-pressed="options === 'chart'" @click="options = 'chart'">
+              <Icon name="inspector" />属性
+            </button>
             <button :aria-pressed="options === 'options'" @click="options = 'options'">
               <Icon name="sliders" />选项
             </button>
@@ -1359,6 +1545,11 @@ onBeforeUnmount(() => {
                 v-model.number="effectsVolume"
               /><output>{{ effectsVolume }}%</output></label
             >
+            <label>落键试听<input type="checkbox" v-model="auditionEdits" /></label>
+            <label>打击特效<input type="checkbox" v-model="effects" /></label>
+            <label
+              >简化特效<input type="checkbox" v-model="simpleEffects" :disabled="!effects"
+            /></label>
             <label
               >起点 (秒)<input
                 type="number"
@@ -1388,7 +1579,7 @@ onBeforeUnmount(() => {
             <p v-if="findings.length > 200">仅展示前 200 条</p>
           </div>
           <PresetPanel
-            v-else
+            v-else-if="options === 'presets'"
             ref="presets"
             :selection="selected"
             @error="report"
@@ -1399,7 +1590,18 @@ onBeforeUnmount(() => {
       <div v-if="help" class="pulse-shade" @click.self="help = false">
         <section>
           <button aria-label="关闭说明" @click="help = false"><Icon name="close" /></button>
-          <h2>制谱快捷键</h2>
+          <h2>{{ sekai ? '触控制谱与快捷键' : '制谱快捷键' }}</h2>
+          <template v-if="sekai">
+            <p>
+              滑动工具盘切换音符。点按落键，长按工具拖动可画出长按，轻点放置半拍。点音符选中，拖边缘调宽，拖中间移动。
+            </p>
+            <p>
+              拖左侧小节尺滚动，双指缩放。选择工具下，斜拖框选，竖拖滚动。点剪贴板可镜像粘贴或上下翻转。
+            </p>
+            <p>
+              点时间调打击音效和特效；点宽度数字调缩放。事件工具可点轨道新增，也可拖动右侧事件标记。
+            </p>
+          </template>
           <p>{{ nativeLayout ? '桌面' : '网页' }}键位 · 可在「视图」切换</p>
           <p>
             {{
@@ -1408,7 +1610,7 @@ onBeforeUnmount(() => {
                 .join(' · ')
             }}
           </p>
-          <p>点按长按路径增加中继点，点按已有音符切换金键或描点。</p>
+          <p v-if="!sekai">点按长按路径增加中继点，点按已有音符切换金键或描点。</p>
           <p>选择工具后点击时间轴放置或编辑事件，可拖动右侧标记调整位置。</p>
           <p>
             拖动绘制长按，右键擦除（点中继只删该节点）。切换到选择工具后框选，Shift 追加选择。M
@@ -1438,7 +1640,7 @@ onBeforeUnmount(() => {
           <a :href="sourceUrl" download>前端源码 · AGPL-3.0</a>
         </section>
       </div>
-      <footer :inert="blocked">
+      <footer v-if="!sekai" :inert="blocked">
         <button aria-label="回到开头" title="回到开头 (Home)" @click="scrub(0)">
           <Icon name="home" />
         </button>

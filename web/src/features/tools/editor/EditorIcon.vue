@@ -1,5 +1,9 @@
 <script setup lang="ts">
 const paths = {
+  menu: 'M3 5h18M3 12h18M3 19h18',
+  list: 'M3 5h1M3 12h1M3 19h1M8 5h13M8 12h13M8 19h13',
+  lock: 'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3',
+  reverse: 'M2 12h20M12 2v7m-3-4 3-3 3 3M12 15v7m-3-3 3 3 3-3',
   expand: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
   collapse: 'M3 9h6V3m6 0v6h6m0 6h-6v6m-6 0v-6H3',
   counter: 'M2 6h20v12H2zM6 10v4m4-4h3v4h-3zM17 10v4',

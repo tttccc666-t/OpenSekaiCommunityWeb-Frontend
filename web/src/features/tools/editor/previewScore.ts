@@ -5,6 +5,8 @@
 import { gridClock, meterGrid } from '../engine/timing';
 import { pointsTrack } from './previewPoints';
 import { scrollMap } from './audition';
+import { bend } from './roll';
+export { bend };
 import type { EditorChart, Point } from './model';
 
 const HALF_BEAT = 240;
@@ -32,12 +34,6 @@ export type Trail = {
   segments: number;
 };
 type Link = { p: TimedPoint; left: number; right: number; mismatch: boolean };
-
-export function bend(a: Point, b: Point, progress: number) {
-  const t =
-    a.ease === 'in' ? progress * progress : a.ease === 'out' ? progress * (2 - progress) : progress;
-  return { lane: mix(a.lane, b.lane, t), width: mix(a.width, b.width, t) };
-}
 
 function upperBound<T>(rows: T[], n: number, get: (r: T) => number) {
   let lo = 0,

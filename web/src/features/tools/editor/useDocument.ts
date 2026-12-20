@@ -21,7 +21,7 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
   const dirty = computed(() => chart.value !== saved.value);
   const past = shallowRef<Snapshot[]>([]);
   const future = shallowRef<Snapshot[]>([]);
-  let clipboard: Note[] = [];
+  const clips = shallowRef<Note[][]>([]);
   const current = () => ({ chart: chart.value, ids: ids.value });
   function restore(s: Snapshot) {
     chart.value = s.chart;
@@ -32,7 +32,7 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
     saved.value = value;
     past.value = [];
     future.value = [];
-    clipboard = [];
+    clips.value = [];
   }
   function history(redo = false) {
     const [from, to] = redo ? [future, past] : [past, future];
@@ -62,8 +62,10 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
   function edit(notes: Note[], selection: string[]) {
     try {
       change(withNotes(chart.value, notes), selection);
+      return true;
     } catch (e) {
       report(e);
+      return false;
     }
   }
   function modify(update: (n: Note) => Note) {
@@ -88,7 +90,18 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
     );
   }
   function copy() {
-    if (selected.value.length) clipboard = selected.value;
+    if (!selected.value.length) return;
+    // Immutable snapshots; retain only a small project-local history, never
+    // audio, metadata or notes from the previous document.
+    const latest = selected.value;
+    const older = clips.value.filter(
+      (batch) => batch.length !== latest.length || batch.some((n, i) => n !== latest[i]),
+    );
+    let size = 0;
+    clips.value = [latest, ...older].slice(0, 8).filter((batch) => {
+      size += batch.length;
+      return size <= 50000;
+    });
   }
   function insert(source: Note[], delta: number) {
     if (!source.length) return;
@@ -98,9 +111,11 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
       notes.map((n) => n.id),
     );
   }
-  function paste(at: number, flipped = false) {
-    if (clipboard.length)
+  function paste(at: number, flipped = false, index = 0) {
+    const clipboard = clips.value[index];
+    if (clipboard?.length)
       insert(flipped ? clipboard.map(mirrorNote) : clipboard, at - clipboard[0].tick);
+    else report('请先复制一组音符。');
   }
   function duplicate(step: number) {
     if (!selected.value.length) return;
@@ -125,6 +140,7 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
     modify,
     mirror,
     remove,
+    clips,
     copy,
     paste,
     duplicate,

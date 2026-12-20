@@ -1,22 +1,44 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { meterGrid } from '../engine/timing.js';
-import type { Note, Point } from './model';
+import type { HoldNote, Note, Point } from './model';
 
 export type Grid = ReturnType<typeof meterGrid>;
 export type Position = { x: number; y: number };
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
-export function viewport(w: number, h: number, tick: number, zoom: number) {
-  const compact = w < 588;
+export function viewport(
+  w: number,
+  h: number,
+  tick: number,
+  zoom: number,
+  sekai = false,
+  eventMode = false,
+) {
+  const compact = sekai || w < 588;
   const track = 12 * clamp(Math.floor((w - 244) / 12), 34, 52);
-  const left = compact ? 35 : Math.floor((w - track) / 2);
-  const right = compact ? w - 7 : left + track;
-  const top = Math.min(h * 0.12, compact ? 28 : 32);
-  const bottom = h - Math.min(h * 0.1, compact ? 22 : 36);
+  const left = sekai
+    ? clamp(Math.floor(w * 0.09), 30, 50)
+    : compact
+      ? 35
+      : Math.floor((w - track) / 2);
+  const eventRail = sekai && eventMode;
+  const right = sekai
+    ? w - (eventRail ? clamp(Math.floor(w * 0.2), 70, 100) : 9)
+    : compact
+      ? w - 7
+      : left + track;
+  const top = sekai ? 0 : Math.min(h * 0.12, compact ? 28 : 32);
+  const bottom = sekai ? h : h - Math.min(h * 0.1, compact ? 22 : 36);
   const lane = Math.max(1, (right - left) / 12);
-  // At 100%, show four 4/4 bars with a little playback history below the cursor.
-  const scale = ((Math.max(400, bottom - top) / 7680) * Math.max(1, zoom)) / 100;
-  const first = Math.max(0, tick - ((bottom - top) * 0.14) / scale);
+  // MMW defaults to four 4/4 bars. A touch target needs more space per beat.
+  const scale =
+    ((sekai ? Math.max(510, h) / 6000 : Math.max(400, bottom - top) / 7680) * Math.max(1, zoom)) /
+    100;
+  const history = sekai ? 0.2 : 0.14;
+  const origin = tick - ((bottom - top) * history) / scale;
+  // Mobile maintains a fixed judgement line even at tick zero, so scrolling
+  // and pinch gestures don't hit a dead zone on the first beat.
+  const first = sekai ? origin : Math.max(0, origin);
   const last = first + (bottom - top) / scale;
   const x = (i: number) => left + lane * i;
   const y = (t: number) => bottom - (t - first) * scale;
@@ -28,6 +50,9 @@ export function viewport(w: number, h: number, tick: number, zoom: number) {
     w,
     h,
     compact,
+    sekai,
+    eventRail,
+    history,
     left,
     right,
     top,
@@ -61,9 +86,9 @@ export function pinchView(
   // The view pins bar one until the playhead clears its reserved history area.
   // Elsewhere anchor zoom to the tick under the midpoint of the two fingers.
   const cursor =
-    initial.first > 0
+    initial.first > 0 || initial.sekai
       ? initial.time(centre) -
-        (initial.bottom - target - (initial.bottom - initial.top) * 0.14) / scale
+        (initial.bottom - target - (initial.bottom - initial.top) * initial.history) / scale
       : tick + (target - centre) / scale;
   return { zoom: next, tick: clamp(Math.round(cursor), 0, 2147483647) };
 }
@@ -105,6 +130,40 @@ export function controls(note: Note): Point[] {
   return note.type === 'hold' ? [note, ...note.steps, note.end] : [note];
 }
 
+export function bend(a: Point, b: Point, progress: number) {
+  const t =
+    a.ease === 'in' ? progress * progress : a.ease === 'out' ? progress * (2 - progress) : progress;
+  return { lane: a.lane + (b.lane - a.lane) * t, width: a.width + (b.width - a.width) * t };
+}
+
+// Skip nodes are judgements, not curve anchors. Keep their stored integer
+// lanes intact for export; project them onto the path only in display space.
+const shapes = new WeakMap<HoldNote, { points: Point[]; anchors: Point[] }>();
+export function holdShape(hold: HoldNote) {
+  const saved = shapes.get(hold);
+  if (saved) return saved;
+  const points = controls(hold);
+  const anchors: Point[] = [hold];
+  let previous = 0;
+  for (let i = 1; i < points.length; i++) {
+    if (hold.steps[i - 1]?.type === 'skip') continue;
+    const a = points[previous],
+      b = points[i];
+    for (let j = previous + 1; j < i; j++) {
+      const p = points[j];
+      points[j] = { ...p, ...bend(a, b, (p.tick - a.tick) / (b.tick - a.tick || 1)) };
+    }
+    anchors.push(b);
+    previous = i;
+  }
+  const shape = { points, anchors };
+  shapes.set(hold, shape);
+  return shape;
+}
+export function visibleControls(n: Note, v: View) {
+  return n.type === 'hold' && v.sekai ? holdShape(n).points : controls(n);
+}
+
 export type PointHandle = { index: number; part: 'left' | 'center' | 'right' };
 
 /** Hit a single key, not the space between two connected keys. The central
@@ -117,14 +176,15 @@ export function handleAt(
 ): PointHandle | undefined {
   let best: PointHandle | undefined;
   let margin = Math.max(touch ? 13 : 7, v.thickness / 2);
-  const pts = controls(note);
+  const pts = visibleControls(note, v);
   for (const [index, p] of pts.entries()) {
     const dy = Math.abs(v.y(p.tick) - pos.y);
     const distance = Math.abs(pos.x - v.x(p.lane + p.width / 2));
     const half = (v.lane * p.width) / 2;
     if (dy > margin || distance > half) continue;
     margin = dy;
-    const edge = Math.min(half * 0.58, touch ? 14 : 10);
+    const edge =
+      v.sekai && 'type' in p && p.type === 'skip' ? 0 : Math.min(half * 0.58, touch ? 14 : 10);
     best = {
       index,
       part:
@@ -171,7 +231,7 @@ export function dragHandle(
   return { ...note, steps: note.steps.map((s, i) => (i === index - 1 ? { ...s, ...change } : s)) };
 }
 
-export function halfWidth(v: View, p: Point) {
+export function halfWidth(v: View, p: Pick<Point, 'width'>) {
   return Math.max(1, (v.lane * p.width) / 2 - Math.min(3, v.lane * 0.08));
 }
 
@@ -214,22 +274,27 @@ export function hitTest(notes: Note[], v: View, pos: Position, touch = false, st
       v.y(note.type === 'hold' ? note.end.tick : note.tick) > pos.y + margin
     )
       continue;
-    const points = controls(note);
-    for (const [i, p] of points.entries()) {
+    const points = visibleControls(note, v);
+    for (const p of points) {
       const dy = Math.abs(v.y(p.tick) - pos.y);
       if (pos.x >= v.x(p.lane) && pos.x < v.x(p.lane + p.width) && dy <= margin && dy < distance) {
         distance = dy;
         nearest = note;
       }
-      // The centre of a hold is draggable even when its endpoints are off screen.
-      const prev = points[i - 1];
-      if (nearest || !prev || tick < prev.tick || tick > p.tick || p.tick === prev.tick) continue;
+    }
+    if (nearest || note.type !== 'hold') continue;
+    // The centre of a hold is draggable even when its endpoints are off screen.
+    const anchors = v.sekai ? holdShape(note).anchors : points;
+    for (const [i, p] of anchors.entries()) {
+      const prev = anchors[i - 1];
+      if (!prev || tick < prev.tick || tick > p.tick || p.tick === prev.tick) continue;
       const t = (tick - prev.tick) / (p.tick - prev.tick);
-      const f = prev.ease === 'in' ? t * t : prev.ease === 'out' ? 1 - (1 - t) ** 2 : t;
-      const mid = prev.lane + prev.width / 2;
-      const x = v.x(mid + (p.lane + p.width / 2 - mid) * f);
-      const reach = halfWidth(v, prev) * (1 - f) + halfWidth(v, p) * f;
-      if (Math.abs(pos.x - x) <= reach) nearest = note;
+      const at = bend(prev, p, t);
+      const x = v.x(at.lane + at.width / 2);
+      if (Math.abs(pos.x - x) <= halfWidth(v, at)) {
+        nearest = note;
+        break;
+      }
     }
   }
   return nearest;

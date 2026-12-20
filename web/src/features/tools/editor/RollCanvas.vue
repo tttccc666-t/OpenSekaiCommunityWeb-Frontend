@@ -1,6 +1,10 @@
 <script setup lang="ts">
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import type { HitCue, soundIndex } from './audition';
+import { drawFlashes, type Flash } from './rollEffects';
+import { drawRibbon, drawTouchKey } from './sekaiPainter';
+import { isPan, stampNote, stampStep, type Stamp } from './sekai';
 import { drawCap, drawArrow, keyTint, useNoteSkin, type SkinId } from './noteSkins';
 import { meterGrid, gridClock } from '../engine/timing.js';
 import { events, placeEvent, eventLabel, eventColors, type EventPoint } from './events';
@@ -19,6 +23,8 @@ import {
 } from './model';
 import {
   controls,
+  holdShape,
+  visibleControls,
   dragHandle,
   handleAt,
   type PointHandle,
@@ -37,6 +43,9 @@ import {
 const props = defineProps<{
   chart: EditorChart;
   skin: SkinId;
+  sekai?: boolean;
+  locked?: boolean;
+  stamp?: Stamp;
   audio?: AudioBuffer | null;
   tool: Tool;
   selected: string[];
@@ -45,6 +54,11 @@ const props = defineProps<{
   zoom: number;
   tick: number;
   playing: boolean;
+  playTime: number;
+  effects: boolean;
+  simpleEffects: boolean;
+  strike?: HitCue;
+  cues?: ReturnType<typeof soundIndex>;
   hideWave?: boolean;
 }>();
 const emit = defineEmits<{
@@ -53,11 +67,12 @@ const emit = defineEmits<{
   seek: [tick: number];
   zoom: [percent: number];
   select: [ids: string[]];
-  edit: [notes: Note[], ids: string[]];
+  edit: [notes: Note[], ids: string[], note?: Note, point?: Point];
   error: [message: string];
 }>();
 
 const skin = useNoteSkin(() => props.skin, requestPaint);
+let dpr = 1;
 const canvas = ref<HTMLCanvasElement>();
 const size = shallowRef({ w: 0, h: 0 });
 const grid = computed(() => meterGrid(props.chart.meters));
@@ -65,7 +80,16 @@ const clock = computed(() => gridClock(props.chart.bpms, props.chart.metadata.of
 const wave = computed(() => (props.audio ? peaks(props.audio) : undefined));
 let hover: Position | undefined;
 const step = computed(() => (props.snap > 0 ? Math.max(1, Math.round(1920 / props.snap)) : 1));
-const view = computed(() => viewport(size.value.w, size.value.h, props.tick, props.zoom));
+const view = computed(() =>
+  viewport(
+    size.value.w,
+    size.value.h,
+    props.tick,
+    props.zoom,
+    props.sekai,
+    isEventTool(props.tool),
+  ),
+);
 
 type Gesture = {
   pointer: number;
@@ -97,6 +121,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   observer.disconnect();
   cancelAnimationFrame(frame);
+  stopPan();
 });
 watch(
   () => [
@@ -104,6 +129,9 @@ watch(
     props.audio,
     props.selected,
     props.tool,
+    props.stamp,
+    props.sekai,
+    props.locked,
     props.playing,
     props.hideWave,
     props.zoom,
@@ -113,10 +141,49 @@ watch(
   () => {
     drag = undefined;
     hover = undefined;
+    stopPan();
     requestPaint();
   },
 );
 watch(() => props.tick, requestPaint);
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let flashes: Flash[] = [];
+function flash(cue: HitCue, playing: boolean) {
+  flashes.push({ cue, playing, born: performance.now() });
+  if (flashes.length > 32) flashes.shift();
+  requestPaint();
+}
+watch(
+  () => props.strike,
+  (cue) => {
+    if (cue && props.effects && !props.playing && !reducedMotion.matches) flash(cue, false);
+  },
+);
+// Read the real playhead, never the audio scheduler's look-ahead window.
+watch(
+  () => [props.playing, props.playTime, props.effects] as const,
+  ([on, now, enabled], [was, previous, active]) => {
+    if (
+      !on ||
+      !enabled ||
+      !was ||
+      !active ||
+      now < previous ||
+      now - previous > 0.3 ||
+      reducedMotion.matches
+    ) {
+      if (flashes.length) requestPaint();
+      flashes = [];
+      if (!on || !enabled || reducedMotion.matches) return;
+      // On resume only include the beat at the playback origin. A stale
+      // judgement just before a seek must not trigger a second flash.
+      const start = !was && previous <= now && now - previous < 0.05 ? previous : now;
+      previous = start - 2e-7;
+    }
+    for (const cue of props.cues?.(previous + 1e-7, now + 1e-7, true) ?? []) flash(cue, true);
+  },
+);
 
 function line(
   ctx: CanvasRenderingContext2D,
@@ -153,6 +220,11 @@ function drawWave(ctx: CanvasRenderingContext2D, v: View) {
 
 const timelineEvents = computed(() => events(props.chart));
 const markers: { left: number; right: number; top: number; bottom: number; row: EventPoint }[] = [];
+function markerAt(pos: Position) {
+  return markers.find(
+    (m) => pos.x >= m.left && pos.x <= m.right && pos.y >= m.top && pos.y <= m.bottom,
+  );
+}
 function drawEvents(ctx: CanvasRenderingContext2D, v: View) {
   const { left, right, first, last, y } = v;
   const full = left >= 122;
@@ -162,6 +234,25 @@ function drawEvents(ctx: CanvasRenderingContext2D, v: View) {
   const occupied: number[] = [];
   function tag(row: EventPoint) {
     const { tick, kind } = row;
+    if (v.eventRail) {
+      const py = y(tick);
+      const x = right + 5,
+        w = v.w - x - 3;
+      const top = Math.min(v.h - 29, Math.max(1, py - 14));
+      const color = eventColors[kind];
+      // Only the selected event family gets draggable labels, leaving the
+      // notes visible even when several events start at the very same tick.
+      line(ctx, right, py, right + 4, py, color, 2);
+      if (markers.some((m) => m.top < top + 29 && m.bottom > top - 1)) return;
+      markers.push({ left: x, right: x + w, top, bottom: top + 28, row });
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x, top, w, 28, 6);
+      ctx.fill();
+      ctx.fillStyle = '#161734';
+      ctx.fillText(eventLabel(row), x + w / 2, top + 14, w - 5);
+      return;
+    }
     const txt = kind === 'bpm' && !full ? String(+row.value.toFixed(2)) : eventLabel(row);
     const color = eventColors[kind];
     const width = Math.max(30, Math.ceil(ctx.measureText(txt).width) + 10);
@@ -185,7 +276,8 @@ function drawEvents(ctx: CanvasRenderingContext2D, v: View) {
     if (drag?.marker === row && drag.moved) continue;
     if (row.tick < first) continue;
     if (row.tick > last) break;
-    if (v.compact) {
+    if (v.eventRail && row.kind === props.tool) tag(row);
+    else if (v.compact) {
       ctx.fillStyle = eventColors[row.kind];
       ctx.fillRect(right + 1, y(row.tick) - 3, 5, 6);
     } else tag(row);
@@ -199,51 +291,96 @@ function drawEvents(ctx: CanvasRenderingContext2D, v: View) {
 
 function drawGrid(ctx: CanvasRenderingContext2D, v: View) {
   const { w, h, top, bottom, left, right, x, y, first, last } = v;
-  ctx.fillStyle = '#17181c';
+  const mobile = props.sekai;
+  ctx.fillStyle = mobile ? '#202044' : '#17181c';
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#1e1f22';
+  ctx.fillStyle = mobile ? '#151533' : '#1e1f22';
   ctx.fillRect(left, top, right - left, bottom - top);
+  if (mobile) {
+    const track = ctx.createLinearGradient(0, 0, 0, h);
+    track.addColorStop(0, '#12142f');
+    track.addColorStop(0.76, '#262849');
+    track.addColorStop(1, '#171832');
+    ctx.fillStyle = track;
+    ctx.fillRect(left, 0, right - left, h);
+    if (y(0) < bottom) {
+      ctx.fillStyle = '#0f1024';
+      ctx.fillRect(left, y(0), right - left, bottom - y(0));
+    }
+  }
   if (!v.compact && !props.hideWave) drawWave(ctx, v);
   ctx.fillStyle = '#b9bbc3';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = '500 ' + (v.compact ? 11 : 12) + 'px system-ui, sans-serif';
   for (let i = 0; i <= 12; i++) {
-    if (i < 12) ctx.fillText(String(i + 1), x(i + 0.5), top * 0.52);
+    if (!mobile && i < 12) ctx.fillText(String(i + 1), x(i + 0.5), top * 0.52);
     line(
       ctx,
       Math.floor(x(i)) + 0.5,
       top,
       Math.floor(x(i)) + 0.5,
       bottom,
-      i % 2 ? '#414247' : '#67686c',
+      mobile ? (i % 6 === 0 ? '#f6f6ffda' : '#555577') : i % 2 ? '#414247' : '#67686c',
+      mobile && (i === 0 || i === 12) ? 2 : 1,
     );
   }
   line(ctx, left, top, right, top, '#525459');
   let labelY = Infinity;
   ctx.fillStyle = '#eeeeef';
-  ctx.font = '600 ' + (v.compact ? 11 : 14) + 'px system-ui,sans-serif';
+  ctx.font =
+    '600 ' +
+    (mobile ? Math.min(16, Math.floor(left * 0.39)) : v.compact ? 11 : 14) +
+    'px system-ui,sans-serif';
   const stride = step.value * Math.max(1, Math.ceil(5 / (v.scale * step.value)));
-  for (let m = grid.value.atTick(Math.floor(first)).measure; ; m++) {
+  for (let m = grid.value.atTick(Math.max(0, Math.floor(first))).measure; ; m++) {
     const { start, length, beatLength } = grid.value.atMeasure(m);
     if (start > last || length <= 0) break;
     const py = y(start);
     if (start >= first && labelY - py > 16) {
-      ctx.fillText(String(m + 1).padStart(2, '0'), left - (v.compact ? 19 : 28), py, 26);
+      ctx.fillText(
+        String(m + 1).padStart(mobile ? 3 : 2, '0'),
+        mobile ? left / 2 : left - (v.compact ? 19 : 28),
+        py,
+        mobile ? left - 6 : 26,
+      );
       labelY = py;
     }
-    if (start >= first) line(ctx, left - 9, py, right + 6, py, '#bcbec4', 1.4);
+    if (start >= first)
+      line(ctx, left - (mobile ? 4 : 9), py, right + 6, py, mobile ? '#fafaff' : '#bcbec4', 1.4);
     for (
       let t = start + Math.max(1, Math.ceil((first - start) / stride)) * stride;
       t < start + length && t <= last;
       t += stride
     ) {
       const row = Math.floor(y(t)) + 0.5;
-      line(ctx, left, row, right, row, (t - start) % beatLength === 0 ? '#7d7f85' : '#3b3d41');
+      line(
+        ctx,
+        left,
+        row,
+        right,
+        row,
+        (t - start) % beatLength === 0
+          ? mobile
+            ? '#5e6393'
+            : '#7d7f85'
+          : mobile
+            ? '#30335d'
+            : '#3b3d41',
+      );
     }
   }
-  drawEvents(ctx, v);
+  if (!v.eventRail) drawEvents(ctx, v);
   const cursor = v.y(props.tick);
+  if (mobile) {
+    ctx.save();
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = '#ff2897';
+    line(ctx, left - 2, cursor, w, cursor, '#ff5fbc', 3);
+    line(ctx, left - 2, cursor, w, cursor, '#fff2fe', 1.25);
+    ctx.restore();
+    return;
+  }
   line(ctx, left, cursor, right, cursor, '#de3b3b', 2.5);
   ctx.beginPath();
   ctx.moveTo(left - 10, cursor - 6);
@@ -258,9 +395,11 @@ function connector(
   v: View,
   from: Point,
   to: Point,
-  color: string,
+  hold: Extract<Note, { type: 'hold' }>,
   selected: boolean,
 ) {
+  const guide = hold.start_type === 'guide';
+  const color = guide ? '#9189ff' : hold.critical ? '#ffda60' : '#60f6c4';
   const x1 = v.x(from.lane + from.width / 2),
     x2 = v.x(to.lane + to.width / 2);
   const y1 = v.y(from.tick),
@@ -268,23 +407,47 @@ function connector(
   const a = halfWidth(v, from),
     b = halfWidth(v, to);
   ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(x1 - a, y1);
-  const control = (side: number) =>
-    from.ease === 'in'
-      ? x1 + side * a
-      : from.ease === 'out'
-        ? x2 + side * b
-        : (x1 + x2 + side * (a + b)) / 2;
-  ctx.quadraticCurveTo(control(-1), (y1 + y2) / 2, x2 - b, y2);
-  ctx.lineTo(x2 + b, y2);
-  ctx.quadraticCurveTo(control(1), (y1 + y2) / 2, x1 + a, y1);
-  ctx.closePath();
-  ctx.fillStyle = color + (selected ? '86' : '52');
-  ctx.fill();
-  ctx.lineWidth = 1;
-  ctx.strokeStyle = color + '9a';
-  ctx.stroke();
+  if (props.sekai) drawRibbon(ctx, v, from, to, guide, hold.critical, selected);
+  else {
+    ctx.beginPath();
+    ctx.moveTo(x1 - a, y1);
+    const control = (side: number) =>
+      from.ease === 'in'
+        ? x1 + side * a
+        : from.ease === 'out'
+          ? x2 + side * b
+          : (x1 + x2 + side * (a + b)) / 2;
+    ctx.quadraticCurveTo(control(-1), (y1 + y2) / 2, x2 - b, y2);
+    ctx.lineTo(x2 + b, y2);
+    ctx.quadraticCurveTo(control(1), (y1 + y2) / 2, x1 + a, y1);
+    ctx.closePath();
+    ctx.fillStyle = color + (selected ? '86' : '52');
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = color + '9a';
+    ctx.stroke();
+  }
+  if (
+    props.playing &&
+    props.effects &&
+    !reducedMotion.matches &&
+    !guide &&
+    from.tick <= props.tick &&
+    props.tick < to.tick
+  ) {
+    const t = (props.tick - from.tick) / (to.tick - from.tick);
+    const eased = from.ease === 'in' ? t * t : from.ease === 'out' ? t * (2 - t) : t;
+    const centre = x1 + (x2 - x1) * eased;
+    const span = a + (b - a) * eased;
+    const y = v.y(props.tick);
+    ctx.globalCompositeOperation = 'lighter';
+    if (!props.simpleEffects) {
+      ctx.shadowBlur = 16;
+      ctx.shadowColor = color;
+      line(ctx, centre - span, y, centre + span, y, color + 'ab', 9);
+    }
+    line(ctx, centre - span, y, centre + span, y, '#ffffff', 3);
+  }
   ctx.restore();
 }
 
@@ -296,6 +459,7 @@ function keycap(
   selected: boolean,
   small: boolean,
   thickness = v.thickness,
+  waypoint = false,
 ) {
   const y = v.y(p.tick);
   if (y < v.top - v.thickness || y > v.bottom + v.thickness) return;
@@ -308,6 +472,35 @@ function keycap(
   const width = (small ? 1.3 : 2) * halfWidth(v, p);
   const h = thickness * (small ? 0.54 : 1);
   ctx.save();
+  if (props.sekai) {
+    ctx.translate(Math.round(cx * dpr) / dpr, Math.round(y * dpr) / dpr);
+    const face = guide
+      ? 'guide'
+      : waypoint
+        ? 'waypoint'
+        : type === 'skip'
+          ? 'skip'
+          : faded
+            ? 'hidden'
+            : small
+              ? 'step'
+              : hold
+                ? 'hold'
+                : 'tap';
+    drawTouchKey(ctx, skin, p, face, 2 * halfWidth(v, p), thickness, selected);
+    if (p.speed !== 1) {
+      ctx.fillStyle = '#fff';
+      ctx.font = '700 11px system-ui';
+      ctx.fillText(
+        '×' + Number(p.speed.toFixed(3)),
+        0,
+        -thickness * (p.flick !== 'none' ? 2 : 0.75) - 3,
+        Math.max(width, 26),
+      );
+    }
+    ctx.restore();
+    return;
+  }
   ctx.translate(cx, y);
   if (faded || guide) {
     ctx.strokeStyle = selected ? '#fff' : color;
@@ -350,6 +543,7 @@ function guides(ctx: CanvasRenderingContext2D, v: View) {
   if (
     !pos ||
     props.playing ||
+    props.locked ||
     props.tool === 'select' ||
     props.tool === 'erase' ||
     drag?.mode === 'seek' ||
@@ -375,9 +569,9 @@ function guides(ctx: CanvasRenderingContext2D, v: View) {
       lane,
       width: props.width,
       speed: 1,
-      critical: props.tool === 'critical',
-      friction: props.tool === 'trace',
-      flick: props.tool === 'flick' ? 'up' : 'none',
+      critical: props.stamp?.gold ?? props.tool === 'critical',
+      friction: props.stamp?.trace ?? props.tool === 'trace',
+      flick: props.stamp?.direction ?? (props.tool === 'flick' ? 'up' : 'none'),
     };
     ctx.fillStyle = '#dde6ff13';
     ctx.fillRect(v.x(lane), v.top, v.lane * p.width, v.bottom - v.top);
@@ -395,7 +589,7 @@ function paint() {
   const ctx = el?.getContext('2d');
   const v = drag?.view ?? view.value;
   if (!el || !ctx || !v.w || !v.h) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  dpr = Math.min(props.sekai ? 3 : 2, window.devicePixelRatio || 1);
   const w = Math.round(v.w * dpr),
     h = Math.round(v.h * dpr);
   if (el.width !== w || el.height !== h) {
@@ -420,17 +614,10 @@ function paint() {
   guides(ctx, v);
   for (const n of notes) {
     if (n.type !== 'hold') continue;
-    const pts = controls(n);
+    const pts = v.sekai ? holdShape(n).anchors : controls(n);
     for (let i = 1; i < pts.length; i++) {
       if (pts[i].tick < v.first || pts[i - 1].tick > v.last) continue;
-      connector(
-        ctx,
-        v,
-        pts[i - 1],
-        pts[i],
-        n.start_type === 'guide' ? '#9189ff' : n.critical ? '#ffda60' : '#60f6c4',
-        selected.has(n.id),
-      );
+      connector(ctx, v, pts[i - 1], pts[i], n, selected.has(n.id));
     }
   }
   const heights = keyHeights(notes, v);
@@ -438,7 +625,18 @@ function paint() {
     const active = selected.has(n.id);
     keycap(ctx, v, n, n.type === 'hold', active, false, heights.get(n));
     if (n.type === 'hold') {
-      for (const p of n.steps) keycap(ctx, v, p, true, active, true, heights.get(p));
+      const shape = v.sekai ? holdShape(n) : undefined;
+      for (const [i, p] of n.steps.entries())
+        keycap(
+          ctx,
+          v,
+          shape?.points[i + 1] ?? p,
+          true,
+          active,
+          true,
+          heights.get(p),
+          n.start_type === 'guide',
+        );
       keycap(ctx, v, n.end, true, active, false, heights.get(n.end));
     }
   }
@@ -451,6 +649,18 @@ function paint() {
     ctx.strokeRect(start.x, start.y, pos.x - start.x, pos.y - start.y);
   }
   ctx.restore();
+  if (v.eventRail) drawEvents(ctx, v);
+  if (flashes.length) {
+    flashes = drawFlashes(
+      ctx,
+      v,
+      flashes,
+      performance.now(),
+      props.simpleEffects || reducedMotion.matches,
+      props.tick,
+    );
+    requestPaint();
+  }
 }
 
 function position(e: PointerEvent): Position {
@@ -466,10 +676,8 @@ function begin(e: PointerEvent) {
   if (drag || !e.isPrimary || ![0, 1, 2].includes(e.button)) return;
   const v = view.value;
   const start = position(e);
-  const marker = markers.find(
-    (m) => start.x >= m.left && start.x <= m.right && start.y >= m.top && start.y <= m.bottom,
-  );
-  if (e.button === 0 && marker && !props.playing) {
+  const marker = markerAt(start);
+  if (e.button === 0 && marker && !props.playing && !props.locked) {
     if (e.pointerType !== 'touch') canvas.value!.setPointerCapture(e.pointerId);
     drag = {
       pointer: e.pointerId,
@@ -485,11 +693,13 @@ function begin(e: PointerEvent) {
     };
     return;
   }
-  const seek = start.x < v.left || start.x >= v.right || e.button === 1 || props.playing;
+  const seek =
+    start.x < v.left || start.x >= v.right || e.button === 1 || props.playing || props.locked;
+  if (props.sekai && !seek && start.y > v.y(0) + 8) return;
   if (!seek && (start.y < v.top || start.y > v.bottom + 10 || start.x >= v.right)) return;
   const multi = e.shiftKey || e.ctrlKey || e.metaKey;
   const placing = !multi && props.tool !== 'select' && props.tool !== 'erase';
-  const hit = seek
+  let hit = seek
     ? undefined
     : hitTest(
         props.chart.notes,
@@ -498,6 +708,14 @@ function begin(e: PointerEvent) {
         e.pointerType !== 'mouse',
         placing && props.snap > 0 ? step.value : Infinity,
       );
+  if (hit && props.sekai && props.selected.length === 1 && props.selected[0] !== hit.id) {
+    const selected = props.chart.notes.find((n) => n.id === props.selected[0]);
+    if (
+      selected &&
+      hitTest([selected], v, start, e.pointerType !== 'mouse', placing ? step.value : Infinity)
+    )
+      hit = selected;
+  }
   const handle = hit ? handleAt(hit, v, start, e.pointerType !== 'mouse') : undefined;
   if (
     e.button === 2 &&
@@ -520,25 +738,32 @@ function begin(e: PointerEvent) {
       emit('event', props.tool, t);
       return;
     }
+    if (props.sekai && !hit && props.selected.length) {
+      emit('select', []);
+      return;
+    }
     try {
       let next: Note | undefined;
       if (props.tool === 'step') {
         if (hit?.type !== 'hold') throw Error('请点击长按路径添加中继点。');
-        next = putStep(hit, t, v.column(start.x, props.width), props.width);
-      } else if (hit && props.tool === 'critical')
+        const lane = v.column(start.x, props.width);
+        next = props.stamp
+          ? stampStep(hit, t, lane, props.width, props.stamp)
+          : putStep(hit, t, lane, props.width);
+      } else if (!props.stamp && hit && props.tool === 'critical')
         next = updateNote(hit, { critical: !hit.critical });
-      else if (hit && props.tool === 'trace') {
+      else if (!props.stamp && hit && props.tool === 'trace') {
         if (hit.type === 'hold' && t === hit.end.tick && hit.end.type === 'normal')
           next = { ...hit, end: { ...hit.end, friction: !hit.end.friction } };
         else if (hit.type !== 'hold' || hit.start_type === 'normal')
           next = updateNote(hit, { friction: !hit.friction });
         else throw Error('隐藏或引导起点不能添加描点。');
-      } else if (hit && props.tool === 'flick') {
+      } else if (!props.stamp && hit && props.tool === 'flick') {
         const dir = hit.type === 'hold' ? hit.end.flick : hit.flick;
         next = updateNote(hit, {
           flick: ({ none: 'up', up: 'left', left: 'right', right: 'none' } as const)[dir],
         });
-      } else if (hit?.type === 'hold' && props.tool === 'guide')
+      } else if (!props.stamp && hit?.type === 'hold' && props.tool === 'guide')
         next = setGuide(hit, hit.start_type !== 'guide');
       if (next) {
         const updated = next;
@@ -546,6 +771,11 @@ function begin(e: PointerEvent) {
           'edit',
           props.chart.notes.map((n) => (n === hit ? updated : n)),
           [updated.id],
+          updated,
+          updated.type === 'hold'
+            ? (updated.steps.find((p) => p.tick === t) ??
+                (t === updated.end.tick || props.tool === 'flick' ? updated.end : updated))
+            : updated,
         );
         return;
       }
@@ -583,7 +813,7 @@ function begin(e: PointerEvent) {
     pos: start,
     ids,
     handle:
-      mode === 'move' && props.tool === 'select' && !e.altKey && ids.length === 1
+      mode === 'move' && (props.tool === 'select' || props.sekai) && !e.altKey && ids.length === 1
         ? handle
         : undefined,
     ghost: [],
@@ -648,7 +878,7 @@ function update(e: PointerEvent) {
       case 'box': {
         if (!g.moved) break;
         const matches = props.chart.notes.filter((n) =>
-          controls(n).some(
+          visibleControls(n, v).some(
             (p) =>
               v.y(p.tick) >= Math.min(pos.y, start.y) &&
               v.y(p.tick) <= Math.max(pos.y, start.y) &&
@@ -696,11 +926,11 @@ function update(e: PointerEvent) {
                   from,
                   origin,
                   props.width,
-                  tick === from ? from + Math.max(480, step.value) : tick,
+                  tick === from ? from + (props.sekai ? 240 : Math.max(480, step.value)) : tick,
                   lane,
                 )
             : makeNote(props.tool, tick, lane, props.width);
-        g.ghost = [note];
+        g.ghost = [props.stamp ? stampNote(note, props.stamp) : note];
         g.ids = [note.id];
         break;
       }
@@ -740,10 +970,31 @@ function finish(e: PointerEvent) {
   } else if (g.ghost.length) {
     const kept =
       g.mode === 'move' ? props.chart.notes.filter((n) => !changed.has(n.id)) : props.chart.notes;
-    emit('edit', [...kept, ...g.ghost], g.ids);
+    const inserted = g.mode === 'draw' ? g.ghost[0] : undefined;
+    emit('edit', [...kept, ...g.ghost], g.ids, inserted, inserted);
+  } else if (
+    props.sekai &&
+    g.mode === 'move' &&
+    !g.moved &&
+    g.ids.length === 1 &&
+    props.selected.includes(g.ids[0])
+  ) {
+    // Tapping a selected stack cycles through imported overlapping notes;
+    // a second tap on a lone key just deselects it.
+    const hits = props.chart.notes.filter((n) =>
+      hitTest(
+        [n],
+        g.view,
+        g.start,
+        e.pointerType !== 'mouse',
+        props.tool === 'select' ? Infinity : step.value,
+      ),
+    );
+    const index = hits.findIndex((n) => n.id === g.ids[0]);
+    emit('select', hits.length > 1 ? [hits[(index + 1) % hits.length].id] : []);
   } else {
     emit('select', g.ids);
-    if (g.mode === 'box' && !g.moved && !g.ids.length)
+    if (g.mode === 'box' && !g.moved && !g.ids.length && !props.sekai)
       emit('seek', snapped(grid.value, g.view.time(g.pos.y), step.value));
   }
 }
@@ -751,9 +1002,54 @@ function finish(e: PointerEvent) {
 // A second finger changes the gesture to navigation. Defer the first tap so
 // picking up the other finger cannot leave a note, event or deletion behind.
 const touches = new Map<number, Position>();
+let glide = 0;
+let pan: { y: number; tick: number; time: number; velocity: number; scale: number } | undefined;
+function stopPan() {
+  cancelAnimationFrame(glide);
+  glide = 0;
+  pan = undefined;
+}
+function shouldPan(e: PointerEvent, first: PointerEvent) {
+  if (!props.sekai || first.shiftKey || first.ctrlKey || first.metaKey) return false;
+  const p = position(first),
+    v = view.value;
+  if (v.eventRail) return props.locked || props.playing || !markerAt(p);
+  if (p.x < v.left || p.x >= v.right || props.playing) return true;
+  const hit = hitTest(
+    props.chart.notes,
+    v,
+    p,
+    true,
+    props.tool === 'select' ? Infinity : step.value,
+  );
+  return isPan(
+    props.tool,
+    e.clientX - first.clientX,
+    e.clientY - first.clientY,
+    !!hit,
+    !!props.locked,
+  );
+}
+function shift(dy: number) {
+  if (!pan) return;
+  const next = pan.tick + dy / pan.scale;
+  pan.tick = Math.max(0, Math.min(2147483647, next));
+  if (next !== pan.tick) pan.velocity = 0;
+  emit('seek', Math.round(pan.tick));
+}
+function coast(now: number) {
+  if (!pan) return;
+  const dt = Math.max(0, Math.min(32, now - pan.time));
+  pan.time = now;
+  pan.velocity *= Math.exp(-dt / 135);
+  shift(pan.velocity * dt);
+  if (pan && Math.abs(pan.velocity) > 0.035) glide = requestAnimationFrame(coast);
+  else stopPan();
+}
 let waiting: PointerEvent | undefined;
 let pinch: { view: View; start: Position[]; tick: number; zoom: number } | undefined;
 function down(e: PointerEvent) {
+  stopPan();
   if (e.pointerType !== 'touch') {
     if (!touches.size) begin(e);
     return;
@@ -788,8 +1084,25 @@ function move(e: PointerEvent) {
   }
   if (waiting) {
     if (Math.hypot(e.clientX - waiting.clientX, e.clientY - waiting.clientY) < 6) return;
-    begin(waiting);
+    if (shouldPan(e, waiting)) {
+      pan = {
+        tick: props.tick,
+        y: waiting.clientY,
+        scale: view.value.scale,
+        time: waiting.timeStamp,
+        velocity: 0,
+      };
+    } else begin(waiting);
     waiting = undefined;
+  }
+  if (pan) {
+    const dy = e.clientY - pan.y;
+    const dt = Math.max(8, e.timeStamp - pan.time);
+    pan.velocity = Math.max(-2.4, Math.min(2.4, pan.velocity * 0.4 + (dy / dt) * 0.6));
+    pan.time = e.timeStamp;
+    pan.y = e.clientY;
+    shift(dy);
+    return;
   }
   update(e);
 }
@@ -799,9 +1112,24 @@ function up(e: PointerEvent) {
     return;
   }
   if (!touches.delete(e.pointerId)) return;
+  if (pan) {
+    if (!reducedMotion.matches && e.timeStamp - pan.time < 65 && Math.abs(pan.velocity) > 0.22) {
+      pan.time = performance.now();
+      glide = requestAnimationFrame(coast);
+    } else stopPan();
+    return;
+  }
   if (!pinch) {
     const tap = waiting;
     waiting = undefined;
+    if (
+      tap &&
+      props.sekai &&
+      props.locked &&
+      position(tap).x >= view.value.left &&
+      position(tap).x < view.value.right
+    )
+      return;
     if (tap) begin(tap);
     finish(tap ?? e);
   }
@@ -809,6 +1137,7 @@ function up(e: PointerEvent) {
 }
 function abandon(e: PointerEvent) {
   if (touches.delete(e.pointerId)) {
+    stopPan();
     waiting = undefined;
     if (!touches.size) pinch = undefined;
   }
@@ -816,6 +1145,7 @@ function abandon(e: PointerEvent) {
 }
 function scroll(e: WheelEvent) {
   if (drag || e.ctrlKey || e.metaKey) return;
+  stopPan();
   e.preventDefault();
   const factor = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? view.value.h : 1;
   emit('seek', Math.max(0, Math.round(props.tick + (e.deltaY * factor) / view.value.scale)));
@@ -827,7 +1157,11 @@ function scroll(e: WheelEvent) {
     <canvas
       ref="canvas"
       :class="{ erasing: tool === 'erase', selecting: tool === 'select' }"
-      aria-label="十二轨制谱画布，滚轮移动时间，拖动左侧小节尺定位，Shift 多选，右键删除"
+      :aria-label="
+        sekai
+          ? '十二轨制谱画布，点击放置，竖拖滚动，双指缩放，选择工具斜拖框选'
+          : '十二轨制谱画布，滚轮移动时间，拖动左侧小节尺定位，Shift 多选，右键删除'
+      "
       @pointerdown.prevent="down"
       @pointermove="move"
       @pointerup="up"

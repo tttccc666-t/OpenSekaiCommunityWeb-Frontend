@@ -5,6 +5,8 @@ import { onBeforeUnmount, onMounted, reactive, toRefs, watch } from 'vue';
 export const divisions = [4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192];
 const key = 'ojsk.editor.options';
 const defaults = {
+  layout: 'auto' as 'auto' | 'sekai' | 'mmw',
+  auditionEdits: true,
   snap: 16,
   width: 2,
   zoom: 100,
@@ -46,6 +48,7 @@ export function readOptions(raw: string | null) {
   }
   if (!data || typeof data !== 'object' || Array.isArray(data)) return settings;
   if (data.skin === 'custom01' || data.skin === 'custom02') settings.skin = data.skin;
+  if (data.layout === 'sekai' || data.layout === 'mmw') settings.layout = data.layout;
   if (typeof data.snap === 'number' && divisions.includes(data.snap)) settings.snap = data.snap;
   for (const [field, min, max, step] of [
     ['width', 1, 12, 1],
@@ -68,6 +71,7 @@ export function readOptions(raw: string | null) {
     'showHud',
     'showCover',
     'simultaneous',
+    'auditionEdits',
     'effects',
     'simpleEffects',
     'rewindOnPause',

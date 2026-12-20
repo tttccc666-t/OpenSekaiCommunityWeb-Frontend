@@ -300,7 +300,7 @@ function endPoint(patch: Partial<Point>) {
         </div>
       </section>
     </details>
-    <details ref="noteSection" open v-memo="[selected, hold ? tick : 0]">
+    <details ref="noteSection" class="note-section" open v-memo="[selected, hold ? tick : 0]">
       <summary>
         <EditorIcon name="play" />音符属性
         <small v-if="selected.length > 1">已选 {{ selected.length }} 个</small>

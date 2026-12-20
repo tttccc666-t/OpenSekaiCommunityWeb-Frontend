@@ -242,6 +242,18 @@ dialog.pulse-editor[open] {
 .pulse-split > .pulse-preview {
   grid-area: 2 / 2;
 }
+.pulse-editor .pulse-preview-status {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px;
+  text-align: center;
+}
+.pulse-editor .pulse-preview-status button {
+  min-height: 44px;
+  padding-inline: 18px;
+}
 .pulse-tabs {
   background: #17181c;
   padding-top: 3px;

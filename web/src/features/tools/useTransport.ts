@@ -1,19 +1,21 @@
 import { ref, computed, onBeforeUnmount, watch, type Ref } from 'vue';
 import { meterGrid, type Clock, type Meter } from './engine/timing';
+import type { HitCue, sustainIndex } from './editor/audition';
+import { playHit, prepareHits, sustainVoices } from './editor/hitAudio';
 
 interface Loop {
   start: number;
   end: number;
   clicks?: number[];
 }
-type Cue = { at: number; pitch: number; gain: number; flick: boolean };
 export interface Audition {
   // Editor-only clock for a score opened without its recording. The timing
   // and padding tools never supply it and continue to require real audio.
   scoreLength?: Ref<number>;
   music: Ref<number>;
   effects: Ref<number>;
-  cues: Ref<(from: number, until: number) => Cue[]>;
+  cues: Ref<(from: number, until: number) => HitCue[]>;
+  sustain: Ref<ReturnType<typeof sustainIndex>>;
 }
 const commonTime = meterGrid();
 
@@ -87,12 +89,43 @@ export function useTransport(
   let context: AudioContext | undefined,
     source: AudioBufferSourceNode | undefined,
     musicBus: GainNode | undefined,
-    bus: GainNode | undefined;
-  if (audition)
+    bus: GainNode | undefined,
+    hitBus: GainNode | undefined,
+    sustained: ReturnType<typeof sustainVoices> | undefined;
+  if (audition) {
     watch(audition.music, (level) => {
       if (musicBus && context)
         musicBus.gain.setTargetAtTime(level / 100, context.currentTime, 0.012);
     });
+    watch(audition.effects, (level) => {
+      if (hitBus && context) hitBus.gain.setTargetAtTime(level / 100, context.currentTime, 0.005);
+    });
+  }
+  function hitOutput(ctx: AudioContext) {
+    if (!hitBus) {
+      hitBus = ctx.createGain();
+      hitBus.gain.value = (audition?.effects.value ?? 0) / 100;
+      hitBus.connect(ctx.destination);
+    }
+    return hitBus;
+  }
+  async function auditionHit(cue: HitCue) {
+    if (!audition?.effects.value || !cue.gain || playing.value) return;
+    if (typeof AudioContext === 'undefined') {
+      playError.value = '当前浏览器没有 Web Audio，编辑和静音预览仍可使用。';
+      return;
+    }
+    const id = serial;
+    try {
+      const ctx = (context ??= new AudioContext({ latencyHint: 'interactive' }));
+      if (ctx.state !== 'running') await ctx.resume();
+      if (id !== serial || playing.value || !audition.effects.value) return;
+      playHit(ctx, hitOutput(ctx), cue, ctx.currentTime);
+    } catch {
+      // A blocked audio context must not prevent editing.
+      if (id === serial) playError.value = '打击音效不可用，请检查浏览器音频权限。';
+    }
+  }
   let start = 0,
     rate = 1,
     frame = 0,
@@ -100,8 +133,11 @@ export function useTransport(
     loop: Loop | undefined,
     scheduledUntil = 0;
   const position = () =>
-    context && playing.value
-      ? Math.min(duration.value, Math.max(0, (context.currentTime - start) * rate))
+    playing.value
+      ? Math.min(
+          duration.value,
+          Math.max(0, ((context?.currentTime ?? performance.now() / 1000) - start) * rate),
+        )
       : cursor.value;
   function pause() {
     serial++;
@@ -112,6 +148,10 @@ export function useTransport(
     source?.stop();
     musicBus?.disconnect();
     musicBus = undefined;
+    sustained?.stop();
+    sustained = undefined;
+    hitBus?.disconnect();
+    hitBus = undefined;
     bus?.disconnect();
     source = undefined;
     bus = undefined;
@@ -131,26 +171,11 @@ export function useTransport(
     node.start(time);
     node.stop(release + 0.005);
   }
-  function hit(ctx: AudioContext, cue: Cue) {
-    if (!bus || !audition || cue.at < cursor.value - 0.02 || cue.at >= duration.value) return;
-    const node = ctx.createOscillator(),
-      gain = ctx.createGain();
-    const when = Math.max(ctx.currentTime, start + cue.at / rate);
-    const stop = when + (cue.flick ? 0.11 : 0.065);
-    node.type = 'triangle';
-    node.frequency.setValueAtTime(cue.pitch, when);
-    node.frequency.exponentialRampToValueAtTime(cue.pitch * (cue.flick ? 2.4 : 0.55), stop);
-    gain.gain.setValueAtTime(Math.max(0.0002, cue.gain * audition.effects.value * 0.0026), when);
-    gain.gain.exponentialRampToValueAtTime(0.0001, stop);
-    node.connect(gain).connect(bus);
-    node.start(when);
-    node.stop(stop + 0.003);
-  }
   function draw() {
-    if (!context || !playing.value) return;
+    if (!playing.value) return;
     cursor.value = position();
     if (loop && cursor.value >= loop.end) {
-      if (!source?.loop) {
+      if (!source?.loop || !context) {
         void play(loop);
         return;
       }
@@ -168,11 +193,34 @@ export function useTransport(
     if (!filler.value)
       pulse.value = beatPulse(clock.value, cursor.value, rate, loop?.clicks, bars.value);
     const end = cursor.value + 0.16 * rate;
-    if (audition && audition.effects.value > 0) {
+    if (context && audition && audition.effects.value > 0) {
+      const level = audition.sustain.value(cursor.value);
+      if (!sustained && (level?.gold || level?.normal))
+        sustained = sustainVoices(context, hitOutput(context));
+      sustained?.mix(level?.normal ?? 0, level?.gold ?? 0);
       const to = loop ? Math.min(end, loop.end) : end;
-      for (const cue of audition.cues.value(scheduledUntil, to)) hit(context, cue);
+      const hits = audition.cues.value(scheduledUntil, to);
+      for (let i = 0; i < hits.length; ) {
+        // A chord of identical samples is phase coherent. Keep headroom
+        // without compressing the music or moving the judgement time.
+        const at = hits[i].at;
+        let last = i + 1;
+        while (last < hits.length && hits[last].at === at) last++;
+        const scale = Math.min(1, 1.45 / (last - i));
+        const when = Math.max(context.currentTime, start + at / rate);
+        if (at >= cursor.value - 0.02 && at < duration.value) {
+          for (let k = i; k < last; k++) {
+            const cue = hits[k];
+            playHit(context, hitOutput(context), { ...cue, gain: cue.gain * scale }, when);
+          }
+        }
+        i = last;
+      }
+    } else if (sustained) {
+      sustained.stop();
+      sustained = undefined;
     }
-    if (loop?.clicks || (metro.value && !filler.value)) {
+    if (context && (loop?.clicks || (metro.value && !filler.value))) {
       const clicks = metronomeBeats(
         clock.value,
         bars.value,
@@ -190,9 +238,6 @@ export function useTransport(
     if (!(duration.value > 0)) return;
     const id = serial;
     try {
-      const ctx = (context ??= new AudioContext());
-      if (ctx.state !== 'running') await ctx.resume();
-      if (id !== serial || !(duration.value > 0)) return;
       loop = segment;
       if (segment)
         cursor.value =
@@ -202,7 +247,25 @@ export function useTransport(
       else if (cursor.value >= duration.value) cursor.value = 0;
       scheduledUntil = cursor.value;
       rate = Number(speed.value);
-      start = ctx.currentTime - cursor.value / rate;
+      // Some embedded browsers have no Web Audio at all. Only score-only
+      // preview can fall back to a visual clock, never real audio or timing tools.
+      if (typeof AudioContext === 'undefined' && audition && !audio.value) {
+        start = performance.now() / 1000 - cursor.value / rate;
+        playing.value = true;
+        playError.value = '当前浏览器没有 Web Audio，正在静音预览。';
+        draw();
+        return;
+      }
+      const ctx = (context ??= new AudioContext({ latencyHint: 'interactive' }));
+      if (ctx.state !== 'running') await ctx.resume();
+      if (id !== serial || !(duration.value > 0)) return;
+      if (audition) {
+        const initialHits = audition.cues.value(cursor.value, cursor.value + 0.16 * rate);
+        if (audition.effects.value) {
+          audition.sustain.value(cursor.value);
+          prepareHits(ctx, initialHits);
+        }
+      }
       bus = ctx.createGain();
       bus.connect(ctx.destination);
       if (audio.value) {
@@ -219,11 +282,13 @@ export function useTransport(
           musicBus.gain.value = audition.music.value / 100;
           source.connect(musicBus).connect(bus);
         } else source.connect(bus);
-        source.start(
-          ctx.currentTime + Math.max(0, padding.value - cursor.value) / rate,
-          Math.max(0, cursor.value - padding.value),
-        );
       }
+      const anchor = ctx.currentTime;
+      start = anchor - cursor.value / rate;
+      source?.start(
+        anchor + Math.max(0, padding.value - cursor.value) / rate,
+        Math.max(0, cursor.value - padding.value),
+      );
       playing.value = true;
       playError.value = '';
       draw();
@@ -253,5 +318,18 @@ export function useTransport(
     pause();
     void context?.close();
   });
-  return { cursor, playing, pulse, metro, speed, playError, duration, pause, play, seek, reset };
+  return {
+    cursor,
+    playing,
+    pulse,
+    metro,
+    speed,
+    playError,
+    duration,
+    pause,
+    play,
+    seek,
+    reset,
+    auditionHit,
+  };
 }
