@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import UiButton from '../../components/UiButton.vue';
+import { vGlassPanel } from '../glass/glassPanel';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import AnnotationPanel from './AnnotationPanel.vue';
@@ -289,6 +290,7 @@ onBeforeUnmount(() => {
   </div>
   <button
     v-else
+    v-glass-panel
     class="confirmation-trigger"
     :class="{ 'confirmation-compact': compact }"
     type="button"

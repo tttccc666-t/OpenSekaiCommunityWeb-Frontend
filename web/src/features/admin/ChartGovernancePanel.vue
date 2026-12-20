@@ -225,7 +225,6 @@ watch(
   background: #10101d88;
   backdrop-filter: blur(5px);
 }
-.governance-heading,
 .governance-status,
 .governance-actions {
   display: flex;
@@ -233,7 +232,9 @@ watch(
   gap: 10px;
 }
 .governance-heading {
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
   align-items: start;
 }
 .governance-heading h2 {
@@ -247,9 +248,6 @@ watch(
   font-size: 0.8125rem;
   line-height: 1.8;
   overflow-wrap: anywhere;
-}
-.governance-heading > div {
-  min-width: 0;
 }
 .governance-status {
   flex-wrap: wrap;

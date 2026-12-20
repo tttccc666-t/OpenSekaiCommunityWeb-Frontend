@@ -84,7 +84,7 @@
   min-width: 0;
   position: relative;
 }
-.admin-glass-search {
+.admin-toolbar > .admin-glass-search {
   flex: 1 1 240px;
   max-width: 540px;
   min-width: 0;
@@ -94,7 +94,7 @@
   max-width: none;
 }
 @media (max-width: 600px) {
-  .admin-glass-search {
+  .admin-toolbar > .admin-glass-search {
     flex-basis: 100%;
     max-width: none;
   }
@@ -127,7 +127,7 @@
 }
 .admin-user-row {
   display: grid;
-  grid-template-columns: minmax(220px, 1.6fr) minmax(120px, 1fr) minmax(70px, 0.5fr) auto;
+  grid-template-columns: minmax(0, 1.6fr) minmax(120px, 1fr) minmax(70px, 0.5fr) 8.5rem;
   gap: 16px;
   align-items: center;
   padding: 18px 20px;
@@ -137,6 +137,13 @@
   font-weight: 600;
   padding-block: 14px;
   font-size: 0.8125rem;
+}
+.admin-table-head > :last-child,
+.admin-row-action {
+  justify-self: center;
+}
+html[data-surface='glass'] .admin-table-head {
+  background: color-mix(in srgb, var(--color-base-content) 7%, transparent);
 }
 .admin-record {
   animation: admin-appear 0.22s ease-out;
@@ -162,7 +169,7 @@
   margin-top: 2px;
   font-size: 0.75rem;
 }
-.admin-row-action {
+.btn.admin-row-action {
   color: var(--color-primary);
   padding: 8px;
 }
@@ -258,14 +265,11 @@
 .admin-confirmation {
   min-width: 0;
 }
-.admin-confirmation .confirmation-thumb {
-  max-height: 90px;
-}
 .admin-chart-actions {
   display: grid;
   gap: 10px;
 }
-.admin-chart-actions .btn {
+.admin-chart-actions > .btn {
   width: 100%;
 }
 .admin-zone-form {
@@ -426,11 +430,11 @@
     display: flex;
     flex-wrap: wrap;
   }
-  .admin-chart-actions .btn {
+  .admin-chart-actions > .btn {
     width: auto;
   }
   .admin-user-row {
-    grid-template-columns: minmax(180px, 1.4fr) minmax(110px, 1fr) 64px auto;
+    grid-template-columns: minmax(0, 1.4fr) minmax(110px, 1fr) 64px 8.5rem;
     gap: 10px;
     padding-inline: 14px;
   }
@@ -470,6 +474,9 @@
   }
   .admin-table-head {
     display: none;
+  }
+  html[data-surface='glass'] .admin-user-row {
+    background: transparent;
   }
   .admin-identity {
     grid-column: 1 / -1;
@@ -517,8 +524,8 @@
   .admin-zone-form {
     grid-template-columns: minmax(0, 1fr);
   }
-  .admin-zone-form .btn,
-  .admin-chart-actions .btn {
+  .admin-zone-form > .btn,
+  .admin-chart-actions > .btn {
     width: 100%;
     min-height: 44px;
   }
@@ -534,6 +541,15 @@
   }
   .admin-inline {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 380px) {
+  .admin-user-status,
+  .admin-quota {
+    margin-left: 0;
+  }
+  .admin-toolbar > .ui-select {
+    flex-basis: 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

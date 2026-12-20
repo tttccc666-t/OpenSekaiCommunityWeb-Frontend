@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { vGlassPanel } from '../glass/glassPanel';
+import GlisseControl from '../glass/GlisseControl.vue';
+import { surfaceStyle } from '../../lib/preferences';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 import UiSelect from '../../components/UiSelect.vue';
@@ -408,7 +410,17 @@ async function retryMail() {
       </template>
       <template v-else-if="!id">
         <form v-glass-panel class="tickets-filters tickets-panel" @submit.prevent="applyFilters">
-          <label class="tickets-search"
+          <GlisseControl
+            v-if="surfaceStyle === 'glass'"
+            v-model="search"
+            kind="search"
+            class="tickets-search"
+            label="搜索工单"
+            :max-length="100"
+            placeholder="搜索标题或内容"
+            :disabled="locked"
+          />
+          <label v-else class="tickets-search"
             ><AppIcon name="search" :size="18" /><input
               v-model="search"
               class="input"
@@ -437,18 +449,21 @@ async function retryMail() {
               label="状态"
               :options="{ '': '全部状态', ...ticketStatuses }"
               :disabled="locked" /></label
-          ><UiButton class="btn btn-secondary" type="submit" :disabled="locked">
+          ><UiButton
+            class="btn btn-secondary"
+            layout-class="tickets-apply"
+            type="submit"
+            :disabled="locked"
+          >
             <AppIcon name="search" :size="17" />筛选
           </UiButton>
         </form>
         <div class="tickets-list">
-          <UiButton
+          <article
             v-for="item in tickets.data.value?.items"
             :key="item.id"
             v-glass-panel
             class="tickets-list-item tickets-panel"
-            :disabled="locked"
-            @click="navigate(page, item.id)"
           >
             <div class="tickets-item-meta">
               <span>#{{ item.id }} · {{ item.category }}</span
@@ -456,7 +471,11 @@ async function retryMail() {
                 ticketStatuses[item.status]
               }}</span>
             </div>
-            <h2>{{ item.title }}</h2>
+            <h2>
+              <button type="button" :disabled="locked" @click="navigate(page, item.id)">
+                {{ item.title }}
+              </button>
+            </h2>
             <div class="tickets-item-footer">
               <span class="tickets-priority" :class="`priority-${item.priority}`"
                 ><span aria-hidden="true" />{{ ticketPriorities[item.priority] }}优先级</span
@@ -464,7 +483,7 @@ async function retryMail() {
               ><time>{{ date(item.updatedAt) }}</time
               ><AppIcon name="arrow" :size="18" />
             </div>
-          </UiButton>
+          </article>
         </div>
         <div v-if="tickets.data.value && !tickets.data.value.items.length" class="tickets-empty">
           <AppIcon name="mail" :size="32" />
@@ -495,6 +514,9 @@ async function retryMail() {
   max-width: 1180px;
   margin-inline: auto;
   min-width: 0;
+}
+:root[data-surface='glass'] .tickets-workspace {
+  --ticket-muted: color-mix(in srgb, var(--color-base-content) 82%, transparent);
 }
 .tickets-heading {
   gap: 16px;
@@ -578,14 +600,14 @@ async function retryMail() {
 }
 .tickets-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .tickets-list-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 18px 22px;
   transition:
     border-color 0.18s ease,
     transform 0.18s ease,
@@ -599,8 +621,19 @@ async function retryMail() {
 .tickets-list-item h2 {
   font-size: 1.125rem;
   line-height: 1.5;
-  margin: 14px 0;
+  margin: 8px 0;
+}
+.tickets-list-item h2 button {
+  text-align: start;
+  color: inherit;
   overflow-wrap: anywhere;
+}
+/* One card-sized hit target, without wrapping the entire layout in a pill control. */
+.tickets-list-item h2 button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
 }
 .tickets-item-meta,
 .tickets-item-footer {
@@ -636,25 +669,23 @@ async function retryMail() {
   background: #d35265;
 }
 .ticket-status {
+  --status-ink: var(--color-base-content);
   display: inline-flex;
   padding: 5px 10px;
   border-radius: 9px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--ticket-muted);
-  background: var(--color-base-200);
+  color: color-mix(in srgb, var(--status-ink) 65%, var(--color-base-content));
+  background: color-mix(in srgb, var(--status-ink) 12%, transparent);
 }
 .ticket-processing {
-  color: #8c6bd0;
-  background: #8862d11b;
+  --status-ink: var(--color-primary);
 }
 .ticket-completed {
-  color: #39856d;
-  background: #368b681b;
+  --status-ink: var(--color-success);
 }
 .ticket-rejected {
-  color: #c26977;
-  background: #c468781b;
+  --status-ink: var(--color-error);
 }
 .tickets-compose {
   display: grid;
@@ -857,8 +888,10 @@ async function retryMail() {
   .tickets-search {
     grid-column: 1/-1;
   }
-  .tickets-filters > .btn {
+  .tickets-filters > .btn,
+  .tickets-filters > .tickets-apply {
     grid-column: 1/-1;
+    justify-content: center;
   }
   .tickets-detail-grid {
     grid-template-columns: minmax(0, 1fr) 280px;
@@ -884,10 +917,14 @@ async function retryMail() {
     padding-inline: 10px;
   }
   .tickets-filters {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .tickets-filters > label:last-of-type {
-    grid-column: 1/-1;
+  .tickets-filters > .btn,
+  .tickets-filters > .tickets-apply {
+    grid-column: auto;
+  }
+  .tickets-search :deep(input) {
+    font-size: 1rem;
   }
   .tickets-item-footer {
     gap: 10px;
@@ -926,6 +963,11 @@ async function retryMail() {
   }
   .tickets-detail .tickets-item-meta {
     gap: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .tickets-filters {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {

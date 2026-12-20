@@ -139,14 +139,19 @@
       "sha256": "88ba73d81e94e5b63ee09d1faaf65cfc47e2ca9560495f45a7f6bb2a2846b0be"
     },
     {
+      "path": "web/src/features/account/AccountInput.vue",
+      "bytes": 851,
+      "sha256": "a9f01641b8a382a2cc75b0cecccc582aef6a8949bcb1e4bda7dc01d4d3ee830b"
+    },
+    {
       "path": "web/src/features/account/AccountPage.vue",
       "bytes": 6928,
       "sha256": "171a7be5079b1c4b01c978978928ba197646125e59d338a6332bc2343cbfb36d"
     },
     {
       "path": "web/src/features/account/LoginPage.vue",
-      "bytes": 22007,
-      "sha256": "a9db01fa9e2fbecacec03bc9173d0ab26ec4da149ef96ce2ba4042cb5ab72a3e"
+      "bytes": 21803,
+      "sha256": "c0e5706dc56ac41860c3eec0e2de9e9eaa0edbd8cae2ef28ac778ea133879c31"
     },
     {
       "path": "web/src/features/account/TurnstileChallenge.vue",
@@ -155,8 +160,8 @@
     },
     {
       "path": "web/src/features/account/account.css",
-      "bytes": 9191,
-      "sha256": "5032ac6fe4db144069b19f6a29565e564b2b697a85e63468e9516d0b62448ef9"
+      "bytes": 9471,
+      "sha256": "4bf01da7d41851e5933ce9f628e31911f3ccc32c4357db18f2901fe72b8b9673"
     },
     {
       "path": "web/src/features/account/contract.ts",
@@ -180,8 +185,8 @@
     },
     {
       "path": "web/src/features/admin/AdminPage.vue",
-      "bytes": 18399,
-      "sha256": "78effc97df455762e00f0e09b049ff3490ccd16533721debe2c850deadd58d04"
+      "bytes": 18447,
+      "sha256": "f3edf8a4cb8dfb25caf27d4b86925b2a56caf82092c113d0aaced10c41bea019"
     },
     {
       "path": "web/src/features/admin/AdminUserDialog.vue",
@@ -190,8 +195,8 @@
     },
     {
       "path": "web/src/features/admin/ChartGovernancePanel.vue",
-      "bytes": 9145,
-      "sha256": "6167968e84d8e9bc40d87466094df7b3c62657a9473600cd6708ad39c000a433"
+      "bytes": 9120,
+      "sha256": "6186bfde2c529b94270273ce15742cb4b2e4f27d49d5aaa97a72403fb6e7c107"
     },
     {
       "path": "web/src/features/admin/DomainPanel.vue",
@@ -205,8 +210,8 @@
     },
     {
       "path": "web/src/features/admin/admin.css",
-      "bytes": 10250,
-      "sha256": "f58197425012714ddaff4a71bc15865dd3036be3d9210ec3af7785adf1bf1971"
+      "bytes": 10664,
+      "sha256": "24f4cad385bb57c8bca449a434709a3b26616ba69d15494815660110cb0ba869"
     },
     {
       "path": "web/src/features/admin/chartGovernance.ts",
@@ -470,8 +475,8 @@
     },
     {
       "path": "web/src/features/charts/ConfirmationImage.vue",
-      "bytes": 20220,
-      "sha256": "86477b110ce9cdd16bfa48f785031f8cb4fc497b59b4de322b6e44251a7f8d2d"
+      "bytes": 20289,
+      "sha256": "dc4e88c2f2197ca368e47cf77443664c32b064163bfca6de88c68f972076f63c"
     },
     {
       "path": "web/src/features/charts/PreviewPage.vue",
@@ -1145,8 +1150,8 @@
     },
     {
       "path": "web/src/features/tickets/TicketsPage.vue",
-      "bytes": 26909,
-      "sha256": "af6dae210bf896fa52d2019c394bdeb9602a28708fc9d93c6f50e1ad98305e65"
+      "bytes": 28305,
+      "sha256": "64b5e9f74dd6161054eac5d1d33446a87595d6b05c188bfc7711fdbeacdaa3f7"
     },
     {
       "path": "web/src/features/tickets/contract.ts",

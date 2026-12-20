@@ -264,6 +264,7 @@ onMounted(async () => {
               </p>
               <UiButton
                 class="btn btn-ghost admin-row-action"
+                layout-class="admin-row-action"
                 :disabled="busy || pending"
                 @click="selected = u"
               >

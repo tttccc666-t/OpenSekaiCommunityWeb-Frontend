@@ -136,7 +136,17 @@
   align-items: start;
   min-width: 0;
 }
-.account-code-row > .account-input {
+.account-glass-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 12px;
+}
+.account-glass-field .lg-input {
+  max-width: none;
+}
+.account-code-row > :is(.account-input, .account-glass-field) {
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -398,6 +408,9 @@
   }
 }
 @media (max-width: 520px) {
+  .account-glass-field input {
+    font-size: 1rem;
+  }
   .account-detail-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
@@ -426,7 +439,7 @@
   .account-code-row {
     flex-wrap: wrap;
   }
-  .account-code-row > .account-input {
+  .account-code-row > :is(.account-input, .account-glass-field) {
     flex-basis: 100%;
   }
   .account-code-row > .btn {

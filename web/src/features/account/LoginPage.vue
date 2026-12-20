@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
+import AccountInput from './AccountInput.vue';
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -380,19 +381,18 @@ onBeforeUnmount(() => {
         </p>
         <form class="account-form" :aria-busy="busy" @submit.prevent="submit">
           <label for="account-email">邮箱</label>
-          <div class="account-input">
-            <AppIcon name="mail" /><input
-              id="account-email"
-              v-model="email"
-              type="email"
-              name="email"
-              required
-              autocomplete="username"
-              maxlength="254"
-              :disabled="busy"
-              placeholder="账号已绑定的可收件邮箱"
-            />
-          </div>
+          <AccountInput
+            icon="mail"
+            label="邮箱"
+            id="account-email"
+            v-model="email"
+            type="email"
+            name="email"
+            autocomplete="username"
+            :max-length="254"
+            :disabled="busy"
+            placeholder="账号已绑定的可收件邮箱"
+          />
           <p v-if="mode === 'register'" class="account-mail-hint">
             注册暂不支持 Gmail（含 googlemail.com）；QQ 邮箱通常收件更快。注册必须验证邮箱。
           </p>
@@ -403,71 +403,67 @@ onBeforeUnmount(() => {
             ><label for="account-username"
               >昵称 <small>{{ Array.from(username).length }} / 32</small></label
             >
-            <div class="account-input">
-              <AppIcon name="users" /><input
-                id="account-username"
-                v-model="username"
-                autocomplete="nickname"
-                maxlength="64"
-                required
-                :disabled="busy"
-                placeholder="社区里大家如何称呼你"
-              /></div
-          ></template>
+            <AccountInput
+              icon="users"
+              label="昵称"
+              id="account-username"
+              v-model="username"
+              autocomplete="nickname"
+              :max-length="64"
+              :disabled="busy"
+              placeholder="社区里大家如何称呼你"
+          /></template>
           <template v-if="mode !== 'code'"
             ><label for="account-password">{{ mode === 'password' ? '密码' : '新密码' }}</label>
-            <div class="account-input">
-              <AppIcon name="lock" /><input
-                id="account-password"
-                v-model="password"
-                :type="visible ? 'text' : 'password'"
-                name="password"
-                required
-                :autocomplete="passwordAutocomplete"
-                :maxlength="mode === 'password' ? 1024 : 72"
-                :disabled="busy"
-                :placeholder="mode === 'password' ? '输入账号密码' : '设置足够长且不重复的密码'"
-              /><UiButton
+            <AccountInput
+              icon="lock"
+              :label="mode === 'password' ? '密码' : '新密码'"
+              id="account-password"
+              v-model="password"
+              :type="visible ? 'text' : 'password'"
+              name="password"
+              :autocomplete="passwordAutocomplete"
+              :max-length="mode === 'password' ? 1024 : 72"
+              :disabled="busy"
+              :placeholder="mode === 'password' ? '输入账号密码' : '设置足够长且不重复的密码'"
+              ><UiButton
                 class="account-eye"
                 type="button"
                 :aria-label="visible ? '隐藏密码' : '显示密码'"
                 :aria-pressed="visible"
                 @click="visible = !visible"
               >
-                <AppIcon :name="visible ? 'eye-off' : 'eye'" />
-              </UiButton></div
+                <AppIcon :name="visible ? 'eye-off' : 'eye'" /> </UiButton></AccountInput
           ></template>
           <template v-if="mode === 'register' || mode === 'reset'"
             ><label for="account-confirm">确认新密码</label>
-            <div class="account-input">
-              <AppIcon name="lock" /><input
-                id="account-confirm"
-                v-model="confirmation"
-                :type="visible ? 'text' : 'password'"
-                autocomplete="new-password"
-                maxlength="72"
-                required
-                :disabled="busy"
-                placeholder="再次输入新密码"
-              /></div
-          ></template>
+            <AccountInput
+              icon="lock"
+              label="确认新密码"
+              id="account-confirm"
+              v-model="confirmation"
+              :type="visible ? 'text' : 'password'"
+              autocomplete="new-password"
+              :max-length="72"
+              :disabled="busy"
+              placeholder="再次输入新密码"
+          /></template>
           <template v-if="mode !== 'password'"
             ><label for="account-code">邮箱验证码</label>
             <div class="account-code-row">
-              <div class="account-input">
-                <AppIcon name="mail" :size="18" /><input
-                  id="account-code"
-                  v-model="code"
-                  type="text"
-                  inputmode="numeric"
-                  autocomplete="one-time-code"
-                  pattern="[0-9]{6}"
-                  maxlength="6"
-                  required
-                  :disabled="busy"
-                  placeholder="6 位数字"
-                />
-              </div>
+              <AccountInput
+                icon="mail"
+                label="邮箱验证码"
+                id="account-code"
+                v-model="code"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9]{6}"
+                :max-length="6"
+                :disabled="busy"
+                placeholder="6 位数字"
+              />
               <UiButton
                 class="btn btn-secondary"
                 type="button"
