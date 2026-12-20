@@ -226,7 +226,7 @@
 .studio .tempo-switch button {
   flex: 1 0 auto;
   min-height: 2.3rem;
-  padding-inline: 1rem;
+  padding-inline: clamp(0.35rem, 2.5vw, 1rem);
   border-radius: inherit;
   cursor: pointer;
   font-weight: 600;

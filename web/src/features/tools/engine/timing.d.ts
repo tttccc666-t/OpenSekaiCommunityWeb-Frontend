@@ -1,7 +1,13 @@
 export type Tempo = { tick: number; bpm: number };
 export type Meter = { measure: number; numerator: number; denominator: number };
 export type Clock = { seconds(tick: number): number; tick(seconds: number): number };
-export type Attack = { time: number; strength: number };
+export type Attack = {
+  time: number;
+  strength: number;
+  drum?: number;
+  level?: number;
+  decay?: boolean;
+};
 export interface Chart {
   metadata: {
     title: string;

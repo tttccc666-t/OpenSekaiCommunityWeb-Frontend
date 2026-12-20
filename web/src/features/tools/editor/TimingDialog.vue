@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import { timecode } from '../analysis';
 import { useStudio } from '../useStudio';
 import WaveTimeline from '../WaveTimeline.vue';
+import LiveControls from '../LiveControls.vue';
 import Icon from './EditorIcon.vue';
 import type { EditorChart } from './model';
 import { timingChange } from './project';
@@ -18,6 +19,8 @@ const offsetOnly = ref(hasNotes);
 // shares the decoded audio by reference and cancels its worker on unmount.
 const {
   chart: trial,
+  live,
+  setLive,
   acceptProject,
   scan,
   setTempoMode,
@@ -42,7 +45,15 @@ const {
   pulse,
 } = useStudio();
 const zoom = ref(8);
-const proposed = computed(() => timingChange(props.chart, trial.value, offsetOnly.value));
+const proposed = computed(() =>
+  live.enabled.value && !live.beat.value
+    ? null
+    : timingChange(props.chart, trial.value, offsetOnly.value && !live.enabled.value),
+);
+function mode(match: boolean) {
+  setLive(false);
+  if (match !== offsetOnly.value) analyze(match);
+}
 const bpm = computed(() => trial.value.bpms[current.value].bpm);
 const short = (n: number) => +n.toFixed(3);
 
@@ -103,13 +114,34 @@ onMounted(() => {
         <small :title="name">{{ name }}</small>
         <button aria-label="关闭自动踩音" @click="emit('close')"><Icon name="close" /></button>
       </header>
-      <div class="release-tabs" v-if="hasNotes">
-        <button :aria-pressed="offsetOnly" @click="!offsetOnly && analyze(true)">校准偏移</button>
-        <button :aria-pressed="!offsetOnly" @click="offsetOnly && analyze(false)">
-          重新识别 BPM
+      <div class="release-tabs">
+        <button
+          v-if="hasNotes"
+          :aria-pressed="offsetOnly && !live.enabled.value"
+          :disabled="!!task"
+          @click="mode(true)"
+        >
+          校准偏移
+        </button>
+        <button
+          :aria-pressed="!offsetOnly && !live.enabled.value"
+          :disabled="!!task"
+          @click="mode(false)"
+        >
+          {{ hasNotes ? '重新识别 BPM' : '常规踩音' }}
+        </button>
+        <button
+          :aria-pressed="live.enabled.value"
+          :disabled="!!task"
+          @click="
+            setLive(true);
+            zoom = 4;
+          "
+        >
+          实录曲
         </button>
       </div>
-      <p v-if="offsetOnly">根据现有音符校准偏移，保留全部 BPM 和变速点。</p>
+      <p v-if="offsetOnly && !live.enabled.value">根据现有音符校准偏移，保留全部 BPM 和变速点。</p>
       <p v-else-if="hasNotes || props.chart.bpms.length > 1" class="release-warning">
         应用后将替换 BPM 和变速点。音符位置不变，实际播放时间会改变。
       </p>
@@ -122,6 +154,8 @@ onMounted(() => {
         :zoom
         :padding="0"
         :scan="task ? progress : null"
+        :live="live.enabled.value ? live : undefined"
+        @pause="pause"
         beats
         @seek="seek"
       />
@@ -143,7 +177,16 @@ onMounted(() => {
             <option v-for="n in [16, 8, 4, 2]" :key="n" :value="n">{{ n }} 秒</option>
           </select>
         </div>
-        <div class="timing-fields">
+        <LiveControls
+          v-if="live.enabled.value"
+          :live
+          :cursor
+          :playing
+          @pause="pause"
+          @seek="seek"
+          @loop="play"
+        />
+        <div v-else class="timing-fields">
           <label
             >当前 BPM
             <input
@@ -191,8 +234,9 @@ onMounted(() => {
       <p v-else-if="error || playError" role="alert">{{ error || playError }}</p>
       <p v-else-if="notice" role="status">{{ notice }}</p>
       <p v-else class="summary" role="status">
-        <template v-if="!offsetOnly">{{ trial.bpms.length - 1 }} 个变速点 · </template>偏移
-        {{ short(props.chart.metadata.offset_ms) }} → {{ short(trial.metadata.offset_ms) }} ms
+        <template v-if="!offsetOnly && !live.enabled.value"
+          >{{ trial.bpms.length - 1 }} 个变速点 · </template
+        >偏移 {{ short(props.chart.metadata.offset_ms) }} → {{ short(trial.metadata.offset_ms) }} ms
       </p>
       <footer>
         <button @click="emit('close')">取消</button>

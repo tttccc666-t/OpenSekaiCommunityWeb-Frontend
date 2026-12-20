@@ -3,6 +3,8 @@ import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { timecode } from './analysis';
 import { meterGrid, type Attack, type Clock, type Meter } from './engine/timing';
 import { motion, theme } from '../../lib/preferences';
+import BeatHandles from './BeatHandles.vue';
+import type { LiveTiming } from './useLiveTiming';
 const p = defineProps<{
   audio: AudioBuffer;
   padding: number;
@@ -13,8 +15,10 @@ const p = defineProps<{
   zoom: number;
   scan: number | null;
   beats: boolean;
+  live?: LiveTiming;
 }>();
-const emit = defineEmits<{ seek: [value: number] }>();
+const emit = defineEmits<{ seek: [value: number]; pause: [] }>();
+const width = ref(0);
 const canvas = ref<HTMLCanvasElement>();
 const bars = computed(() => meterGrid(p.meters));
 const duration = computed(() => p.padding + p.audio.duration);
@@ -41,6 +45,7 @@ function draw() {
     h = el.clientHeight,
     dpr = Math.min(devicePixelRatio || 1, 2);
   el.width = w * dpr;
+  width.value = w;
   el.height = h * dpr;
   ctx.scale(dpr, dpr);
   const base = left.value,
@@ -61,7 +66,7 @@ function draw() {
     }
   }
   const beats: { position: number; downbeat: boolean }[] = [];
-  if (p.beats) {
+  if (p.beats && !p.live) {
     const firstTick = Math.max(0, p.clock.tick(base));
     const lastTick = p.clock.tick(base + span.value);
     const first = bars.value.atTick(firstTick).measure;
@@ -182,6 +187,7 @@ watch(
     () => p.clock,
     () => p.padding,
     () => p.beats,
+    () => p.live,
     theme,
   ],
   requestDraw,
@@ -221,6 +227,16 @@ onBeforeUnmount(() => {
       aria-label="波形定位"
       :aria-valuetext="timecode(cursor, true)"
       @input="emit('seek', left + ($event.target as HTMLInputElement).valueAsNumber)"
+    />
+    <BeatHandles
+      v-if="live && width"
+      :live
+      :width
+      :left
+      :span
+      :meters
+      @pause="emit('pause')"
+      @seek="emit('seek', $event)"
     />
   </div>
 </template>

@@ -11,6 +11,7 @@ import sourceUrl from 'virtual:frontend-source';
 import { timecode } from './analysis';
 import { useStudio } from './useStudio';
 import WaveTimeline from './WaveTimeline.vue';
+import LiveControls from './LiveControls.vue';
 import TimingAdvanced from './TimingAdvanced.vue';
 import ChartExport from './ChartExport.vue';
 import './tools.css';
@@ -21,6 +22,8 @@ const {
   chartName,
   kind,
   chart,
+  live,
+  setLive,
   hits,
   filler,
   seconds,
@@ -138,6 +141,7 @@ function key(event: KeyboardEvent) {
     event.preventDefault();
     toggle();
   }
+  if (live.enabled.value) return;
   if (!filler.value && event.code === 'KeyT') tap();
   if (!filler.value && event.code === 'KeyJ') advanced.value = !advanced.value;
 }
@@ -295,6 +299,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
           :zoom="+zoom"
           :scan="scanning ? progress : null"
           :beats="!filler"
+          :live="!filler && live.enabled.value ? live : undefined"
+          @pause="pause"
           @seek="seek"
         />
 
@@ -345,7 +351,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
             <UiSelect
               v-model="zoom"
               label="波形范围"
-              :options="{ '0': '全曲', '30': '30 秒', '10': '10 秒', '2': '2 秒' }"
+              :options="{ '0': '全曲', '30': '30 秒', '10': '10 秒', '4': '4 秒', '2': '2 秒' }"
             />
             <UiSelect
               v-model="speed"
@@ -391,28 +397,58 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
           </div>
         </template>
         <div v-show="!filler">
-          <div class="tempo-row row between" v-if="!scanning && !chart.notes.length">
+          <div class="tempo-row row between" v-if="!scanning">
             <div class="tempo-switch" role="group" aria-label="速度模式">
               <button
+                v-if="chart.notes.length"
+                :aria-pressed="!live.enabled.value"
+                :disabled="!!task"
+                @click="setLive(false)"
+              >
+                常规校准
+              </button>
+              <button
+                v-else
                 type="button"
-                :aria-pressed="!fixed"
+                :aria-pressed="!live.enabled.value && !fixed"
                 :disabled="!!task"
                 title="重新检测全曲的速度与小节起点"
-                @click="setTempoMode(false)"
+                @click="
+                  setLive(false);
+                  setTempoMode(false);
+                "
               >
                 自动变速
               </button>
               <button
+                v-if="!chart.notes.length"
                 type="button"
-                :aria-pressed="fixed"
+                :aria-pressed="!live.enabled.value && fixed"
                 :disabled="!!task"
                 title="使用当前 BPM 替换全曲变速点"
-                @click="setTempoMode(true)"
+                @click="
+                  setLive(false);
+                  setTempoMode(true);
+                "
               >
                 固定 BPM
               </button>
+              <button
+                type="button"
+                :aria-pressed="live.enabled.value"
+                :disabled="!!task"
+                title="逐拍识别并拖动校准"
+                @click="setLive(true)"
+              >
+                实录曲
+              </button>
             </div>
-            <div class="row bar-align" role="group" aria-label="移动小节起点">
+            <div
+              v-if="!live.enabled.value && !chart.notes.length"
+              class="row bar-align"
+              role="group"
+              aria-label="移动小节起点"
+            >
               <b>小节起点</b>
               <div class="row">
                 <UiButton class="btn" size="md" :disabled="!!task" @click="shiftBar(-1)">
@@ -424,7 +460,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
               </div>
             </div>
           </div>
-          <div class="controls row" v-if="!scanning">
+          <LiveControls
+            v-if="live.enabled.value"
+            :live
+            :cursor
+            :playing
+            @pause="pause"
+            @seek="seek"
+            @loop="play"
+          />
+          <div class="controls row" v-else-if="!scanning">
             <div class="row" v-for="(label, key) in labels" :key="key">
               <b>{{ fixed && key === 'bpm' ? '全曲 BPM' : label }}</b>
               <div class="stepper">
@@ -473,7 +518,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
               >
             </div>
           </div>
-          <div v-show="!task" class="advanced">
+          <div v-if="!live.enabled.value" v-show="!task" class="advanced">
             <button class="row" :aria-expanded="advanced" @click="advanced = !advanced">
               <AppIcon name="arrow" :size="16" />变速与跳拍{{
                 chart.bpms.length > 1 ? ' · ' + chart.bpms.length + ' 段 BPM' : ''

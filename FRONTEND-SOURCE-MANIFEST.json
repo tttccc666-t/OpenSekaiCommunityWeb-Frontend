@@ -1159,9 +1159,19 @@
       "sha256": "d3b0f5b989e0ca2ab1788699df5d9aa9051ba7a45c464d50fbef006cf7168eaf"
     },
     {
+      "path": "web/src/features/tools/BeatHandles.vue",
+      "bytes": 6496,
+      "sha256": "a2e644d2bc994fd85e9308b6f7faf81531cd96737a838a12a8fe1cdd353dbc46"
+    },
+    {
       "path": "web/src/features/tools/ChartExport.vue",
       "bytes": 4573,
       "sha256": "d44f0cff48557b37825d454d86bdb5a18fda34aa2402187bcfce2fece513ef57"
+    },
+    {
+      "path": "web/src/features/tools/LiveControls.vue",
+      "bytes": 11041,
+      "sha256": "18704a4f47e1c805c21ab11cdbdb745ad0b6fdac0fb93d3a6f6dd222c2d521a9"
     },
     {
       "path": "web/src/features/tools/TimingAdvanced.vue",
@@ -1170,13 +1180,13 @@
     },
     {
       "path": "web/src/features/tools/ToolsPage.vue",
-      "bytes": 18267,
-      "sha256": "24f68abb4172e367a72743b1be210545e250c2075089867251ed59ecfdab52a4"
+      "bytes": 19621,
+      "sha256": "392ceb4cb0372be3c5e5ed5ff62cb3cc338f2290c86d9943a5c124ec02986aa8"
     },
     {
       "path": "web/src/features/tools/WaveTimeline.vue",
-      "bytes": 8839,
-      "sha256": "ac4a0a1fa026110b8aa09f4c94ab1fe18f275eac6781ad103e04e2969a3b3cd8"
+      "bytes": 9215,
+      "sha256": "b26c48410e26e11596ca2c172dd39951fab9c55747f3521c4061265931fa291e"
     },
     {
       "path": "web/src/features/tools/analysis.ts",
@@ -1290,8 +1300,8 @@
     },
     {
       "path": "web/src/features/tools/editor/TimingDialog.vue",
-      "bytes": 9054,
-      "sha256": "30e44a99ced21ed7a6b70b35572d7d5a1d8c72f73072c48dae9036ea432009dc"
+      "bytes": 10052,
+      "sha256": "7b60a7abb1c8bf7391185c9946a3d8453402553d05d37ef7ad68d64452944a46"
     },
     {
       "path": "web/src/features/tools/editor/assist.ts",
@@ -1969,14 +1979,19 @@
       "sha256": "2a9842492e78ddab5829b40b0eb2e0d549f69773632d81fda34617e83bef52a1"
     },
     {
+      "path": "web/src/features/tools/engine/liveBeats.ts",
+      "bytes": 15799,
+      "sha256": "4fd5a2a34f335181ee74f0661232321b62d2312f9640e2a5c32c99c9b89c581c"
+    },
+    {
       "path": "web/src/features/tools/engine/mmws.ts",
       "bytes": 10144,
       "sha256": "a55c5e46d2465ab63518769be941ef4837a5e15b159f9f193c11124c750ca972"
     },
     {
       "path": "web/src/features/tools/engine/timing.d.ts",
-      "bytes": 3460,
-      "sha256": "8b4fd8251863a2497dfd4451988084dffb02d21ac3afeea8141f87e97ab620f0"
+      "bytes": 3519,
+      "sha256": "9768185417b2629546a27fadac018cb64a014ef296a095c3154632d99a693e70"
     },
     {
       "path": "web/src/features/tools/engine/timing.js",
@@ -1985,13 +2000,18 @@
     },
     {
       "path": "web/src/features/tools/tools.css",
-      "bytes": 8155,
-      "sha256": "b960c8cadb9dbcf8c3d3ee8a5246f63d6e7a7b0cb3db701730778f68de069ba0"
+      "bytes": 8178,
+      "sha256": "a010e6913b93ac16de3c28aa46531f503cf252eba912a91e3716873be3bb2740"
+    },
+    {
+      "path": "web/src/features/tools/useLiveTiming.ts",
+      "bytes": 6616,
+      "sha256": "17d5b74900edf926ae1eca990af33cc7f52c993a825dfe02ed583107760643db"
     },
     {
       "path": "web/src/features/tools/useStudio.ts",
-      "bytes": 11391,
-      "sha256": "da28bf180570febc7ba43662f91cc1957f167c88d1b97138dfc6aec43678f516"
+      "bytes": 12199,
+      "sha256": "59020d1e746cb30aedd4429a3efa34b57d89638188b6d641eb38326164eb0019"
     },
     {
       "path": "web/src/features/tools/useTransport.ts",

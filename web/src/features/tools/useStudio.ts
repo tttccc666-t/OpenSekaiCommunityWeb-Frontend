@@ -10,6 +10,7 @@ import {
 } from './engine/timing';
 import { analyze, tapBpm } from './analysis';
 import { useTransport } from './useTransport';
+import { useLiveTiming } from './useLiveTiming';
 import type { Project } from './editor/project';
 import { decodeMedia, exportAudio, outputName, type AudioFormat } from './audioFiller';
 import { chartDownload, save, type ZipSettings, type Output } from './downloads';
@@ -44,7 +45,9 @@ export function useStudio() {
   const padding = computed(() => (filler.value && validBlank.value ? +seconds.value : 0));
   const base = computed(() => name.value.replace(/\.[^.]+$/, '') || 'audio');
   const leading = computed(() => (audio.value ? silenceAtStart(audio.value) : 0));
-  const clock = computed(() => gridClock(chart.value.bpms, chart.value.metadata.offset_ms));
+  const live = useLiveTiming(chart, audio, hits);
+  const { trial } = live;
+  const clock = computed(() => gridClock(trial.value.bpms, trial.value.metadata.offset_ms));
   const player = useTransport(
     audio,
     padding,
@@ -55,6 +58,25 @@ export function useStudio() {
   let controller: AbortController | undefined;
   let taps: number[] = [];
   let original: Chart | undefined;
+  let savedZoom = '0';
+  function setLive(on: boolean) {
+    if (task.value || !audio.value || live.enabled.value === on) return;
+    player.pause();
+    clearStatus();
+    advanced.value = false;
+    if (on) {
+      savedZoom = zoom.value;
+      zoom.value = '4';
+    } else zoom.value = savedZoom;
+    live.toggle(on, player.cursor.value);
+    const target = live.beat.value?.time;
+    if (
+      on &&
+      target !== undefined &&
+      Math.floor(target / 4) !== Math.floor(player.cursor.value / 4)
+    )
+      player.seek(target);
+  }
   function cancel() {
     controller?.abort();
     controller = undefined;
@@ -114,6 +136,11 @@ export function useStudio() {
     }
   }
   function scan() {
+    if (live.enabled.value) {
+      player.pause();
+      live.detect(player.cursor.value);
+      return;
+    }
     return scanTempo(fixed.value);
   }
   async function scanTempo(lock: boolean) {
@@ -234,7 +261,7 @@ export function useStudio() {
   }
   const current = computed(() => {
     const tick = clock.value.tick(player.cursor.value),
-      rows = chart.value.bpms;
+      rows = trial.value.bpms;
     let begin = 0,
       end = rows.length;
     while (begin + 1 < end) {
@@ -318,7 +345,7 @@ export function useStudio() {
         type,
         base.value,
         buffer,
-        chart.value,
+        trial.value,
         leading.value,
         { ...details },
         preroll,
@@ -337,7 +364,9 @@ export function useStudio() {
     name,
     chartName,
     kind,
-    chart,
+    chart: trial,
+    live,
+    setLive,
     hits,
     filler,
     seconds,
