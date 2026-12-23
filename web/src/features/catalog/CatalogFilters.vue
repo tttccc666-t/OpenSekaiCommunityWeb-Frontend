@@ -122,59 +122,28 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="catalog-toolbar">
-    <form class="catalog-search-form" role="search" @submit.prevent="emit('submit')">
-      <GlisseControl
-        v-if="surfaceStyle === 'glass'"
-        id="catalog-search"
-        v-model="model.q"
-        kind="search"
-        label="搜索曲名、谱师或标签"
-        placeholder="曲名、谱师或 #标签"
-        :max-length="100"
-        class="catalog-glass-search"
-      />
-      <label v-else class="catalog-search-input input">
-        <AppIcon name="search" />
-        <input
-          id="catalog-search"
-          v-model="model.q"
-          maxlength="100"
-          type="search"
-          placeholder="曲名、谱师或 #标签"
-          aria-label="搜索曲名、谱师或标签"
-        />
-      </label>
-      <GlisseControl
-        v-if="surfaceStyle === 'glass'"
-        kind="button"
-        label="搜索"
-        type="submit"
-        variant="filled"
-      />
-      <button v-else class="btn btn-primary catalog-search-submit" type="submit">搜索</button>
-      <GlisseControl
-        v-if="surfaceStyle === 'glass'"
-        kind="button"
-        label="筛选"
-        icon="filter"
-        class="catalog-glass-filter"
-        aria-haspopup="dialog"
-        :aria-expanded="dialogOpen"
-        @activate="openDialog"
-      />
-      <button
-        v-else
-        class="btn btn-outline catalog-filter-toggle"
-        type="button"
-        aria-haspopup="dialog"
-        aria-controls="catalog-filter-dialog"
-        :aria-expanded="dialogOpen"
-        @click="openDialog"
-      >
-        <AppIcon name="filter" />筛选
-        <span v-if="advancedCount" class="catalog-filter-count">{{ advancedCount }}</span>
-      </button>
-    </form>
+    <GlisseControl
+      v-if="surfaceStyle === 'glass'"
+      kind="button"
+      label="筛选"
+      icon="filter"
+      class="catalog-glass-filter"
+      aria-haspopup="dialog"
+      :aria-expanded="dialogOpen"
+      @activate="openDialog"
+    />
+    <button
+      v-else
+      class="btn btn-outline catalog-filter-toggle"
+      type="button"
+      aria-haspopup="dialog"
+      aria-controls="catalog-filter-dialog"
+      :aria-expanded="dialogOpen"
+      @click="openDialog"
+    >
+      <AppIcon name="filter" />筛选
+      <span v-if="advancedCount" class="catalog-filter-count">{{ advancedCount }}</span>
+    </button>
     <div class="catalog-filter-summary">
       <label class="catalog-zone-select">
         <span class="sr-only">分区</span>
@@ -281,44 +250,16 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
 }
 .catalog-toolbar {
-  margin: 0 0 22px;
-}
-.catalog-search-form {
   display: flex;
-  align-items: stretch;
-  gap: 10px;
-}
-.catalog-glass-search {
-  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  flex: 1 1 375px;
   min-width: 0;
-}
-.catalog-glass-search :deep(.lg-input) {
-  max-width: none;
 }
 .catalog-glisse-overlay :deep([data-glisse-vue-slot]) {
   padding: 20px;
-}
-.catalog-search-input {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-  gap: 10px;
-  color: var(--color-primary);
-  background: var(--color-base-100);
-}
-.catalog-search-input input {
-  min-width: 0;
-  width: 100%;
-  background: transparent;
-  color: var(--color-base-content);
-  outline: none;
-  border: 0;
-  font: inherit;
-}
-.catalog-search-input:focus-within {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
 }
 .catalog-filter-toggle {
   color: var(--color-primary);
@@ -344,15 +285,13 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 .catalog-filter-summary {
-  margin-top: 10px;
+  order: -1;
 }
-.tablet-layout .catalog-filter-summary {
-  margin-top: 14px;
+@media (width < 960px) {
+  .catalog-filter-summary {
+    flex: 1 1 180px;
+  }
 }
-.tablet-layout .catalog-toolbar {
-  margin-bottom: 28px;
-}
-.tablet-layout .catalog-search-form :is(.btn, .input),
 .tablet-layout .catalog-filter-summary .catalog-default-summary {
   font-size: 1rem;
 }
@@ -362,12 +301,12 @@ onBeforeUnmount(() => {
 }
 .catalog-zone-select select,
 .catalog-filter-chip {
-  min-height: 32px;
+  min-height: 38px;
   border: 0;
   border-radius: 9px;
   color: var(--color-primary);
   background: var(--color-secondary);
-  font-size: calc(12px * var(--ui-font-scale, 1));
+  font-size: calc(13px * var(--ui-font-scale, 1));
 }
 .catalog-zone-select select {
   padding: 5px 26px 5px 12px;
@@ -393,13 +332,13 @@ onBeforeUnmount(() => {
   border: 0;
   background: none;
   color: var(--color-primary);
-  font-size: calc(12px * var(--ui-font-scale, 1));
+  font-size: calc(13px * var(--ui-font-scale, 1));
   min-height: 32px;
   padding: 0 4px;
   cursor: pointer;
 }
 .catalog-default-summary {
-  font-size: calc(12px * var(--ui-font-scale, 1));
+  font-size: calc(13px * var(--ui-font-scale, 1));
   color: color-mix(in srgb, var(--color-base-content) 60%, transparent);
 }
 .catalog-filter-dialog {
@@ -476,20 +415,12 @@ onBeforeUnmount(() => {
   gap: 16px;
   padding-top: 8px;
 }
+@media (max-width: 380px) {
+  .catalog-default-summary {
+    display: none;
+  }
+}
 @media (max-width: 560px) {
-  .catalog-glass-search :deep(input) {
-    font-size: 1rem;
-  }
-  .catalog-search-form {
-    gap: 8px;
-  }
-  .catalog-search-input {
-    min-height: 44px;
-  }
-  .catalog-search-input input {
-    font-size: max(16px, 1rem);
-  }
-  .catalog-search-submit,
   .catalog-filter-toggle {
     padding-inline: 10px;
   }

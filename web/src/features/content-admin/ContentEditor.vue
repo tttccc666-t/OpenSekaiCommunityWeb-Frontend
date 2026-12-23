@@ -59,6 +59,7 @@ const {
   cancelUpload,
   fields: eventFields,
 } = useEventDraft();
+const reviewing = ref(false);
 const saving = computed(() => props.busy || uploading.value);
 const locked = computed(() => saving.value || props.uncertain);
 watch(
@@ -143,7 +144,7 @@ onBeforeUnmount(() => {
   restoreNativeScroll();
 });
 async function submit() {
-  if (saving.value) return;
+  if (reviewing.value || saving.value) return;
   if (props.resource === 'events' && !(await prepare(props.csrf))) return;
   if (!props.open || saving.value) return;
   const fields =
@@ -193,13 +194,16 @@ function remove() {
   <component
     :is="glass ? GlisseSurface : 'dialog'"
     ref="dialog"
-    :class="glass ? 'content-glass-editor' : 'content-editor'"
+    :class="[
+      glass ? 'content-glass-editor' : 'content-editor',
+      { 'editing-event': resource === 'events' },
+    ]"
     v-bind="
       glass
         ? {
             kind: 'modal',
             open,
-            title: `${item ? '编辑' : '新建'}${label}`,
+            label: `${item ? '编辑' : '新建'}${label}`,
             closeButton: false,
             dismissible: !saving,
           }
@@ -212,7 +216,7 @@ function remove() {
   >
     <header class="content-editor-heading">
       <div>
-        <h2 v-if="!glass" id="content-editor-title">{{ item ? '编辑' : '新建' }}{{ label }}</h2>
+        <h2 id="content-editor-title">{{ item ? '编辑' : '新建' }}{{ label }}</h2>
         <p class="content-muted">
           {{ item ? `记录 #${item.id}，保存前会检查内容版本。` : '保存后将按当前展示设置发布。' }}
         </p>
@@ -231,37 +235,49 @@ function remove() {
     <form @submit.prevent="submit">
       <fieldset class="content-editor-fields" :disabled="locked">
         <template v-if="resource === 'announcements' || resource === 'events'">
-          <label>标题<input v-model="draft.title" class="input" maxlength="120" required /></label>
-          <label v-if="resource === 'events'"
-            >活动简介<textarea
-              v-model="draft.summary"
-              class="textarea"
-              maxlength="2000"
-              rows="3"
-              required
-            />
-          </label>
-          <div v-if="resource === 'events'" class="content-field-pair">
-            <label
-              >开始时间<input
-                v-model="draft.startsAt"
-                class="input"
-                type="datetime-local"
-                step="1"
-                required /></label
-            ><label
-              >结束时间<input
-                v-model="draft.endsAt"
-                class="input"
-                type="datetime-local"
-                step="1"
+          <label class="content-title"
+            >{{ resource === 'events' ? '活动标题' : '标题'
+            }}<input v-model="draft.title" class="input" maxlength="120" required
+          /></label>
+          <EventFields
+            v-if="resource === 'events' && open"
+            :draft="settings"
+            :title="draft.title"
+            :starts-at="draft.startsAt"
+            :ends-at="draft.endsAt"
+            :locked="locked"
+            :csrf="csrf"
+            v-model:summary="draft.summary"
+            @reviewing="reviewing = $event"
+          >
+            <label class="event-summary"
+              >活动简介<textarea
+                v-model="draft.summary"
+                class="textarea"
+                maxlength="2000"
+                rows="3"
                 required
-            /></label>
-          </div>
-          <p v-if="resource === 'events'" class="content-muted">
-            时间以北京时间（UTC+8）保存。活动结束前不会向成员展示结果。
-          </p>
-          <EventFields v-if="resource === 'events' && open" :draft="settings" />
+              />
+            </label>
+            <div class="content-field-pair">
+              <label
+                >开始时间<input
+                  v-model="draft.startsAt"
+                  class="input"
+                  type="datetime-local"
+                  step="1"
+                  required /></label
+              ><label
+                >结束时间<input
+                  v-model="draft.endsAt"
+                  class="input"
+                  type="datetime-local"
+                  step="1"
+                  required
+              /></label>
+            </div>
+            <p class="content-muted">时间以北京时间（UTC+8）保存。活动结束前不会向成员展示结果。</p>
+          </EventFields>
           <div class="content-markdown-toolbar">
             <b>{{ resource === 'announcements' ? '公告正文' : '活动结果（可选）' }}</b
             ><UiButton
@@ -397,11 +413,12 @@ function remove() {
       </section>
       <p v-if="mediaError" class="content-error" role="alert">{{ mediaError }}</p>
       <footer class="content-editor-footer">
+        <small v-if="reviewing" class="content-muted">请先应用或放弃 AI 草稿。</small>
         <UiButton
           v-if="item && !confirmDelete"
           class="btn btn-ghost content-danger"
           type="button"
-          :disabled="locked"
+          :disabled="locked || reviewing"
           @click="confirmDelete = true"
         >
           <ContentActionIcon name="trash" />删除</UiButton
@@ -426,7 +443,7 @@ function remove() {
           v-if="!confirmDelete"
           class="btn btn-primary"
           type="submit"
-          :disabled="saving"
+          :disabled="saving || reviewing"
           :loading="saving"
         >
           <span

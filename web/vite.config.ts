@@ -10,6 +10,14 @@ export default defineConfig({
     manifest: true,
     sourcemap: false,
     assetsDir: 'assets',
+    modulePreload: {
+      // Lazy pages share the shell's runtime. The single HTML entry has already
+      // loaded it; asking WebKit to preload it again produces unused requests.
+      resolveDependencies: (_, dependencies, { hostType }) =>
+        hostType === 'js'
+          ? dependencies.filter((file) => !/^assets\/index-[\w-]+\.js$/.test(file))
+          : dependencies,
+    },
     chunkSizeWarningLimit: 250,
   },
   server: {

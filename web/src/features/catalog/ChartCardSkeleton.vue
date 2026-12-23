@@ -6,7 +6,7 @@ defineProps<{ compact?: boolean }>();
     <div class="skeleton-cover" />
     <div class="skeleton-body">
       <div class="skeleton-title" />
-      <div class="skeleton-subtitle" />
+      <div v-if="!compact" class="skeleton-subtitle" />
       <div class="skeleton-author">
         <span />
         <div />
@@ -70,6 +70,21 @@ defineProps<{ compact?: boolean }>();
   height: 15px;
   width: 45%;
   border-radius: 4px;
+}
+.compact {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.compact .skeleton-cover {
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+.compact .skeleton-body {
+  padding: 10px 2px 0;
+}
+.compact .skeleton-author {
+  margin-top: 6px;
 }
 .compact .skeleton-author,
 .compact .skeleton-author > span {

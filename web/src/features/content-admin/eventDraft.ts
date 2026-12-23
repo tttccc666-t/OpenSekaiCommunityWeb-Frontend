@@ -1,3 +1,4 @@
+import { isEventDesign, type EventDesign } from '../community/eventDesign';
 import { reactive, ref, onScopeDispose } from 'vue';
 import { requestJson, RequestError } from '../../lib/http';
 import { eventImage, type EventMode } from '../community/eventProfile';
@@ -33,6 +34,9 @@ export function chooseArt(art: Artwork, input: HTMLInputElement) {
   const file = input.files?.[0];
   input.value = '';
   if (!file) return;
+  stageArt(art, file);
+}
+export function stageArt(art: Artwork, file: File) {
   // Some browsers leave WebP MIME empty. The server still checks the actual bytes.
   const knownImage = ['image/png', 'image/webp', 'image/jpeg'].includes(file.type);
   const unknownType = !file.type || file.type === 'application/octet-stream';
@@ -55,6 +59,10 @@ function eventDraft(item?: EventItem) {
     theme: p?.theme ?? '',
     songs: p?.songs.join('\n') ?? '',
     rulesMarkdown: p?.rulesMarkdown ?? '',
+    campaign: (isEventDesign(p?.campaign) ? JSON.parse(JSON.stringify(p.campaign)) : undefined) as
+      | EventDesign
+      | undefined,
+    hadCampaign: !!p?.campaign,
     hasEntries: item?.hasEntries ?? false,
     banner: artwork('banner', p?.bannerRef ?? p?.bannerUrl, p?.bannerUrl),
     logo: artwork('title', p?.titleImageRef ?? p?.titleImageUrl, p?.titleImageUrl),
@@ -159,6 +167,9 @@ export function useEventDraft() {
       theme: s.mode === 'theme' ? s.theme : '',
       songs: s.mode === 'limited' ? s.songs : '',
       rulesMarkdown: s.rulesMarkdown,
+      ...(s.campaign || s.hadCampaign
+        ? { campaign: s.campaign ? JSON.stringify(s.campaign) : '' }
+        : {}),
       bannerUrl: s.banner.reference,
       titleImageUrl: s.logo.reference,
     };

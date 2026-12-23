@@ -236,7 +236,7 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
               type="number"
               min="0"
               max="86400"
-              step="0.01"
+              step="any"
               :disabled="target.permission === 'cocreator'"
           /></label>
         </div>

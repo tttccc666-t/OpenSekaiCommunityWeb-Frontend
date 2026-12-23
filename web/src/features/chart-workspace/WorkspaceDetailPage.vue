@@ -7,7 +7,9 @@ import { useRoute } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
 import RevisionLinks from '../chart-history/RevisionLinks.vue';
 import { useAccount } from '../account/useAccount';
-import AudioPlayer from '../charts/AudioPlayer.vue';
+import { usePlaybackFocus } from '../../lib/playbackFocus';
+import PreviewButton from '../charts/PreviewButton.vue';
+import { workspaceTrack } from '../charts/previewSession';
 import ConfirmationImage from '../charts/ConfirmationImage.vue';
 import { useWorkspaceDetail } from './useWorkspace';
 const account = useAccount(),
@@ -22,6 +24,9 @@ const id = computed(() =>
 const preview = ref(''),
   download = ref('');
 const videoError = ref(false);
+const video = ref<HTMLVideoElement>();
+const videoFocus = usePlaybackFocus(() => video.value?.pause());
+const audio = computed(() => detail.value && workspaceTrack(detail.value));
 const canReplace = computed(() => {
   const user = account.session.value?.user,
     chart = detail.value;
@@ -93,6 +98,7 @@ async function grant(isPreview: boolean) {
         </p>
         <small>发布于 {{ detail.createdAt }} · 第 {{ detail.revision }} 版</small>
         <div class="private-actions">
+          <PreviewButton v-if="audio" :track="audio" />
           <UiLink
             v-if="detail.canManage"
             class="btn btn-outline"
@@ -160,14 +166,6 @@ async function grant(isPreview: boolean) {
         >
       </dl>
     </section>
-    <AudioPlayer
-      v-if="detail.audioUrl"
-      :key="`${detail.chartId}-${detail.revision}`"
-      :src="detail.audioUrl"
-      :mime-type="detail.audioMimeType"
-      :duration-sec="detail.durationSec"
-      :filler-sec="detail.fillerSec"
-    />
     <section v-if="detail.imageUrl" v-glass-panel class="private-panel">
       <h2>谱面确认图</h2>
       <ConfirmationImage :src="detail.imageUrl" :title="detail.title" />
@@ -175,6 +173,9 @@ async function grant(isPreview: boolean) {
     <section v-if="detail.videoUrl" v-glass-panel class="private-panel">
       <h2>歌曲视频</h2>
       <video
+        ref="video"
+        @play="videoFocus.claim"
+        @pause="videoFocus.release"
         :key="`${detail.chartId}-${detail.revision}`"
         :src="detail.videoUrl"
         controls

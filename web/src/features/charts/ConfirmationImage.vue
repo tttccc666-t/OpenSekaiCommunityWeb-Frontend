@@ -24,6 +24,7 @@ const props = defineProps<{
   src: string;
   title: string;
   compact?: boolean;
+  embedded?: boolean;
   editable?: boolean;
   autoOpen?: boolean;
   annotations?: ReviewAnnotation[];
@@ -41,6 +42,12 @@ const dialog = ref<HTMLDialogElement>();
 const stage = ref<HTMLDivElement>();
 const open = ref(false);
 const failed = ref(false);
+defineExpose({
+  failed,
+  enlarge: () => {
+    if (!failed.value) open.value = true;
+  },
+});
 const natural = ref({ width: 0, height: 0 });
 const viewport = ref({ width: 0, height: 0 });
 const transform = ref<ImageTransform>({ x: 0, y: 0, scale: 1 });
@@ -290,14 +297,15 @@ onBeforeUnmount(() => {
   </div>
   <button
     v-else
-    v-glass-panel
+    v-glass-panel="!embedded"
     class="confirmation-trigger"
-    :class="{ 'confirmation-compact': compact }"
+    :class="{ 'confirmation-compact': compact, 'confirmation-embedded': embedded }"
     type="button"
     :aria-label="editable ? '框选批注' : reviewing ? '查看审核批注' : '放大查看谱面确认图'"
     @click="open = true"
   >
     <img :src="src" loading="lazy" alt="谱面确认图缩略视图" @error="failed = true" /><span
+      v-if="!embedded"
       ><AppIcon :name="editable ? 'edit' : 'expand'" :size="17" />{{
         editable ? '框选批注' : reviewing ? '查看审核批注' : compact ? '放大' : '放大查看确认图'
       }}</span
@@ -460,6 +468,17 @@ onBeforeUnmount(() => {
   margin-top: 18px;
   font-size: 0.75rem;
   color: var(--color-primary);
+}
+.confirmation-trigger.confirmation-embedded {
+  padding: 16px 0 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+.confirmation-embedded > img {
+  width: 100%;
+  max-height: clamp(260px, 34cqi, 460px);
+  border-radius: 6px;
 }
 .confirmation-trigger.confirmation-compact {
   padding: 8px;

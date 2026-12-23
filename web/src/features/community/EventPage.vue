@@ -9,6 +9,8 @@ import ChartCard from '../catalog/ChartCard.vue';
 import CommunityState from './CommunityState.vue';
 import SafeMarkdown from './SafeMarkdown.vue';
 import EventParticipation from '../event-actions/EventParticipation.vue';
+import CampaignStory from './CampaignStory.vue';
+import { isEventDesign, legible } from './eventDesign';
 import EventBanner from './EventBanner.vue';
 import { modeLabels } from './eventProfile';
 import { dateText, detailId, pageNumber, parseListFilter, phaseLabel } from './query';
@@ -18,6 +20,37 @@ const router = useRouter();
 const content = useCommunity('event');
 const id = computed(() => detailId(route.query.id));
 const event = computed(() => content.result.value?.event);
+const design = computed(() => {
+  const d = event.value?.profile?.campaign;
+  return isEventDesign(d) ? d : undefined;
+});
+// Continue dark chapter palettes through the working controls. Light posters
+// resolve into the night surface so the fixed metadata stays readable.
+const eventPalette = computed(() => {
+  const page = design.value;
+  if (!page) return;
+  const end = page.sections.at(-1)!.style.backgroundColor;
+  const night = legible(end, '#c1c3d8') === '#c1c3d8' ? end : '#0e132c';
+  const accent = legible(night, page.accentColor);
+  return {
+    '--event-night': night,
+    '--event-end': end,
+    '--event-accent': accent,
+    '--event-on-accent': legible(accent, '#0e132c'),
+  };
+});
+const action = computed(() => {
+  switch (event.value?.phase) {
+    case 'active':
+      return { text: '参加活动', view: 'join' };
+    case 'ended':
+      return { text: '查看结果', view: 'results' };
+    case 'upcoming':
+      return { text: '查看规则', view: 'rules' };
+    default:
+      return null;
+  }
+});
 const entries = computed(() => content.result.value?.entries);
 const mode = computed(() => event.value?.profile?.mode ?? 'open');
 const songs = computed(() => event.value?.profile?.songs ?? []);
@@ -60,7 +93,9 @@ function apply() {
 function go(page: number) {
   void router.push({ path: '/event', query: query(page, applied.value), hash: '#event-content' });
 }
-async function openPanel(view: string) {
+async function openPanel() {
+  const view = action.value?.view;
+  if (!view) return;
   await router.push(tabLink(view));
   await nextTick();
   focusPanel();
@@ -74,11 +109,18 @@ async function share() {
   const url = new URL(href, location.href).href;
   try {
     await navigator.clipboard.writeText(url);
-    shared.value = '活动链接已复制';
+    if (href === router.resolve({ path: '/event', query: { id: String(id.value) } }).href)
+      shared.value = '活动链接已复制';
   } catch {
-    shared.value = url;
+    if (href === router.resolve({ path: '/event', query: { id: String(id.value) } }).href)
+      shared.value = url;
   }
 }
+watch(shared, (message, _, cleanup) => {
+  if (message !== '活动链接已复制') return;
+  const timer = setTimeout(() => (shared.value = ''), 2800);
+  cleanup(() => clearTimeout(timer));
+});
 watch(id, () => {
   showParticipation.value = false;
   shared.value = '';
@@ -88,7 +130,15 @@ watch(id, () => {
 watch(
   () => event.value?.id,
   (loaded) => {
-    if (loaded && active.value === 'join') focusPanel();
+    if (
+      loaded &&
+      (active.value !== 'entries' ||
+        route.hash === '#event-content' ||
+        track.value ||
+        applied.value ||
+        pageNumber(route.query.page) > 1)
+    )
+      focusPanel();
   },
   { flush: 'post' },
 );
@@ -118,15 +168,21 @@ watch(
 </script>
 <template>
   <div class="event-nav">
-    <RouterLink to="/events" class="community-back"
-      ><AppIcon name="arrow" :size="16" />全部活动</RouterLink
+    <RouterLink to="/" class="event-home"><AppIcon name="right" :size="20" />返回主站</RouterLink>
+    <button
+      v-if="event"
+      class="event-share"
+      type="button"
+      title="复制活动链接"
+      aria-label="复制活动链接"
+      @click="share"
     >
-    <button v-if="event" type="button" class="event-share" @click="share">
-      <AppIcon name="link" :size="16" />复制活动链接
+      <AppIcon :name="shared === '活动链接已复制' ? 'check' : 'share'" :size="19" />
     </button>
   </div>
   <p v-if="shared" role="status" class="share-status">{{ shared }}</p>
   <CommunityState
+    :class="{ 'event-status': !event }"
     :pending="content.pending.value && !event"
     :error="id ? (!event ? content.error.value : '') : '活动链接不完整，请从活动列表重新打开。'"
     :empty="!event"
@@ -135,302 +191,427 @@ watch(
     icon="trophy"
     @retry="refresh"
   >
-    <article v-if="event" class="event-special">
+    <article
+      v-if="event"
+      class="event-special"
+      :class="{ designed: !!design }"
+      :style="eventPalette"
+    >
+      <CampaignStory
+        v-if="design"
+        :design="design"
+        :title="event.title"
+        :starts-at="event.startsAt"
+        :ends-at="event.endsAt"
+        :banner-url="event.profile?.bannerUrl"
+        :title-image-url="event.profile?.titleImageUrl"
+        :action="action?.text"
+        @activate="openPanel"
+      />
       <EventBanner
+        v-else
+        :campaign-title="event.title"
         :banner-url="event.profile?.bannerUrl"
         :title-image-url="event.profile?.titleImageUrl"
       />
-      <header class="event-overview">
-        <div class="event-name">
-          <h1>{{ event.title }}</h1>
-          <span class="community-phase" :class="'phase-' + event.phase">{{
-            phaseLabel[event.phase]
-          }}</span>
-        </div>
-        <UiButton
-          v-if="event.phase !== 'unknown'"
-          class="btn btn-primary event-cta"
-          variant="filled"
-          type="button"
-          @click="
-            openPanel(
-              event.phase === 'active' ? 'join' : event.phase === 'ended' ? 'results' : 'rules',
-            )
-          "
-        >
-          <AppIcon
-            :name="event.phase === 'ended' ? 'trophy' : event.phase === 'active' ? 'play' : 'info'"
-            :size="18"
-          />
-          {{
-            event.phase === 'active'
-              ? '参加活动'
-              : event.phase === 'ended'
-                ? '查看结果'
-                : '查看规则'
-          }}
-        </UiButton>
-        <div class="event-facts">
+      <div class="event-wrap">
+        <header class="event-overview">
+          <UiButton
+            v-if="action"
+            class="btn btn-primary event-cta"
+            layout-class="event-cta"
+            variant="filled"
+            type="button"
+            @click="openPanel"
+          >
+            {{ action.text }} <AppIcon name="right" :size="20" />
+          </UiButton>
+          <div class="event-facts">
+            <span class="phase" :class="'phase-' + event.phase">{{ phaseLabel[event.phase] }}</span>
+            <span
+              ><AppIcon :name="mode === 'limited' ? 'music' : 'trophy'" :size="18" />{{
+                modeLabels[mode]
+              }}</span
+            >
+            <span title="北京时间"
+              ><AppIcon name="calendar" :size="18" />{{ dateText(event.startsAt, true) }} —
+              {{ dateText(event.endsAt, true) }}</span
+            >
+            <span><AppIcon name="users" :size="18" />{{ event.entryCount }} 个公开参赛谱面</span>
+          </div>
+          <p v-if="event.summary" class="event-description">{{ event.summary }}</p>
+        </header>
+        <div v-if="mode !== 'open'" class="event-focus">
           <span
             ><AppIcon :name="mode === 'limited' ? 'music' : 'trophy'" :size="18" />{{
-              modeLabels[mode]
+              mode === 'limited' ? '限定曲目' : '创作主题'
             }}</span
           >
-          <span title="北京时间"
-            ><AppIcon name="calendar" :size="18" />{{ dateText(event.startsAt, true) }} —
-            {{ dateText(event.endsAt, true) }}</span
-          >
-          <span><AppIcon name="users" :size="18" />{{ event.entryCount }} 个公开参赛谱面</span>
+          <strong>{{ mode === 'limited' ? songs.join(' / ') : event.profile?.theme }}</strong>
         </div>
-        <p v-if="event.summary" class="event-description">{{ event.summary }}</p>
-      </header>
-      <div v-if="mode !== 'open'" class="event-focus">
-        <span
-          ><AppIcon :name="mode === 'limited' ? 'music' : 'trophy'" :size="18" />{{
-            mode === 'limited' ? '限定曲目' : '创作主题'
-          }}</span
-        >
-        <strong>{{ mode === 'limited' ? songs.join(' / ') : event.profile?.theme }}</strong>
-        <small>{{
-          mode === 'limited'
-            ? '广场合并展示同曲参赛作品，活动结束后保留合集。'
-            : '曲目不限，请围绕活动主题创作。'
-        }}</small>
-      </div>
-      <div id="event-content" ref="panel" tabindex="-1" class="event-content">
-        <nav class="event-tabs" aria-label="活动栏目">
-          <RouterLink
-            v-for="tab in tabs"
-            :key="tab.key"
-            :to="tabLink(tab.key)"
-            :class="{ 'current-panel': active === tab.key }"
-            :aria-current-value="active === tab.key ? 'page' : 'false'"
-            >{{ tab.label }}</RouterLink
-          >
-        </nav>
-        <section v-if="active === 'rules'" v-glass-panel class="community-panel event-text">
-          <h2>活动规则</h2>
-          <SafeMarkdown v-if="event.profile?.rulesMarkdown" :source="event.profile.rulesMarkdown" />
-          <p v-else>主办方暂未补充规则，参加前请阅读活动简介。</p>
-          <h3>报名须知</h3>
-          <p>报名时间以北京时间为准。请选择自己上传并公开的谱面；共同作者不能代为报名。</p>
-          <p v-if="mode === 'limited'">
-            以谱面包 manifest.json 中的 title
-            为准，忽略英文大小写、全半角英数字和多余空格。重传后仍需符合指定曲目。
-          </p>
-        </section>
-        <div v-if="showParticipation" v-show="active === 'join'">
-          <EventParticipation
-            :key="event.id"
-            :event-id="event.id"
-            :limited="mode === 'limited'"
-            @joined="refresh"
-          />
-        </div>
-        <section
-          v-if="active === 'results' && event.phase === 'ended'"
-          v-glass-panel
-          class="community-panel event-text"
-          aria-labelledby="event-results-title"
-        >
-          <h2 id="event-results-title"><AppIcon name="trophy" />活动结果</h2>
-          <SafeMarkdown v-if="event.resultsMarkdown" :source="event.resultsMarkdown" />
-          <p v-else class="community-muted">活动已结束，暂未发布结果说明。</p>
-        </section>
-        <section v-if="active === 'entries'" aria-label="参赛谱面">
-          <div v-if="songs.length > 1" class="track-filter" role="group" aria-label="按曲目查看">
-            <RouterLink
-              :class="{ chosen: !track }"
-              :aria-current-value="!track ? 'true' : 'false'"
-              :to="{ path: '/event', query: query(1, applied, 0) }"
-              >全部曲目</RouterLink
+        <div id="event-content" ref="panel" tabindex="-1" class="event-content">
+          <div class="event-toolbar">
+            <nav class="event-tabs" aria-label="活动栏目">
+              <RouterLink
+                v-for="tab in tabs"
+                :key="tab.key"
+                :to="tabLink(tab.key)"
+                :class="{ 'current-panel': active === tab.key }"
+                :aria-current-value="active === tab.key ? 'page' : 'false'"
+                >{{ tab.label }}</RouterLink
+              >
+            </nav>
+            <form
+              v-if="active === 'entries'"
+              class="event-entry-search"
+              role="search"
+              @submit.prevent="apply"
             >
-            <RouterLink
-              v-for="(song, index) in songs"
-              :key="song"
-              :class="{ chosen: track === index + 1 }"
-              :aria-current-value="track === index + 1 ? 'true' : 'false'"
-              :to="{ path: '/event', query: query(1, applied, index + 1) }"
-              >{{ song }}</RouterLink
-            >
+              <label class="search-field input"
+                ><AppIcon name="search" /><input
+                  v-model="q"
+                  type="search"
+                  maxlength="100"
+                  placeholder="搜索参赛曲名或谱师"
+                  aria-label="搜索参赛曲名或谱师" /></label
+              ><UiButton
+                variant="filled"
+                class="btn btn-primary"
+                type="submit"
+                :disabled="content.pending.value"
+              >
+                搜索
+              </UiButton>
+            </form>
           </div>
-          <form class="event-entry-search" role="search" @submit.prevent="apply">
-            <label class="search-field input"
-              ><AppIcon name="search" /><input
-                v-model="q"
-                type="search"
-                maxlength="100"
-                placeholder="搜索参赛曲名或谱师"
-                aria-label="搜索参赛曲名或谱师" /></label
-            ><UiButton
-              variant="filled"
-              class="btn btn-primary"
-              type="submit"
-              :disabled="content.pending.value"
-            >
-              搜索
-            </UiButton>
-          </form>
-          <p v-if="entries" class="entry-count">
-            {{ entries.total }} 个{{ track || applied ? '匹配的' : '' }}参赛谱面
-          </p>
-          <CommunityState
-            :pending="content.pending.value"
-            :error="content.error.value"
-            :empty="!entries?.items.length"
-            empty-title="暂无符合条件的参赛谱面"
-            empty-description="目前没有匹配的公开参赛作品，可更换关键词再试。"
-            icon="music"
-            @retry="refresh"
-            ><div class="event-entry-grid">
-              <div v-for="entry in entries?.items" :key="entry.chart.id" class="event-entry">
-                <ChartCard :chart="entry.chart" />
-                <div class="entry-meta">
-                  <span>提交于 {{ dateText(entry.submittedAt) }}</span
-                  ><template v-if="event.phase === 'ended'"
-                    ><span v-if="entry.reviewStatus">{{ reviewLabels[entry.reviewStatus] }}</span
-                    ><span v-if="entry.reviewScore !== null"
-                      >评审分数 {{ entry.reviewScore }}</span
-                    ></template
-                  >
-                </div>
-              </div>
-            </div></CommunityState
+          <section v-if="active === 'rules'" v-glass-panel class="community-panel event-text">
+            <h2>活动规则</h2>
+            <SafeMarkdown
+              v-if="event.profile?.rulesMarkdown"
+              :source="event.profile.rulesMarkdown"
+            />
+            <p v-else>主办方暂未补充规则，参加前请阅读活动简介。</p>
+            <h3>报名须知</h3>
+            <p>报名时间以北京时间为准。请选择自己上传并公开的谱面；共同作者不能代为报名。</p>
+            <p v-if="mode === 'limited'">
+              以谱面包 manifest.json 中的 title
+              为准，忽略英文大小写、全半角英数字和多余空格。重传后仍需符合指定曲目。活动结束后，同曲参赛作品仍会在谱面广场合并展示。
+            </p>
+          </section>
+          <div v-if="showParticipation" v-show="active === 'join'">
+            <EventParticipation
+              :key="event.id"
+              :event-id="event.id"
+              :limited="mode === 'limited'"
+              @joined="refresh"
+            />
+          </div>
+          <section
+            v-if="active === 'results' && event.phase === 'ended'"
+            v-glass-panel
+            class="community-panel event-text"
+            aria-labelledby="event-results-title"
           >
-          <ArtistPagination
-            v-if="entries"
-            :page="entries.page"
-            :pages="entries.pages"
-            :pending="content.pending.value"
-            label="参赛谱面分页"
-            @navigate="go"
-          />
-        </section>
+            <h2 id="event-results-title"><AppIcon name="trophy" />活动结果</h2>
+            <SafeMarkdown v-if="event.resultsMarkdown" :source="event.resultsMarkdown" />
+            <p v-else class="community-muted">活动已结束，暂未发布结果说明。</p>
+          </section>
+          <section v-if="active === 'entries'" aria-label="参赛谱面">
+            <div v-if="songs.length > 1" class="track-filter" role="group" aria-label="按曲目查看">
+              <RouterLink
+                :class="{ chosen: !track }"
+                :aria-current-value="!track ? 'true' : 'false'"
+                :to="{ path: '/event', query: query(1, applied, 0) }"
+                >全部曲目</RouterLink
+              >
+              <RouterLink
+                v-for="(song, index) in songs"
+                :key="song"
+                :class="{ chosen: track === index + 1 }"
+                :aria-current-value="track === index + 1 ? 'true' : 'false'"
+                :to="{ path: '/event', query: query(1, applied, index + 1) }"
+                >{{ song }}</RouterLink
+              >
+            </div>
+            <p v-if="entries && (track || applied)" class="entry-count">
+              {{ entries.total }} 个{{ track || applied ? '匹配的' : '' }}参赛谱面
+            </p>
+            <CommunityState
+              :pending="content.pending.value"
+              :error="content.error.value"
+              :empty="!entries?.items.length"
+              empty-title="暂无符合条件的参赛谱面"
+              empty-description="目前没有匹配的公开参赛作品，可更换关键词再试。"
+              icon="music"
+              @retry="refresh"
+              ><div class="event-entry-grid">
+                <div v-for="entry in entries?.items" :key="entry.chart.id" class="event-entry">
+                  <ChartCard poster :chart="entry.chart" />
+                  <div class="entry-meta">
+                    <span>提交于 {{ dateText(entry.submittedAt) }}</span
+                    ><template v-if="event.phase === 'ended'"
+                      ><span v-if="entry.reviewStatus">{{ reviewLabels[entry.reviewStatus] }}</span
+                      ><span v-if="entry.reviewScore !== null"
+                        >评审分数 {{ entry.reviewScore }}</span
+                      ></template
+                    >
+                  </div>
+                </div>
+              </div></CommunityState
+            >
+            <ArtistPagination
+              v-if="entries"
+              :page="entries.page"
+              :pages="entries.pages"
+              :pending="content.pending.value"
+              label="参赛谱面分页"
+              @navigate="go"
+            />
+          </section>
+        </div>
       </div>
     </article>
   </CommunityState>
 </template>
+
 <style scoped>
-.event-nav,
-.event-name,
-.event-facts,
-.event-tabs,
-.event-focus,
-.track-filter {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+.event-status {
+  padding: calc(84px + env(safe-area-inset-top)) 16px 0;
 }
 .event-nav {
+  position: absolute;
+  inset: max(env(safe-area-inset-top), 16px) max(18px, env(safe-area-inset-right)) auto
+    max(18px, env(safe-area-inset-left));
+  display: flex;
   justify-content: space-between;
-  margin-bottom: 16px;
+  pointer-events: none;
+  z-index: 2;
 }
-.event-nav .community-back {
-  margin: 0;
-}
+.event-home,
 .event-share,
 .share-status {
-  font-size: 0.8125rem;
-  color: var(--color-primary);
+  color: #fff;
+  background: rgb(12 20 58 / 78%);
+  border-radius: 40px;
 }
-.event-share,
-.event-facts span,
-.event-focus span,
-.event-text h2 {
+.event-home,
+.event-share {
+  cursor: pointer;
+  pointer-events: auto;
   display: inline-flex;
+  gap: 10px;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 18px;
+  font-size: 1rem;
+  font-weight: 600;
 }
 .event-share {
-  padding-block: 8px;
-  cursor: pointer;
+  width: 44px;
+  padding: 0;
+}
+.event-home :deep(svg) {
+  transform: rotate(180deg);
+}
+.event-home:hover,
+.event-share:hover {
+  background: #111935;
 }
 .share-status {
-  text-align: right;
-  margin: 0 0 12px;
+  position: absolute;
+  z-index: 2;
+  top: calc(max(16px, env(safe-area-inset-top)) + 50px);
+  right: max(18px, env(safe-area-inset-right));
+  max-width: min(80vw, 400px);
+  margin: 0;
+  padding: 7px 14px;
+  font-size: 0.86rem;
   overflow-wrap: anywhere;
   user-select: all;
+}
+.event-wrap {
+  position: relative;
+  max-width: 1270px;
+  margin: -30px auto 0;
+  width: min(
+    92%,
+    100% - max(env(safe-area-inset-left), 16px) - max(env(safe-area-inset-right), 16px)
+  );
 }
 .event-overview {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 14px 16px;
   align-items: center;
-  margin: clamp(16px, 2vw, 26px) 0 20px;
+  gap: 10px 20px;
 }
-.event-name h1 {
-  font-size: clamp(1.65rem, 3.6vw, 2.75rem);
-  font-weight: 850;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-  margin: 0;
-  overflow-wrap: anywhere;
+.event-overview :deep(.event-cta) {
+  grid-area: 1/2;
 }
-.event-name .community-phase {
-  font-size: 0.8125rem;
+.event-overview :deep(.event-cta button) {
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 28px;
+}
+.event-overview .btn {
+  min-height: 52px;
+  border-radius: 32px;
+  padding-inline: clamp(20px, 3vw, 42px);
+  font-size: clamp(1rem, 1.4vw, 1.35rem);
+  gap: 12px;
+}
+
+.event-special {
+  --event-accent: var(--color-primary);
+}
+.event-special.designed {
+  background: var(--event-night);
+}
+.designed > .campaign::after {
+  content: '';
+  display: block;
+  height: clamp(20px, 2.4vw, 42px);
+  background: linear-gradient(var(--event-end), var(--event-night));
+  pointer-events: none;
+}
+.event-special.designed .event-wrap {
+  margin-top: 0;
+}
+.designed .event-overview,
+.designed .event-entry-search {
+  --color-primary: var(--event-accent);
+  --color-primary-content: var(--event-on-accent);
+  --ui-glass-accent: var(--event-accent);
 }
 .event-facts,
-.event-description {
-  grid-column: 1/-1;
+.event-facts span,
+.event-focus,
+.event-focus span,
+.event-tabs,
+.event-toolbar,
+.event-entry-search,
+.track-filter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.event-facts,
+.event-toolbar,
+.track-filter {
+  flex-wrap: wrap;
 }
 .event-facts {
-  color: color-mix(in srgb, var(--color-base-content) 72%, transparent);
-  font-size: 0.85rem;
-  gap: 8px 18px;
+  font-size: clamp(0.85rem, 1.1vw, 1.0625rem);
+  gap: 14px;
+  color: #e7e5f8;
 }
 .event-facts span + span {
-  border-inline-start: 1px solid var(--color-base-300);
-  padding-inline-start: 18px;
+  padding-inline-start: 16px;
+  border-inline-start: 1px solid #ffffff4d;
+}
+.event-facts svg,
+.event-focus span {
+  color: var(--event-accent);
+  flex: none;
+}
+.phase::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.phase-active {
+  color: #6ee9c6;
+}
+.phase-upcoming {
+  color: #fee6a9;
 }
 .event-description {
-  white-space: pre-line;
-  line-height: 1.75;
-  overflow-wrap: anywhere;
+  grid-column: 1/-1;
   margin: 0;
-}
-.event-cta {
-  justify-self: end;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.72;
+  font-size: clamp(1rem, 1.45vw, 1.28rem);
+  color: #f7f4ff;
 }
 .event-focus {
-  background: color-mix(in srgb, var(--color-primary) 11%, transparent);
-  padding: 15px 18px;
-  border-radius: 14px;
-  overflow-wrap: anywhere;
-  gap: 10px 16px;
+  margin-top: 15px;
+  align-items: baseline;
+  gap: 18px;
 }
 .event-focus span {
-  font-size: 0.875rem;
-  color: var(--color-primary);
   font-weight: 650;
 }
 .event-focus strong {
-  font-size: 1.06rem;
-}
-.event-focus small {
-  color: color-mix(in srgb, var(--color-base-content) 72%, transparent);
+  font-weight: 550;
+  overflow-wrap: anywhere;
 }
 .event-content {
-  scroll-margin-top: 96px;
+  margin-top: clamp(22px, 2.5vw, 44px);
+  scroll-margin-top: 10px;
   outline: none;
 }
+.event-toolbar {
+  gap: 16px 20px;
+  justify-content: space-between;
+  border-bottom: 1px solid #ffffff3d;
+  margin-bottom: 24px;
+}
 .event-tabs {
-  margin: 20px 0;
-  gap: 8px;
-  border-bottom: 1px solid var(--surface-border);
+  gap: clamp(20px, 3vw, 46px);
+  flex-wrap: wrap;
+  min-width: 0;
 }
 .event-tabs a {
-  padding: 12px 18px;
+  position: relative;
+  padding: 14px 2px 16px;
+  font-size: clamp(0.96rem, 1.33vw, 1.32rem);
+  color: #cfccde;
   font-weight: 600;
-  border-bottom: 3px solid transparent;
+  transition: color 0.18s ease;
 }
-.event-tabs a:hover,
-.event-tabs a.current-panel {
-  color: var(--color-primary);
-  border-color: currentColor;
+.event-tabs a:is(:hover, .current-panel) {
+  color: var(--event-accent);
+}
+.event-tabs a.current-panel::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 2px;
+}
+.event-entry-search {
+  width: min(100%, 398px);
+  margin-bottom: 10px;
+}
+.event-entry-search .search-field {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #ffffff38;
+  background: #ffffff0a;
+  border-radius: 32px;
+  gap: 10px;
+  padding-inline: 15px;
+  min-height: 44px;
+}
+.event-entry-search .search-field input {
+  min-width: 0;
+  width: 100%;
+  color: white;
+}
+.event-entry-search .btn {
+  min-height: 44px;
+  padding-inline: 24px;
 }
 .event-text h2 {
   display: flex;
+  gap: 10px;
+  align-items: center;
   margin: 0 0 15px;
 }
 .event-text h3 {
@@ -460,73 +641,105 @@ watch(
   font-size: 0.8rem;
   opacity: 0.7;
 }
-.event-entry-search {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 16px;
-  max-width: 720px;
-}
-.event-entry-search .search-field {
-  flex: 1;
-  min-width: 0;
-}
 .event-entry-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 22px;
 }
 .event-entry {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.event-entry :deep(.chart-card) {
+  flex: 1;
+  height: auto;
 }
 .entry-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 0.6875rem;
-  color: color-mix(in srgb, var(--color-base-content) 62%, transparent);
-  padding: 10px 3px;
+  font-size: 0.78rem;
+  color: #c1c3d8;
+  padding: 9px 2px;
 }
-@media (min-width: 1550px) {
+@media (max-width: 1100px) {
   .event-entry-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 1120px) {
+@media (max-width: 960px) {
+  .event-toolbar {
+    border: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 15px;
+  }
+  .event-tabs {
+    border-bottom: 1px solid #ffffff42;
+  }
+  .event-entry-search {
+    width: 100%;
+    margin: 0;
+  }
+  .event-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .event-overview :deep(.event-cta) {
+    grid-area: auto;
+    grid-row: 3;
+    justify-self: start;
+    margin-top: 8px;
+  }
+}
+@media (max-width: 720px) {
+  .event-wrap {
+    margin-top: 6px;
+  }
   .event-entry-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 560px) {
-  .event-entry-grid {
-    gap: 16px 12px;
+    gap: 14px 10px;
   }
   .event-tabs {
     gap: 0;
     justify-content: space-between;
   }
   .event-tabs a {
-    padding: 12px 3px;
-    font-size: 0.85rem;
-  }
-  .event-overview {
-    gap: 12px 8px;
-  }
-  .event-facts span + span {
-    border: 0;
-    padding: 0;
+    padding: 12px 0;
+    font-size: clamp(0.8rem, 3.55vw, 1rem);
   }
   .event-facts {
-    font-size: 0.77rem;
+    font-size: 0.8rem;
+    gap: 10px 12px;
   }
-  .event-facts span:nth-child(2) {
-    order: 3;
+  .event-facts span + span {
+    padding: 0;
+    border: none;
+  }
+  .event-facts span:nth-child(3) {
+    order: 4;
     width: 100%;
   }
   .event-focus {
-    padding: 12px;
+    font-size: 0.9rem;
+    gap: 12px;
   }
-  .event-cta {
-    padding-inline: 14px;
+  .event-overview :deep(.event-cta) {
+    min-height: 46px;
+    width: 100%;
+    border-radius: 26px;
+  }
+  .entry-meta {
+    font-size: 0.7rem;
+  }
+}
+@media (max-width: 340px) {
+  .event-tabs {
+    gap: 4px 12px;
+  }
+  .event-tabs a {
+    flex: 1;
+    text-align: center;
   }
 }
 </style>

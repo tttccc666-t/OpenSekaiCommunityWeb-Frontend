@@ -1,3 +1,4 @@
+import { usePlaybackFocus } from '../../lib/playbackFocus';
 import { ref, computed, onBeforeUnmount, watch, type Ref } from 'vue';
 import { meterGrid, type Clock, type Meter } from './engine/timing';
 import type { HitCue, sustainIndex } from './editor/audition';
@@ -139,7 +140,9 @@ export function useTransport(
           Math.max(0, ((context?.currentTime ?? performance.now() / 1000) - start) * rate),
         )
       : cursor.value;
+  const focus = usePlaybackFocus(pause);
   function pause() {
+    focus.release();
     serial++;
     cursor.value = position();
     playing.value = false;
@@ -289,6 +292,7 @@ export function useTransport(
         anchor + Math.max(0, padding.value - cursor.value) / rate,
         Math.max(0, cursor.value - padding.value),
       );
+      focus.claim();
       playing.value = true;
       playError.value = '';
       draw();

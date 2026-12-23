@@ -7,13 +7,14 @@ const props = defineProps<{
   bannerUrl?: string;
   titleImageUrl?: string;
   compact?: boolean;
+  campaignTitle?: string;
   preview?: boolean;
 }>();
 const failed = ref(false);
 const logoFailed = ref(false);
 const valid = (url?: string) => (props.preview && url?.startsWith('blob:')) || eventImage(url);
 const backdrop = computed(() =>
-  !failed.value && valid(props.bannerUrl) ? props.bannerUrl : defaultBanner,
+  !failed.value && props.bannerUrl && valid(props.bannerUrl) ? props.bannerUrl : defaultBanner,
 );
 const logo = computed(() =>
   !logoFailed.value && valid(props.titleImageUrl) ? props.titleImageUrl : '',
@@ -32,15 +33,25 @@ watch(
 );
 </script>
 <template>
-  <div class="event-banner" :class="{ compact }" aria-hidden="true">
+  <div
+    class="event-banner"
+    :class="{ compact, campaign: !!campaignTitle }"
+    :aria-hidden="campaignTitle ? undefined : 'true'"
+  >
     <img
       class="event-backdrop"
       :src="backdrop"
+      :data-glisse-backdrop="
+        campaignTitle && (backdrop === defaultBanner || backdrop.startsWith('blob:'))
+          ? ''
+          : undefined
+      "
       alt=""
       referrerpolicy="no-referrer"
       :loading="compact ? 'lazy' : 'eager'"
       @error="failed = true"
     />
+    <h1 v-if="campaignTitle" :class="{ 'sr-only': !!logo }">{{ campaignTitle }}</h1>
     <img
       v-if="logo"
       class="event-wordmark"
@@ -105,6 +116,68 @@ watch(
     width: 74%;
     height: 68%;
     bottom: 10%;
+  }
+}
+
+.campaign {
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  aspect-ratio: 3.16;
+  min-height: 250px;
+  max-height: 620px;
+  border-radius: 0;
+  background: var(--event-night);
+}
+.campaign::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(transparent 72%, var(--event-night));
+}
+.campaign .event-wordmark {
+  width: clamp(335px, 40%, 760px);
+  max-width: 84%;
+  height: 57%;
+  top: 7%;
+  bottom: auto;
+  object-position: center;
+  z-index: 1;
+  filter: drop-shadow(0 3px 7px #10163560);
+}
+.campaign h1:not(.sr-only) {
+  z-index: 1;
+  font-size: clamp(2rem, 5.3vw, 5.75rem);
+  font-weight: 850;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 84%;
+  margin: 76px 0 96px;
+  color: white;
+  text-shadow:
+    0 2px 8px #070821b0,
+    0 0 26px #070c22c0;
+}
+.campaign:has(h1:not(.sr-only)) {
+  height: auto;
+  max-height: none;
+  min-height: clamp(290px, 31.6vw, 620px);
+  aspect-ratio: auto;
+}
+.campaign:has(h1:not(.sr-only))::after {
+  background: linear-gradient(#080e213b 65%, var(--event-night));
+}
+@media (max-width: 710px) {
+  .campaign {
+    aspect-ratio: 1.6;
+  }
+  .campaign .event-wordmark {
+    top: 20%;
+    height: 49%;
   }
 }
 </style>

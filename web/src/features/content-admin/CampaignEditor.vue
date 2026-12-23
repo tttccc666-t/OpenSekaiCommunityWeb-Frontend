@@ -1,0 +1,348 @@
+<script setup lang="ts">
+import { computed, ref, nextTick } from 'vue';
+import UiButton from '../../components/UiButton.vue';
+import AppIcon from '../../components/AppIcon.vue';
+import CampaignStory from '../community/CampaignStory.vue';
+import {
+  legible,
+  type CampaignSection,
+  type EventDesign,
+  type PageStyle,
+} from '../community/eventDesign';
+import type { EventDraft } from './eventDraft';
+const props = defineProps<{ draft: EventDraft; title: string; startsAt: string; endsAt: string }>();
+const design = computed(() => props.draft.campaign);
+const removed = ref<EventDesign>();
+const pagePreview = ref(false);
+const previewPhone = ref(false);
+function verse(style: PageStyle): CampaignSection {
+  return { layout: 'verse', heading: '', body: '', style: { ...style }, paddingBlock: 68 };
+}
+function openOnError(event: Event) {
+  (event.currentTarget as HTMLDetailsElement).open = true;
+}
+const editor = ref<HTMLElement>();
+async function openSection(index: number, first = false) {
+  await nextTick();
+  const part = editor.value?.querySelectorAll('details')[index];
+  if (!part) return;
+  part.open = true;
+  const target = first ? editor.value?.querySelector('input') : part.querySelector('input');
+  target?.focus();
+}
+function addSection() {
+  const current = design.value;
+  if (!current || current.sections.length >= 4) return;
+  current.sections.push(verse(current.hero));
+  void openSection(current.sections.length);
+}
+function toggle() {
+  if (design.value) {
+    removed.value = design.value;
+    props.draft.campaign = undefined;
+    pagePreview.value = false;
+    return;
+  }
+  const hero: PageStyle = {
+    backgroundColor: '#0e132c',
+    color: '#ffffff',
+    fontFamily: 'serif',
+    fontSize: 42,
+    letterSpacing: 4,
+    fontWeight: '400',
+    textAlign: 'center',
+  };
+  props.draft.campaign = removed.value ?? {
+    tagline: '',
+    hero,
+    accentColor: '#ffd09e',
+    borderRadius: 14,
+    focus: 50,
+    motion: 'drift',
+    ornament: 'star',
+    sections: [verse(hero)],
+  };
+  if (!removed.value) void openSection(1, true);
+  removed.value = undefined;
+}
+function move(i: number, by: number) {
+  const parts = design.value?.sections;
+  if (!parts?.[i] || !parts[i + by]) return;
+  parts.splice(i + by, 0, ...parts.splice(i, 1));
+}
+const styles = computed(() =>
+  design.value ? [design.value.hero, ...design.value.sections.map((p) => p.style)] : [],
+);
+const section = (i: number) => design.value!.sections[i - 1]!;
+</script>
+<template>
+  <section ref="editor" class="designer" aria-label="宣传页编辑">
+    <div class="design-bar">
+      <h3>活动宣传页</h3>
+      <UiButton type="button" class="btn btn-outline" @click="toggle"
+        ><AppIcon :name="design ? 'close' : 'edit'" :size="16" />{{
+          design ? '恢复普通版' : removed ? '撤销移除' : '手动设计'
+        }}</UiButton
+      >
+    </div>
+    <p class="content-muted">
+      {{
+        design
+          ? '已使用独立样式。时间、报名入口及参赛作品将自动更新，文字对比度不足时会自动校正。'
+          : '默认展示横幅和参赛作品。可手动设计，或请上方 AI 创作助手生成全屏首图和图文长页。'
+      }}
+    </p>
+    <template v-if="design">
+      <label
+        >首屏宣传语<input
+          class="input"
+          v-model="design.tagline"
+          maxlength="50"
+          required
+          placeholder="用一句话邀请大家参加活动"
+      /></label>
+      <details v-for="(style, i) in styles" :key="i" @invalid.capture="openOnError">
+        <summary>
+          {{ i ? '第 ' + i + ' 段 · ' + (section(i).heading || '添加图文') : '首屏与整体风格' }}
+        </summary>
+        <div class="controls">
+          <template v-if="i">
+            <label class="both"
+              >段落标题<input v-model="section(i).heading" class="input" maxlength="40" required
+            /></label>
+            <label class="both"
+              >段落正文<textarea
+                v-model="section(i).body"
+                class="textarea"
+                maxlength="320"
+                rows="3"
+                required
+              />
+            </label>
+            <label
+              >版式<select v-model="section(i).layout" class="select">
+                <option value="verse">通栏文字</option>
+                <option value="split">双栏文字</option>
+                <option value="image-left">头图在左</option>
+                <option value="image-right">头图在右</option>
+              </select></label
+            >
+            <label
+              >上下留白 · {{ section(i).paddingBlock }} px<input
+                type="range"
+                v-model.number="section(i).paddingBlock"
+                min="36"
+                max="140"
+            /></label>
+          </template>
+          <template v-else>
+            <label
+              >装饰<select class="select" v-model="design.ornament">
+                <option value="star">星芒</option>
+                <option value="diamond">菱形</option>
+                <option value="line">线条</option>
+                <option value="none">无</option>
+              </select></label
+            >
+            <label
+              >入场动画<select class="select" v-model="design.motion">
+                <option value="drift">镜头拉远</option>
+                <option value="rise">标题浮现</option>
+                <option value="still">无</option>
+              </select></label
+            >
+            <label>强调色<input type="color" v-model="design.accentColor" /></label>
+            <label
+              >按钮圆角 · {{ design.borderRadius }} px<input
+                type="range"
+                min="0"
+                max="32"
+                v-model.number="design.borderRadius"
+            /></label>
+            <label class="both"
+              >头图横向焦点 · {{ design.focus }}%<input
+                type="range"
+                min="0"
+                max="100"
+                v-model.number="design.focus"
+            /></label>
+          </template>
+          <label>背景色<input type="color" v-model="style.backgroundColor" /></label>
+          <label>文字色<input type="color" v-model="style.color" /></label>
+          <p
+            v-if="legible(style.backgroundColor, style.color) !== style.color"
+            class="content-muted both"
+          >
+            当前颜色对比度偏低，预览和发布将使用 {{ legible(style.backgroundColor, style.color) }}。
+          </p>
+          <label
+            >字体<select class="select" v-model="style.fontFamily">
+              <option value="serif">宋体</option>
+              <option value="sans-serif">黑体</option>
+              <option value="monospace">等宽</option>
+            </select></label
+          >
+          <label
+            >字重<select class="select" v-model="style.fontWeight">
+              <option value="400">常规</option>
+              <option value="600">中粗</option>
+              <option value="800">粗体</option>
+            </select></label
+          >
+          <label
+            >对齐<select class="select" v-model="style.textAlign">
+              <option value="left">靠左</option>
+              <option value="center">居中</option>
+              <option value="right">靠右</option>
+            </select></label
+          >
+          <label
+            >标题字距 · {{ style.letterSpacing }} px<input
+              type="range"
+              min="0"
+              max="12"
+              v-model.number="style.letterSpacing"
+          /></label>
+          <label class="both"
+            >标题字号 · {{ style.fontSize }} px<input
+              type="range"
+              min="28"
+              max="80"
+              v-model.number="style.fontSize"
+          /></label>
+          <div v-if="i" class="design-bar both">
+            <UiButton
+              type="button"
+              class="btn btn-ghost"
+              :disabled="i === 1"
+              @click="move(i - 1, -1)"
+              >上移</UiButton
+            >
+            <UiButton
+              type="button"
+              class="btn btn-ghost"
+              :disabled="i === design.sections.length"
+              @click="move(i - 1, 1)"
+              >下移</UiButton
+            >
+            <UiButton
+              type="button"
+              class="btn btn-ghost"
+              :disabled="design.sections.length === 1"
+              @click="design.sections.splice(i - 1, 1)"
+              >移除此段</UiButton
+            >
+          </div>
+        </div>
+      </details>
+      <div class="design-bar">
+        <UiButton
+          v-if="design.sections.length < 4"
+          type="button"
+          class="btn btn-ghost"
+          @click="addSection"
+          ><AppIcon name="plus" :size="16" />添加段落</UiButton
+        >
+        <UiButton
+          type="button"
+          class="btn btn-outline"
+          :aria-expanded="pagePreview"
+          @click="pagePreview = !pagePreview"
+          ><AppIcon name="eye" :size="16" />{{ pagePreview ? '收起预览' : '预览宣传页' }}</UiButton
+        >
+      </div>
+      <template v-if="pagePreview">
+        <label class="narrow"
+          ><input type="checkbox" class="checkbox" v-model="previewPhone" />模拟手机宽度</label
+        >
+        <CampaignStory
+          class="sample"
+          :class="{ phone: previewPhone }"
+          preview
+          :banner-url="draft.banner.url"
+          :title-image-url="draft.logo.url"
+          :design="design"
+          :title="title"
+          :starts-at="startsAt"
+          :ends-at="endsAt"
+          action="参加活动"
+        />
+      </template>
+    </template>
+  </section>
+</template>
+<style scoped>
+.designer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.design-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.design-bar h3 {
+  font-size: 1.125rem;
+  font-weight: 680;
+  margin-right: auto;
+}
+.designer label {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+.designer details {
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  padding-inline: 14px;
+}
+.designer summary {
+  cursor: pointer;
+  padding-block: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.controls {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-bottom: 16px;
+}
+.controls :is(.select, input[type='range'], input[type='color']) {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--color-primary);
+  align-self: center;
+  cursor: pointer;
+}
+.controls input[type='color'] {
+  height: 38px;
+}
+.both {
+  grid-column: 1/-1;
+}
+.sample {
+  width: 100%;
+  margin: auto;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.sample.phone {
+  max-width: 390px;
+}
+.designer .narrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 490px) {
+  .controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .designer .btn {
+    padding-inline: 12px;
+  }
+}
+</style>

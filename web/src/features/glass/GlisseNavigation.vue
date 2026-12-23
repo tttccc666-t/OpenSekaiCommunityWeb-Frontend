@@ -30,11 +30,20 @@ const state = computed<NavigationState>(() => ({
       : 'light',
   authenticated: !!account.session.value?.user,
   admin: !!(account.session.value?.user?.isAdmin || account.session.value?.user?.isOwner),
-  href: (to) => router.resolve(to).href,
+  href: (to) => router.resolve(destination(to)).href,
   navigate: (to) => {
-    void router.push(to);
+    if (to === '/#catalog-search' && route.path === '/' && route.hash === '#catalog-search') {
+      document.getElementById('catalog-search')?.focus();
+    } else {
+      void router.push(destination(to));
+    }
   },
 }));
+function destination(to: string) {
+  return to === '/#catalog-search' && route.path === '/'
+    ? { path: '/', query: route.query, hash: '#catalog-search' }
+    : to;
+}
 function syncSystem(event: MediaQueryListEvent) {
   systemDark.value = event.matches;
 }

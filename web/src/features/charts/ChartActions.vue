@@ -5,7 +5,7 @@ import { ref } from 'vue';
 import { surfaceStyle } from '../../lib/preferences';
 import AppIcon from '../../components/AppIcon.vue';
 import { useChartDownload } from './useDistribution';
-const props = defineProps<{ id: number }>();
+const props = defineProps<{ id: number; featured?: boolean }>();
 const requested = ref(false);
 const download = useChartDownload((grant) => {
   requested.value = true;
@@ -19,7 +19,7 @@ async function startDownload() {
 }
 </script>
 <template>
-  <section class="chart-primary-actions" aria-label="下载与在线预览">
+  <section class="chart-primary-actions" :class="{ featured }" aria-label="下载、试听与在线预览">
     <div class="chart-action-buttons">
       <UiButton
         type="button"
@@ -35,6 +35,7 @@ async function startDownload() {
         <AppIcon v-else name="download" :size="18" />
         {{ download.pending.value ? '正在准备下载…' : '下载谱面' }}
       </UiButton>
+      <slot />
       <UiLink
         class="btn btn-outline"
         :to="{ path: '/preview', query: { id } }"
@@ -51,7 +52,9 @@ async function startDownload() {
     <p v-else-if="requested" class="download-status" role="status">
       下载请求已提交，请查看浏览器下载列表；如未开始，可再次点击下载。
     </p>
-    <p v-else class="download-hint">无需人机验证 · 使用短时有效的私有 OSS 下载链接</p>
+    <p v-else-if="!featured" class="download-hint">
+      无需人机验证 · 使用短时有效的私有 OSS 下载链接
+    </p>
   </section>
 </template>
 <style scoped>
@@ -93,5 +96,54 @@ async function startDownload() {
   .chart-primary-actions {
     margin-top: 20px;
   }
+}
+
+.chart-primary-actions.featured {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.featured .chart-action-buttons {
+  max-width: 630px;
+  gap: clamp(8px, 1.25cqi, 16px);
+}
+.featured .chart-action-buttons > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.featured .chart-action-buttons :deep(.ui-action button) {
+  width: 100%;
+  min-height: 44px;
+}
+.featured .chart-action-buttons :deep(.ui-link .lg-glass) {
+  min-height: 44px;
+  display: grid;
+  align-items: center;
+}
+.featured .chart-action-buttons > :deep(.btn) {
+  border-radius: 10px;
+  padding-inline: 8px;
+  font-size: clamp(0.875rem, 1.45cqi, 1.125rem);
+  min-height: clamp(44px, 4.2cqi, 52px);
+}
+@container record (max-width:470px) {
+  .featured .chart-action-buttons > * {
+    flex: 1 1 40%;
+  }
+  .featured .chart-action-buttons > :first-child:nth-last-child(3) {
+    flex-basis: 100%;
+  }
+}
+@container record (max-width:325px) {
+  .featured .chart-action-buttons > :deep(.btn) {
+    gap: 5px;
+    font-size: 0.8125rem;
+    padding-inline: 4px;
+  }
+}
+.featured .chart-action-buttons > :deep(a.btn-outline:not(:hover)) {
+  color: var(--color-primary);
+  border-color: currentColor;
 }
 </style>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { usePlaybackFocus } from '../../lib/playbackFocus';
 import AppIcon from '../../components/AppIcon.vue';
 import GlisseControl from '../glass/GlisseControl.vue';
 import { audioVolume, autoplayPreview, skipFiller, surfaceStyle } from '../../lib/preferences';
@@ -11,22 +12,27 @@ const props = defineProps<{
   mimeType: string | null;
   durationSec: number | null;
   fillerSec: number;
+  startSec?: number | null;
   startMiddle?: boolean;
   autoplay?: boolean;
   smoothPosition?: boolean;
 }>();
 const emit = defineEmits<{ position: [seconds: number] }>();
 const audio = ref<HTMLAudioElement>();
+const focus = usePlaybackFocus(pause);
 const actualDuration = ref<number | null>(null);
 const duration = computed(() => actualDuration.value ?? finiteDuration(props.durationSec));
 const current = ref(0);
+const engaged = ref(false);
+let pendingSeek: number | null = null;
+let playAttempt = 0;
 const playing = ref(false);
 const waiting = ref(false);
 const ready = ref(false);
 const error = ref('');
 const unsupported = ref(false);
 const volume = ref(audioVolume.value);
-const muted = ref(false);
+const muted = defineModel<boolean>('muted', { default: false });
 const deviceVolume = ref(false);
 const silent = computed(() => muted.value || volume.value === 0);
 let lastAudibleVolume = audioVolume.value > 0 ? audioVolume.value : 0.5;
@@ -60,14 +66,19 @@ function visibilityChanged() {
 
 function positionInitialPlayback() {
   if (!audio.value || positioned || !ready.value || !requested) return;
-  if (props.startMiddle && duration.value === null) return;
+  if ((props.startMiddle || props.startSec != null) && duration.value === null) return;
   positioned = true;
   const start =
     resumePosition !== null && duration.value !== null && resumePosition < duration.value
       ? resumePosition
       : props.startMiddle
         ? middleAudioPosition(duration.value, props.fillerSec, skipFiller.value)
-        : initialAudioPosition(props.fillerSec, duration.value, skipFiller.value);
+        : props.startSec != null &&
+            Number.isFinite(props.startSec) &&
+            props.startSec >= 0 &&
+            props.startSec < (duration.value ?? 0)
+          ? props.startSec
+          : initialAudioPosition(props.fillerSec, duration.value, skipFiller.value);
   resumePosition = null;
   if (start > 0) {
     audio.value.currentTime = start;
@@ -78,6 +89,7 @@ function metadata() {
   if (!audio.value) return;
   actualDuration.value = finiteDuration(audio.value.duration);
   ready.value = audio.value.readyState >= 1;
+  if (pendingSeek !== null && ready.value && duration.value !== null) seekTo(pendingSeek);
   positionInitialPlayback();
 }
 function updateTime() {
@@ -87,8 +99,10 @@ function updateTime() {
 }
 async function toggle() {
   const media = audio.value;
-  if (!media) return;
-  if (!media.paused) {
+  if (!media || unsupported.value) return;
+  engaged.value = true;
+  const attempt = ++playAttempt;
+  if (!media.paused && !media.error && !error.value) {
     media.pause();
     return;
   }
@@ -107,37 +121,51 @@ async function toggle() {
   try {
     await media.play();
   } catch {
-    error.value = '音频暂时无法播放，请重试或前往旧版详情检查资源。';
+    if (attempt === playAttempt && !error.value) error.value = '音频暂时无法播放，请点播放重试。';
   } finally {
-    waiting.value = false;
+    if (attempt === playAttempt) waiting.value = false;
   }
+}
+function pause() {
+  playAttempt++;
+  audio.value?.pause();
 }
 function seek(event: Event) {
   const value = Number((event.target as HTMLInputElement).value);
   seekTo(value);
 }
 function seekTo(value: number) {
-  if (!audio.value || !ready.value || duration.value === null || !Number.isFinite(value)) return;
+  if (!audio.value || !Number.isFinite(value)) return;
+  engaged.value = true;
+  if (!ready.value || duration.value === null) {
+    pendingSeek = value;
+    return;
+  }
+  pendingSeek = null;
   positioned = true; // A deliberate seek must not be replaced by the initial filler skip.
   audio.value.currentTime = Math.max(0, Math.min(duration.value, value));
   updateTime();
 }
 function failed() {
-  stopClock();
-  playing.value = false;
-  waiting.value = false;
+  paused();
   error.value = unsupported.value
-    ? '当前浏览器不支持此音频格式，请更换浏览器或前往旧版详情。'
-    : '音频资源暂时不可用，其他公开谱面信息仍可浏览。';
+    ? '当前浏览器不支持此音频格式。'
+    : '音频资源暂时不可用，请点播放重试。';
 }
 function checkSupport() {
   unsupported.value = Boolean(props.mimeType && audio.value?.canPlayType(props.mimeType) === '');
   if (unsupported.value) failed();
 }
 function paused() {
+  focus.release();
   stopClock();
   playing.value = false;
   waiting.value = false;
+}
+function ended() {
+  paused();
+  requested = false;
+  positioned = false;
 }
 function volumeChanged() {
   const media = audio.value;
@@ -205,10 +233,19 @@ function seekWithKeyboard(event: KeyboardEvent) {
 }
 watch(audioVolume, applyVolume);
 watch(
+  () => props.smoothPosition,
+  (smooth) => {
+    if (smooth && playing.value) startClock();
+    else stopClock();
+  },
+);
+watch(
   () => props.src,
   () => {
     stopClock();
-    audio.value?.pause();
+    pause();
+    engaged.value = false;
+    pendingSeek = null;
     actualDuration.value = null;
     current.value = 0;
     ready.value = false;
@@ -223,55 +260,76 @@ watch(
 onMounted(() => {
   applyVolume(audioVolume.value);
   checkSupport();
-  if (props.smoothPosition) document.addEventListener('visibilitychange', visibilityChanged);
+  document.addEventListener('visibilitychange', visibilityChanged);
   if (props.autoplay && autoplayPreview.value && !unsupported.value) void toggle();
 });
-defineExpose({ seekTo, toggle });
+const bar = ref<HTMLElement>();
+const optionsButton = ref<HTMLButtonElement>();
+const expanded = ref(false);
+const percent = computed(() =>
+  duration.value ? Math.min(100, (current.value / duration.value) * 100) : 0,
+);
+function collapse() {
+  if (!expanded.value) return;
+  expanded.value = false;
+  optionsButton.value?.focus();
+}
+function outside(event: Event) {
+  if (event.target instanceof Node && !bar.value?.contains(event.target)) expanded.value = false;
+}
+watch(expanded, (open, _, cleanup) => {
+  if (!open) return;
+  document.addEventListener('pointerdown', outside);
+  document.addEventListener('focusin', outside);
+  cleanup(() => {
+    document.removeEventListener('pointerdown', outside);
+    document.removeEventListener('focusin', outside);
+  });
+});
+function skip(seconds: number) {
+  if (audio.value && ready.value) seekTo(audio.value.currentTime + seconds);
+}
+defineExpose({ seekTo, toggle, pause, playing, engaged, current });
 onBeforeUnmount(() => {
   stopClock();
   document.removeEventListener('visibilitychange', visibilityChanged);
-  audio.value?.pause();
+  pause();
   audio.value?.removeAttribute('src');
   audio.value?.load();
 });
 </script>
 <template>
-  <section class="detail-audio" aria-label="谱面音频试听">
+  <section
+    ref="bar"
+    class="audio-bar"
+    :class="{ expanded, 'has-error': !!error }"
+    @keydown.esc="collapse"
+    aria-label="谱面音频试听"
+  >
     <audio
       ref="audio"
       :src="src"
+      :muted="muted"
       preload="metadata"
       @loadedmetadata="metadata"
       @durationchange="metadata"
       @timeupdate="updateTime"
-      @play="playing = true"
+      @play="
+        focus.claim();
+        playing = true;
+      "
       @playing="mediaStarted"
       @waiting="waiting = true"
       @pause="paused"
-      @ended="paused"
+      @ended="ended"
       @error="failed"
       @volumechange="volumeChanged"
     />
-    <div class="detail-audio-heading">
-      <h2><AppIcon name="music" :size="18" />音频试听</h2>
-      <label v-if="fillerSec > 0" class="detail-audio-preference"
-        ><GlisseControl
-          v-if="surfaceStyle === 'glass'"
-          v-model="skipFiller"
-          kind="switch"
-          label="跳过前置静音"
-        /><input
-          v-else
-          v-model="skipFiller"
-          class="checkbox checkbox-xs"
-          type="checkbox"
-        />跳过前置静音</label
-      >
-    </div>
-    <div class="detail-audio-controls">
+    <slot name="identity" :playing="playing" :waiting="waiting" />
+    <div class="audio-transport">
       <GlisseControl
         v-if="surfaceStyle === 'glass'"
-        class="detail-audio-glass-button"
+        class="audio-play glass-play"
         kind="button"
         icon-only
         variant="filled"
@@ -285,7 +343,7 @@ onBeforeUnmount(() => {
       <button
         v-else
         type="button"
-        class="btn btn-primary btn-square"
+        class="audio-play"
         :disabled="unsupported"
         :aria-label="playing ? '暂停音频' : '播放音频'"
         :aria-pressed="playing"
@@ -297,235 +355,160 @@ onBeforeUnmount(() => {
           :size="19"
         />
       </button>
-      <div class="detail-audio-track">
-        <GlisseControl
-          v-if="surfaceStyle === 'glass'"
-          class="detail-audio-glass-range"
-          kind="slider"
-          label="音频播放进度"
-          :model-value="Math.min(current, duration ?? current)"
-          :min="0"
-          :max="duration ?? 0"
-          :step="0.1"
-          :disabled="duration === null || !ready || unsupported"
-          :aria-valuetext="`${formatAudioTime(current)} / ${formatAudioTime(duration)}`"
-          @update:model-value="seekTo"
-          @keydown="seekWithKeyboard"
-        />
-        <input
-          v-else
-          :value="Math.min(current, duration ?? current)"
-          class="range range-xs range-primary"
-          type="range"
-          min="0"
-          :max="duration ?? 0"
-          step="0.1"
-          :disabled="duration === null || !ready || unsupported"
-          aria-label="音频播放进度"
-          :aria-valuetext="`${formatAudioTime(current)} / ${formatAudioTime(duration)}`"
-          @input="seek"
-          @keydown="seekWithKeyboard"
-        />
-        <div class="detail-audio-time">
-          <span>{{ formatAudioTime(current) }}</span
-          ><span>{{ formatAudioTime(duration) }}</span>
-        </div>
-      </div>
+
+      <button
+        v-for="step in [-10, 10]"
+        :key="step"
+        type="button"
+        class="audio-icon audio-step"
+        :class="{ back: step < 0 }"
+        :aria-label="step < 0 ? '后退 10 秒' : '前进 10 秒'"
+        :disabled="!ready || unsupported || duration === null"
+        @click="skip(step)"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            :transform="step < 0 ? 'translate(24 0) scale(-1 1)' : undefined"
+            d="M14 2l3 3-3 3M17 5h-5a8.5 8.5 0 1 0 8 5"
+          />
+          <path
+            stroke-width="1.5"
+            d="M7.8 12l1.8-1v5.3m6.5-3.5a1.7 1.7 0 0 0-3.4 0v1.9a1.7 1.7 0 0 0 3.4 0Z"
+          />
+        </svg>
+      </button>
     </div>
-    <div class="detail-audio-volume">
+    <div class="audio-track">
+      <span class="audio-time">{{ formatAudioTime(current) }}</span>
       <GlisseControl
         v-if="surfaceStyle === 'glass'"
-        class="detail-audio-glass-button"
-        kind="button"
-        icon-only
-        :label="silent ? '取消静音' : '静音音频'"
-        :icon="silent ? 'volume-off' : 'volume'"
-        :aria-pressed="silent"
-        @activate="toggleMute"
+        class="detail-audio-glass-range"
+        kind="slider"
+        label="音频播放进度"
+        :model-value="Math.min(current, duration ?? current)"
+        :min="0"
+        :max="duration ?? 0"
+        :step="0.1"
+        :disabled="duration === null || !ready || unsupported"
+        :aria-valuetext="`${formatAudioTime(current)} / ${formatAudioTime(duration)}`"
+        @update:model-value="seekTo"
+        @keydown="seekWithKeyboard"
       />
-      <button
+      <input
         v-else
-        type="button"
-        class="btn btn-ghost detail-audio-mute"
-        :aria-label="silent ? '取消静音' : '静音音频'"
-        :aria-pressed="silent"
-        @click="toggleMute"
-      >
-        <AppIcon :name="silent ? 'volume-off' : 'volume'" :size="19" />
-      </button>
-      <label class="detail-audio-volume-label">
-        <span class="detail-audio-volume-caption">音量</span>
+        :value="Math.min(current, duration ?? current)"
+        class="audio-slider"
+        :style="{ '--played': percent + '%' }"
+        type="range"
+        min="0"
+        :max="duration ?? 0"
+        step="0.1"
+        :disabled="duration === null || !ready || unsupported"
+        aria-label="音频播放进度"
+        :aria-valuetext="`${formatAudioTime(current)} / ${formatAudioTime(duration)}`"
+        @input="seek"
+        @keydown="seekWithKeyboard"
+      />
+
+      <span class="audio-time">{{ formatAudioTime(duration) }}</span>
+    </div>
+    <button
+      ref="optionsButton"
+      class="audio-options"
+      type="button"
+      :aria-expanded="expanded"
+      aria-label="试听设置"
+      title="试听设置"
+      @click="expanded = !expanded"
+    >
+      <span>{{ formatAudioTime(current) }} / {{ formatAudioTime(duration) }}</span>
+      <AppIcon name="settings" :size="18" />
+    </button>
+    <div class="audio-settings">
+      <div class="detail-audio-volume">
         <GlisseControl
           v-if="surfaceStyle === 'glass'"
-          class="detail-audio-glass-range"
-          kind="slider"
-          label="音频音量"
-          :model-value="Math.round(volume * 100)"
-          :min="0"
-          :max="100"
-          :step="1"
-          :disabled="deviceVolume"
-          :aria-valuetext="silent ? '已静音' : `${Math.round(volume * 100)}%`"
-          @update:model-value="setVolumePercent"
+          class="detail-audio-glass-button"
+          kind="button"
+          icon-only
+          :label="silent ? '取消静音' : '静音音频'"
+          :icon="silent ? 'volume-off' : 'volume'"
+          :aria-pressed="silent"
+          @activate="toggleMute"
         />
-        <input
+        <button
           v-else
-          :value="Math.round(volume * 100)"
-          class="range range-xs range-primary"
-          type="range"
-          min="0"
-          max="100"
-          step="1"
-          :disabled="deviceVolume"
-          aria-label="音频音量"
-          :aria-valuetext="silent ? '已静音' : `${Math.round(volume * 100)}%`"
-          @input="changeVolume"
-        />
-      </label>
-      <output class="detail-audio-volume-value" aria-live="off">{{
-        silent ? '静音' : `${Math.round(volume * 100)}%`
-      }}</output>
+          type="button"
+          class="audio-icon detail-audio-mute"
+          :aria-label="silent ? '取消静音' : '静音音频'"
+          :aria-pressed="silent"
+          @click="toggleMute"
+        >
+          <AppIcon :name="silent ? 'volume-off' : 'volume'" :size="19" />
+        </button>
+        <label class="detail-audio-volume-label">
+          <span class="detail-audio-volume-caption">音量</span>
+          <GlisseControl
+            v-if="surfaceStyle === 'glass'"
+            class="detail-audio-glass-range"
+            kind="slider"
+            label="音频音量"
+            :model-value="Math.round(volume * 100)"
+            :min="0"
+            :max="100"
+            :step="1"
+            :disabled="deviceVolume"
+            :aria-valuetext="silent ? '已静音' : `${Math.round(volume * 100)}%`"
+            @update:model-value="setVolumePercent"
+          />
+          <input
+            v-else
+            :value="Math.round(volume * 100)"
+            class="audio-slider"
+            :style="{ '--played': (silent ? 0 : volume * 100) + '%' }"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            :disabled="deviceVolume"
+            aria-label="音频音量"
+            :aria-valuetext="silent ? '已静音' : `${Math.round(volume * 100)}%`"
+            @input="changeVolume"
+          />
+        </label>
+
+        <output aria-live="off">{{ silent ? '静音' : `${Math.round(volume * 100)}%` }}</output>
+      </div>
+      <div v-if="fillerSec > 0 || deviceVolume" class="audio-preferences">
+        <label v-if="fillerSec > 0" class="detail-audio-preference"
+          ><GlisseControl
+            v-if="surfaceStyle === 'glass'"
+            v-model="skipFiller"
+            kind="switch"
+            label="跳过前置静音"
+          /><input
+            v-else
+            v-model="skipFiller"
+            class="checkbox checkbox-xs"
+            type="checkbox"
+          />跳过前置静音</label
+        >
+
+        <p v-if="deviceVolume">此浏览器的音量由设备控制，请使用系统音量键。</p>
+      </div>
     </div>
-    <p v-if="deviceVolume" class="detail-audio-note">
-      此浏览器的音量由设备控制，请使用系统音量键。
-    </p>
-    <p v-if="error" class="detail-audio-error" role="alert">{{ error }}</p>
-    <p v-else-if="duration === null" class="detail-audio-note">读取音频后显示实际时长。</p>
+    <slot name="close" />
+    <p v-if="error" class="audio-error" role="alert">{{ error }}</p>
   </section>
 </template>
-<style scoped>
-.detail-audio {
-  padding: 22px;
-  border: 1px solid var(--color-base-300);
-  border-radius: 12px;
-  background: var(--color-base-100);
-}
-.detail-audio-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 18px;
-}
-.detail-audio-heading h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 650;
-  line-height: 1.5;
-}
-.detail-audio-preference {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-  gap: 8px;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: color-mix(in srgb, var(--color-base-content) 65%, transparent);
-}
-.detail-audio-controls {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-.detail-audio-track {
-  flex: 1;
-  min-width: 0;
-  padding-top: 4px;
-}
-.detail-audio-controls > button {
-  width: 48px;
-  min-height: 48px;
-}
-.detail-audio-track input {
-  width: 100%;
-  display: block;
-  min-height: 24px;
-}
-.detail-audio-time {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--color-base-content) 65%, transparent);
-}
-.detail-audio-volume {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--color-base-300);
-}
-.detail-audio-mute {
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  flex-shrink: 0;
-}
-.detail-audio-volume-label {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  max-width: 260px;
-  font-size: 0.8125rem;
-  line-height: 1.5;
-}
-.detail-audio-volume-caption {
-  flex-shrink: 0;
-}
-.detail-audio-volume-label input {
-  flex: 1;
-  min-width: 0;
-  min-height: 28px;
-}
-.detail-audio-glass-button {
-  width: 40px;
-  flex-shrink: 0;
-}
-.detail-audio-glass-range {
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-}
-.detail-audio-volume-value {
-  width: 4ch;
-  font-size: 0.75rem;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.detail-audio-error,
-.detail-audio-note {
-  margin: 12px 0 0;
-  font-size: 0.75rem;
-  line-height: 1.6;
-}
-@media (max-width: 480px) {
-  .detail-audio {
-    padding: 16px;
-  }
-  .detail-audio-heading {
-    gap: 6px 12px;
-    margin-bottom: 12px;
-  }
-  .detail-audio-controls {
-    gap: 12px;
-  }
-  .detail-audio-volume-label {
-    max-width: none;
-  }
-}
-.detail-audio-error {
-  color: var(--color-error);
-}
-.detail-audio-note {
-  color: color-mix(in srgb, var(--color-base-content) 60%, transparent);
-}
-</style>
+<style scoped src="./audioBar.css"></style>

@@ -5,15 +5,15 @@ export interface Entry {
   aliases?: string[];
 }
 export const community: Entry[] = [
-  { to: '/', label: '谱面广场', icon: 'music', aliases: ['/chart', '/preview'] },
+  { to: '/', label: '谱面广场', icon: 'layers', aliases: ['/chart', '/preview'] },
   { to: '/artists', label: '谱师', icon: 'users', aliases: ['/artist'] },
-  { to: '/events', label: '活动', icon: 'trophy', aliases: ['/event'] },
+  { to: '/events', label: '活动', icon: 'calendar', aliases: ['/event'] },
   { to: '/announcements', label: '公告', icon: 'bell', aliases: ['/announcement'] },
   { to: '/following', label: '关注', icon: 'heart' },
   { to: '/inbox', label: '站内信', icon: 'mail' },
 ];
 export const creation: Entry[] = [
-  { to: '/upload', label: '发布谱面', icon: 'upload' },
+  { to: '/upload', label: '发布谱面', icon: 'add-square' },
   { to: '/tools', label: '制谱工具', icon: 'waveform' },
   {
     to: '/my-charts',

@@ -156,7 +156,7 @@ function NavigationContents() {
     const panel = panelRef.current;
     const boundary = panel?.closest<HTMLElement>('.lg-sidebar') ?? panel;
     const background = Array.from(
-      document.querySelectorAll<HTMLElement>('.app-main, .tablet-rail'),
+      document.querySelectorAll<HTMLElement>('.app-main, .tablet-rail, .preview-dock'),
     ).map((element) => ({ element, inert: element.getAttribute('inert') }));
     const previousOverflow = document.body.style.overflow;
     for (const { element } of background) element.setAttribute('inert', '');
@@ -217,15 +217,15 @@ function NavigationContents() {
   const tabs: Entry[] = [
     community[0]!,
     community[1]!,
-    { to: '/upload', label: '发布', icon: 'plus' },
-    { to: '/inbox', label: '消息', icon: 'mail' },
+    { to: '/upload', label: '发布', icon: 'add-square' },
+    { to: '/inbox', label: '消息', icon: 'bell' },
     { to: accountTo, label: '我的', icon: 'user', aliases: ['/account', '/login'] },
   ];
   const tabItems = tabs.map((entry, index) => ({
     value: entry.to,
     href: state.href(entry.to),
     label: index === 0 ? '广场' : entry.label,
-    icon: icon(entry.icon),
+    icon: icon(index === 0 ? 'home' : entry.icon),
   }));
   const gameTabs = community.slice(0, 4);
   const toolbarClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -260,7 +260,7 @@ function NavigationContents() {
         { label: '搜索社区', href: state.href('/#catalog-search'), icon: icon('search') },
         ...(state.game
           ? [{ label: '网站设置', href: state.href('/settings'), icon: icon('settings') }]
-          : []),
+          : [{ label: accountLabel, href: state.href(accountTo), icon: icon('user') }]),
       ],
     ],
   });

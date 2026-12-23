@@ -180,6 +180,12 @@ const router = createRouter({
             ? 'instant'
             : 'smooth',
       };
+    if (
+      to.path === '/event' &&
+      to.hash === '#event-content' &&
+      document.getElementById('event-content')
+    )
+      return { el: '#event-content', top: 10 };
     if (to.hash === '#catalog-search') return { el: '#catalog-search', top: 100 };
     if (/^#[a-z][\w-]*$/i.test(to.hash) && document.getElementById(to.hash.slice(1)))
       return { el: to.hash, top: 96 };

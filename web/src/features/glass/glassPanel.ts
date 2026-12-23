@@ -54,7 +54,9 @@ function observe(panel: HTMLElement) {
 }
 
 export const vGlassPanel: ObjectDirective<HTMLElement> = {
-  mounted(panel) {
+  mounted(panel, binding) {
+    // Embedded controls share the surrounding panel's material.
+    if (binding.value === false) return;
     panels.add(panel);
     if (panels.size === 1) {
       appearance = new MutationObserver(syncMaterial);
@@ -67,7 +69,7 @@ export const vGlassPanel: ObjectDirective<HTMLElement> = {
     observe(panel);
   },
   beforeUnmount(panel) {
-    panels.delete(panel);
+    if (!panels.delete(panel)) return;
     viewport?.unobserve(panel);
     renderer?.hide(panel);
     if (!panels.size) {

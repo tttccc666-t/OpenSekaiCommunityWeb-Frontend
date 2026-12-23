@@ -1,3 +1,4 @@
+import type { EventDesign } from './eventDesign';
 import { safeWebUrl } from './urls';
 
 export const modeLabels = { open: '自由活动', theme: '主题活动', limited: '限定曲目' } as const;
@@ -9,6 +10,7 @@ export type EventProfile = {
   bannerUrl: string;
   titleImageUrl: string;
   rulesMarkdown?: string;
+  campaign?: EventDesign;
 };
 export function eventMode(value: unknown): value is EventMode {
   return typeof value === 'string' && Object.hasOwn(modeLabels, value);

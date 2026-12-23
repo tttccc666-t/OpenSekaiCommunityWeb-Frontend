@@ -16,7 +16,7 @@ import {
   surfaceStyle,
   theme,
 } from '../../lib/preferences';
-import AudioPlayer from '../charts/AudioPlayer.vue';
+import { chartTrack, usePreview } from '../charts/previewSession';
 import GlisseControl from '../glass/GlisseControl.vue';
 import GlisseSurface from '../glass/GlisseSurface.vue';
 import { useChart } from '../charts/useChart';
@@ -48,10 +48,9 @@ const random = ref(false),
   allRandomZones = ref(false),
   selection = ref<number | null>(null);
 const autoplayId = ref<number | null>(null),
-  time = ref(0),
   jump = ref(1),
   validation = ref('');
-const player = ref<InstanceType<typeof AudioPlayer>>();
+const preview = usePreview();
 const songList = ref<HTMLElement>();
 const filtersOpen = ref(false);
 const draft = ref({ ...filter });
@@ -137,7 +136,29 @@ const selectedDetail = computed(() =>
 );
 // Read the clock in the renderer's watcher, not the plaza's render effect.
 // A playing song emits a position on every animation frame.
-const previewTime = () => chartTime(time.value, selectedDetail.value?.detail.fillerSec ?? 0);
+const song = computed(() => selectedDetail.value && chartTrack(selectedDetail.value, true));
+const previewTime = () =>
+  preview.smooth.value
+    ? chartTime(preview.player.value?.current ?? 0, song.value?.fillerSec ?? 0)
+    : 0;
+function seekPreview(seconds: number) {
+  if (song.value) void preview.seek(song.value, seconds + song.value.fillerSec);
+}
+watch(
+  song,
+  (next, previous) => {
+    // Switching the selected score must not leave the previous rhythm playing
+    // under its new canvas. Leaving the plaza itself does not change selection.
+    if (previous && previous.id !== next?.id && preview.matches(previous)) preview.close();
+    preview.gameTrack.value = next;
+    if (!next) return;
+    if (autoplayId.value === next.id && autoplayPreview.value) {
+      autoplayId.value = null;
+      if (!preview.matches(next) || !preview.player.value?.playing) void preview.toggle(next);
+    } else preview.offer(next);
+  },
+  { immediate: true },
+);
 const selectedTitles = computed(() => (selected.value ? preferredTitles(selected.value) : null));
 const songs = computed(
   () =>
@@ -212,7 +233,10 @@ function difficulty(value: string) {
 function choose(row: Chart) {
   autoplayId.value = autoplayPreview.value ? row.id : null;
   if (selected.value?.id === row.id) {
-    void player.value?.toggle();
+    if (song.value) {
+      autoplayId.value = null;
+      void preview.toggle(song.value);
+    }
     return;
   }
   selection.value = row.id;
@@ -225,10 +249,14 @@ function go(value: number) {
       hash: route.hash,
     });
 }
+const plazaPath = route.path;
 let restoreOnEntry = initialQuery !== route.query;
 watch(
   () => route.query,
   () => {
+    // During the route transition this page is still mounted. Loading a new
+    // list here would clear the playing selection while leaving the plaza.
+    if (route.path !== plazaPath) return;
     if (restoreOnEntry) {
       restoreOnEntry = false;
       void router.replace({ query: initialQuery, hash: route.hash });
@@ -256,7 +284,6 @@ watch(autoplayPreview, (enabled) => {
 watch(
   () => selected.value?.id,
   (id) => {
-    time.value = 0;
     download.reset();
     if (id) void detail.load(id);
     else detail.reset();
@@ -274,6 +301,8 @@ watch(theme, (value) => {
   if (value !== 'game') delete document.documentElement.dataset.gameDifficulty;
 });
 onBeforeUnmount(() => {
+  if (song.value) preview.release(song.value);
+  preview.gameTrack.value = null;
   document.removeEventListener('pointerdown', outside);
   mobileQuery?.removeEventListener('change', syncMobile);
   delete document.documentElement.dataset.gameDifficulty;
@@ -578,13 +607,7 @@ onBeforeUnmount(() => {
           </form>
         </div>
       </section>
-      <aside
-        ref="previewPanel"
-        tabindex="-1"
-        class="game-deck"
-        :class="{ 'no-audio': selectedDetail && !selectedDetail.detail.audioUrl }"
-        aria-label="所选谱面预览"
-      >
+      <aside ref="previewPanel" tabindex="-1" class="game-deck" aria-label="所选谱面预览">
         <div v-glass-panel class="game-chart-panel">
           <header>
             <button
@@ -613,22 +636,12 @@ onBeforeUnmount(() => {
               :key="selectedDetail.chart.id"
               :chart-id="selectedDetail.chart.id"
               :time="previewTime"
-              @seek="(value) => player?.seekTo(value + selectedDetail!.detail.fillerSec)"
+              @seek="seekPreview"
             />
-            <AudioPlayer
-              v-if="selectedDetail.detail.audioUrl"
-              :key="selectedDetail.chart.id"
-              ref="player"
-              :src="selectedDetail.detail.audioUrl"
-              :mime-type="selectedDetail.detail.audioMimeType"
-              :duration-sec="selectedDetail.chart.audioDurationSec"
-              :filler-sec="selectedDetail.detail.fillerSec"
-              start-middle
-              smooth-position
-              :autoplay="autoplayId === selectedDetail.chart.id"
-              @position="(value) => (time = value)"
-            />
-            <p v-else class="game-panel-note">此谱面暂时没有可试听的音频。</p>
+            <p v-if="!song" class="game-panel-note">此谱面暂时没有可试听的音频。</p>
+            <UiButton v-else-if="!preview.smooth.value" class="btn" @click="preview.toggle(song)">
+              <AppIcon name="music" :size="18" />试听所选谱面
+            </UiButton>
           </template>
           <div v-else class="game-list-state" role="status">
             <AppIcon name="music" :size="36" />

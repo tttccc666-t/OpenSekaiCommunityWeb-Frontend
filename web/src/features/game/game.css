@@ -90,7 +90,7 @@
   --game-tools: clamp(68px, 8.4dvh, 88px);
   --game-list-height: clamp(
     430px,
-    calc(100dvh - var(--game-tools) - var(--game-bar) - 22px),
+    calc(100dvh - var(--game-tools) - var(--game-bar) - var(--preview-space, 0px) - 22px),
     1000px
   );
   min-width: 0;
@@ -567,13 +567,10 @@
   padding-top: clamp(4px, 2.5dvh, 30px);
   --game-preview-height: clamp(
     270px,
-    calc(var(--game-list-height) - var(--deck-controls, 326px) - var(--extra-tools, 0px)),
+    calc(var(--game-list-height) - 244px - var(--extra-tools, 0px)),
     510px
   );
   --frame: color-mix(in srgb, var(--level-color) 73%, transparent);
-}
-.game-deck.no-audio {
-  --deck-controls: 244px;
 }
 .game-chart-panel {
   overflow: hidden;
@@ -608,28 +605,6 @@
 .game-deck .game-preview-surface {
   margin: 12px clamp(12px, 2vw, 30px) 10px;
   border-radius: 2px;
-}
-.game-deck .game-chart-panel .detail-audio {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  border-top: 2px dotted var(--frame);
-  padding: 8px 18px;
-}
-.game-deck .detail-audio .detail-audio-heading {
-  margin-bottom: 3px;
-  gap: 2px 12px;
-}
-.game-deck .detail-audio .detail-audio-heading h2 {
-  font-size: 0.85rem;
-}
-.game-deck .detail-audio .detail-audio-volume {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.game-deck .detail-audio .detail-audio-time {
-  color: #fff;
 }
 .game-chart-actions {
   display: flex;
@@ -792,9 +767,6 @@
   .game-deck .game-preview-surface {
     margin: 8px;
   }
-  .game-deck .game-chart-panel .detail-audio {
-    padding: 8px;
-  }
   .game-plaza .game-song-author {
     font-size: 0.78rem;
   }
@@ -864,9 +836,6 @@
   }
   .game-chart-actions {
     gap: 6px;
-  }
-  .game-deck .detail-audio .detail-audio-heading h2 {
-    font-size: 0.75rem;
   }
 }
 @media (max-width: 699px) {

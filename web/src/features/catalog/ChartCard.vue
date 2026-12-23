@@ -6,11 +6,15 @@ import CoverImage from '../../components/CoverImage.vue';
 import PublicAvatar from '../../components/PublicAvatar.vue';
 import { preferredTitles } from '../../lib/preferences';
 import { zoneLabels, type Chart } from './types';
-const props = defineProps<{ chart: Chart; compact?: boolean }>();
+const props = defineProps<{ chart: Chart; poster?: boolean }>();
 const titles = computed(() => preferredTitles(props.chart));
 </script>
 <template>
-  <article v-glass-panel class="chart-card" :class="{ compact }">
+  <article
+    v-glass-panel="!poster"
+    class="chart-card"
+    :data-theme="poster ? 'ojsk-light' : undefined"
+  >
     <RouterLink
       class="chart-cover"
       :to="{ path: '/chart', query: { id: chart.id } }"
@@ -60,10 +64,10 @@ const titles = computed(() => preferredTitles(props.chart));
           ><PublicAvatar
             :url="chart.author.avatarUrl"
             :verification="chart.author.verificationType"
-            :size="compact ? 28 : 32"
+            :size="32"
           /><span class="author-name">{{ chart.author.username }}</span></RouterLink
         >
-        <div v-if="!compact" class="chart-stats">
+        <div class="chart-stats">
           <span :aria-label="`平均分 ${chart.ratingAverage ?? '暂无'}`"
             ><AppIcon name="star" :size="15" />{{
               chart.ratingAverage === null ? '暂无' : chart.ratingAverage.toFixed(1)
@@ -300,13 +304,6 @@ const titles = computed(() => preferredTitles(props.chart));
 }
 .chart-tags a:hover {
   color: var(--color-primary);
-}
-.chart-card.compact .author {
-  font-size: calc(13px * var(--ui-font-scale, 1));
-}
-.chart-card.compact .chart-tags,
-.chart-card.compact .collaboration {
-  display: none;
 }
 /* Only the jacket crops its artwork. Leave the plate's refracted rim and
    cast shadow intact, with the two corner arcs sharing the same centre. */

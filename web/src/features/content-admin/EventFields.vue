@@ -2,10 +2,21 @@
 import { ref } from 'vue';
 import { chooseArt, clearArt, type EventDraft } from './eventDraft';
 import { modeLabels } from '../community/eventProfile';
+import EventAssistant from './EventAssistant.vue';
+import CampaignEditor from './CampaignEditor.vue';
 import EventBanner from '../community/EventBanner.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import SafeMarkdown from '../community/SafeMarkdown.vue';
-const props = defineProps<{ draft: EventDraft }>();
+const props = defineProps<{
+  draft: EventDraft;
+  title: string;
+  summary: string;
+  startsAt: string;
+  endsAt: string;
+  csrf?: string;
+  locked: boolean;
+}>();
+const emit = defineEmits<{ 'update:summary': [value: string]; reviewing: [value: boolean] }>();
 const preview = ref(false);
 function select(art: EventDraft['banner'], event: Event) {
   chooseArt(art, event.target as HTMLInputElement);
@@ -41,7 +52,7 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
       </div>
     </fieldset>
     <small v-if="draft.hasEntries" class="content-muted">已有报名，活动类型及曲目已锁定。</small>
-    <label v-if="draft.mode === 'theme'"
+    <label class="event-theme" v-if="draft.mode === 'theme'"
       >创作主题
       <input
         v-model="draft.theme"
@@ -67,10 +78,15 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
         字。广场合并同曲参赛谱面，活动结束后仍保留合集。</small
       >
     </label>
+    <EventAssistant
+      v-bind="props"
+      @update:summary="emit('update:summary', $event)"
+      @reviewing="emit('reviewing', $event)"
+    />
     <div>
-      <b>活动视觉</b>
+      <b class="visual-title">活动视觉</b>
       <p class="content-muted">
-        头图铺满背景，标题图居中偏下叠放。建议用 3:1 头图和透明 PNG 字标。每张 ≤ 10 MiB。
+        建议使用 16:9 宣传头图和透明 PNG 标题图。普通横幅会裁切至约 3:1，每张不超过 10 MiB。
       </p>
     </div>
     <EventBanner :banner-url="draft.banner.url" :title-image-url="draft.logo.url" preview />
@@ -112,6 +128,8 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
       </div>
       <p v-if="art.error" class="content-error" role="alert">{{ art.error }}</p>
     </template>
+    <slot />
+    <CampaignEditor :draft="draft" :title="title" :starts-at="startsAt" :ends-at="endsAt" />
     <label
       >活动规则（可选）
       <textarea
@@ -232,6 +250,25 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
     flex-direction: column;
     font-size: 0.78rem;
     padding-block: 9px;
+  }
+}
+.visual-title {
+  font-size: 1.15rem;
+}
+@media (min-width: 700px) {
+  .event-fields .event-theme {
+    grid-template-columns: 118px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+  .event-fields .event-theme,
+  .mode-picker legend {
+    font-size: 0.94rem;
+  }
+  .mode-picker legend {
+    float: left;
+    width: 128px;
+    margin-block: 11px 0;
   }
 }
 </style>

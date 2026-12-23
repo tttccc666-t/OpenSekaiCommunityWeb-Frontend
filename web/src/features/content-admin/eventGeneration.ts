@@ -1,0 +1,145 @@
+import { postJson } from '../../lib/http';
+import { isEventDesign, type EventDesign } from '../community/eventDesign';
+import { requestKey } from './contract';
+import type { EventDraft } from './eventDraft';
+
+export const tasks = {
+  summary: { generate: '生成简介', apply: '使用简介', icon: 'edit' },
+  campaign: { generate: '设计宣传页', apply: '使用宣传页', icon: 'layers' },
+  banner: { generate: '生成头图', apply: '使用头图', icon: 'image' },
+  title: { generate: '生成标题图', apply: '使用标题图', icon: 'type' },
+} as const;
+export type Task = keyof typeof tasks;
+export type Proposal =
+  | { kind: 'summary'; text: string }
+  | { kind: 'campaign'; design: EventDesign }
+  | { kind: 'banner' | 'title'; file: File; url: string; warning: string };
+
+// Older image models render the requested white lettering on a green matte.
+// Require a green background around the edges before touching the foreground.
+export function unmatte(pixels: Uint8ClampedArray, width: number, height: number) {
+  const green = (i: number) => pixels[i + 1]! - Math.max(pixels[i]!, pixels[i + 2]!);
+  let matches = 0,
+    total = 0;
+  for (let y = 0; y < height; y += Math.max(1, height >> 6)) {
+    for (let x = 0; x < width; x += Math.max(1, width >> 6)) {
+      if (y > 0.08 * height && y < 0.92 * height && x > 0.08 * width && x < 0.92 * width) continue;
+      const i = (y * width + x) * 4;
+      matches += Number(green(i) > 115 && pixels[i + 3]! > 230);
+      total++;
+    }
+  }
+  if (matches < total * 0.68) return false;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const spill = green(i);
+    if (spill < 18) continue;
+    const alpha = Math.max(0, 1 - (spill - 18) / 182);
+    pixels[i + 3] = Math.round(pixels[i + 3]! * alpha);
+    pixels[i + 1] = Math.max(pixels[i]!, pixels[i + 2]!);
+  }
+  return true;
+}
+async function imageDraft(
+  kind: 'banner' | 'title',
+  response: Record<string, unknown>,
+  signal: AbortSignal,
+): Promise<Proposal> {
+  const { base64, mime, removeGreen } = response;
+  const err = new Error('生成图片无效或超过 10 MiB，已保留原图。');
+  if (
+    typeof base64 !== 'string' ||
+    base64.length > 13981016 ||
+    typeof mime !== 'string' ||
+    !['image/png', 'image/jpeg', 'image/webp'].includes(mime) ||
+    typeof removeGreen !== 'boolean'
+  )
+    throw err;
+  let blob: Blob;
+  try {
+    blob = new Blob([Uint8Array.from(atob(base64), (s) => s.charCodeAt(0))], { type: mime });
+  } catch {
+    throw err;
+  }
+  if (!blob.size || blob.size > 10485760) throw err;
+  const image = new Image();
+  image.src = URL.createObjectURL(blob);
+  let warning = '';
+  try {
+    await image.decode();
+    signal.throwIfAborted();
+    const width = image.naturalWidth,
+      height = image.naturalHeight;
+    if (!width || !height || width > 8192 || height > 8192 || width * height > 33554432) throw err;
+    if (kind === 'title' && removeGreen) {
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 3072 / Math.max(width, height));
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw err;
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      if (unmatte(frame.data, canvas.width, canvas.height)) {
+        ctx.putImageData(frame, 0, 0);
+        const result = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, 'image/png'),
+        );
+        if (!result || result.size > 10485760) throw err;
+        blob = result;
+      } else warning = '没有检测到统一绿幕，已保留原图。请检查背景是否遮住头图。';
+    }
+  } catch {
+    throw err;
+  } finally {
+    URL.revokeObjectURL(image.src);
+  }
+  signal.throwIfAborted();
+  const file = new File([blob], kind + '.' + blob.type.slice(6), { type: blob.type });
+  return { kind, file, url: URL.createObjectURL(file), warning };
+}
+export async function generate(
+  kind: Task,
+  draft: EventDraft,
+  title: string,
+  summary: string,
+  brief: string,
+  csrf: string | undefined,
+  signal: AbortSignal,
+): Promise<Proposal> {
+  if (!csrf) throw new Error('请重新登录管理员账号。');
+  if (!title.trim()) throw new Error('请先填写活动标题。');
+  if (draft.mode === 'theme' && !draft.theme.trim())
+    throw new Error('请填写创作主题，方便设计活动。');
+  if (draft.mode === 'limited' && !draft.songs.trim()) throw new Error('请先填写指定曲目。');
+  const data = await postJson<Record<string, unknown>>(
+    '/web-api/content-admin.php',
+    {
+      resource: 'events',
+      action: 'generate',
+      kind,
+      csrf,
+      requestId: requestKey(),
+      title,
+      mode: draft.mode,
+      theme: draft.mode === 'theme' ? draft.theme : '',
+      songs: draft.mode === 'limited' ? draft.songs : '',
+      summary,
+      brief,
+    },
+    'content-admin',
+    signal,
+  );
+  signal.throwIfAborted();
+  if (data.kind === kind) {
+    if (
+      kind === 'summary' &&
+      typeof data.text === 'string' &&
+      data.text.trim() &&
+      Array.from(data.text).length <= 2000
+    )
+      return { kind, text: data.text };
+    if (kind === 'campaign' && isEventDesign(data.design)) return { kind, design: data.design };
+    if (kind === 'title' || kind === 'banner') return imageDraft(kind, data, signal);
+  }
+  throw new Error('生成内容不完整，原稿已保留。');
+}

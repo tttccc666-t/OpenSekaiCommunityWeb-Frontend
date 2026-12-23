@@ -44,7 +44,8 @@ const fields = reactive<UploadFields>({
   zone: 'beginner',
   previewStartSec: null,
 });
-const startTime = ref('');
+// Vue's number input emits a number when filled and an empty string when cleared.
+const startTime = ref<number | ''>('');
 const formError = ref('');
 const dragging = ref(false);
 let disposed = false;
@@ -123,7 +124,7 @@ async function submit() {
     formError.value = '简介最多 2000 字符，曲名和译名最多 200 字符。';
     return;
   }
-  const seconds = startTime.value.trim() === '' ? null : Number(startTime.value);
+  const seconds = startTime.value === '' ? null : startTime.value;
   if (seconds !== null && (!Number.isFinite(seconds) || seconds < 0 || seconds > 86400)) {
     formError.value = '试听起点应为 0–86400 秒，或留空。';
     return;
@@ -289,11 +290,11 @@ async function jobAction(action: 'continue' | 'cancel' | 'retry' | 'dismiss', jo
                 /><label for="upload-preview-start">试听起点（秒）</label
                 ><input
                   id="upload-preview-start"
-                  v-model="startTime"
+                  v-model.number="startTime"
                   type="number"
                   min="0"
                   max="86400"
-                  step="0.01"
+                  step="any"
                   placeholder="留空使用自动试听起点"
                 />
               </div>

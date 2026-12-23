@@ -182,47 +182,44 @@ async function confirmDialog() {
 <template>
   <section id="comments" class="chart-community" aria-labelledby="community-title">
     <header class="community-heading">
-      <div>
-        <span class="community-eyebrow">A PLACE TO CONNECT</span>
-        <h2 id="community-title"><InteractionIcon name="comment" :size="23" />社区评论</h2>
-        <p>分享游玩体验、制作心得，尊重每一份创作。</p>
+      <h2 id="community-title">
+        社区评论 <span v-if="data" class="community-count">{{ data.stats.commentsCount }}</span>
+      </h2>
+      <div v-if="data" class="community-feedback" aria-label="谱面反馈">
+        <div class="community-reactions">
+          <UiButton
+            type="button"
+            class="btn btn-outline"
+            :class="{ 'reaction-active': data.viewer.reaction === 1 }"
+            :variant="data.viewer.reaction === 1 ? 'filled' : 'glass'"
+            :disabled="!canWrite"
+            :aria-pressed="data.viewer.reaction === 1"
+            aria-label="点赞谱面"
+            @click="react(1)"
+          >
+            <InteractionIcon name="like" :size="18" /><span>{{ data.stats.likes }}</span>
+          </UiButton>
+          <UiButton
+            type="button"
+            class="btn btn-outline"
+            :class="{ 'reaction-active': data.viewer.reaction === -1 }"
+            :variant="data.viewer.reaction === -1 ? 'filled' : 'glass'"
+            :disabled="!canWrite"
+            :aria-pressed="data.viewer.reaction === -1"
+            aria-label="点踩谱面"
+            @click="react(-1)"
+          >
+            <InteractionIcon name="dislike" :size="18" /><span>{{ data.stats.dislikes }}</span>
+          </UiButton>
+        </div>
+        <div class="community-score">
+          <AppIcon name="star" :size="20" /><b>{{
+            data.stats.ratingAverage === null ? '暂无评分' : data.stats.ratingAverage.toFixed(1)
+          }}</b
+          ><span>{{ data.stats.ratingCount }} 人评价 · 满分 5 星</span>
+        </div>
       </div>
-      <span v-if="data" class="community-count">{{ data.stats.commentsCount }} 条评论</span>
     </header>
-    <div v-if="data" class="community-feedback" aria-label="谱面反馈">
-      <div class="community-reactions">
-        <UiButton
-          type="button"
-          class="btn btn-outline"
-          :class="{ 'reaction-active': data.viewer.reaction === 1 }"
-          :variant="data.viewer.reaction === 1 ? 'filled' : 'glass'"
-          :disabled="!canWrite"
-          :aria-pressed="data.viewer.reaction === 1"
-          aria-label="点赞谱面"
-          @click="react(1)"
-        >
-          <InteractionIcon name="like" :size="18" /><span>{{ data.stats.likes }}</span>
-        </UiButton>
-        <UiButton
-          type="button"
-          class="btn btn-outline"
-          :class="{ 'reaction-active': data.viewer.reaction === -1 }"
-          :variant="data.viewer.reaction === -1 ? 'filled' : 'glass'"
-          :disabled="!canWrite"
-          :aria-pressed="data.viewer.reaction === -1"
-          aria-label="点踩谱面"
-          @click="react(-1)"
-        >
-          <InteractionIcon name="dislike" :size="18" /><span>{{ data.stats.dislikes }}</span>
-        </UiButton>
-      </div>
-      <div class="community-score">
-        <AppIcon name="star" :size="20" /><b>{{
-          data.stats.ratingAverage === null ? '暂无评分' : data.stats.ratingAverage.toFixed(1)
-        }}</b
-        ><span>{{ data.stats.ratingCount }} 人评价 · 满分 5 星</span>
-      </div>
-    </div>
     <p v-if="interactions.error.value || localError" class="community-error" role="alert">
       {{ localError || interactions.error.value }}
     </p>
@@ -569,54 +566,41 @@ async function confirmDialog() {
   margin-block: 16px;
 }
 .chart-community {
-  margin-block: 34px;
+  container: chart-community / inline-size;
   min-width: 0;
   scroll-margin-top: 85px;
 }
-.community-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-.community-eyebrow {
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-  color: var(--color-primary);
-}
+.community-heading,
+.community-feedback,
 .community-heading h2 {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 6px 0;
-  font-size: 1.4375rem;
+  flex-wrap: wrap;
+  gap: 10px 16px;
 }
-.community-heading p,
-.community-heading .community-count {
-  color: color-mix(in srgb, var(--color-base-content) 63%, transparent);
-  font-size: 0.75rem;
-  line-height: 1.8;
+.community-heading {
+  justify-content: space-between;
+  margin: 0 0 14px;
+}
+.community-heading h2 {
+  font-size: 1.3rem;
   margin: 0;
+  gap: 10px;
 }
 .community-count {
-  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--record-muted, var(--color-base-content));
 }
-.community-feedback {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 18px;
-  margin-bottom: 18px;
+.community-score {
+  order: -1;
 }
 .community-reactions {
   display: flex;
   gap: 8px;
 }
 .community-reactions .btn {
-  min-width: 80px;
+  min-width: 64px;
   min-height: 42px;
 }
 .reaction-active {
@@ -997,10 +981,6 @@ a.comment-person:hover {
   gap: 10px;
   margin-top: 22px;
 }
-.tablet-layout .chart-community {
-  container: chart-community / inline-size;
-  margin-block: 28px;
-}
 .tablet-layout .composer-person {
   flex-wrap: wrap;
   overflow-wrap: anywhere;
@@ -1060,24 +1040,19 @@ a.comment-person:hover {
   }
 }
 @media (max-width: 650px) {
-  .community-heading {
-    align-items: start;
-  }
   .community-heading h2 {
-    font-size: 1.3125rem;
+    font-size: 1.125rem;
   }
-  .community-heading p {
-    max-width: 240px;
-  }
-  .community-heading .community-count {
-    font-size: 0.625rem;
+  .community-feedback {
+    width: 100%;
+    justify-content: space-between;
   }
   .community-score {
     flex-wrap: wrap;
     gap: 6px;
   }
   .community-score span {
-    font-size: 0.625rem;
+    font-size: 0.75rem;
   }
   .comment-composer,
   .community-guest {
