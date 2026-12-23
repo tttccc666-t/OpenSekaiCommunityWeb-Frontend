@@ -1,4 +1,5 @@
 import type { LocationQuery } from 'vue-router';
+import { eventMode } from './eventProfile';
 import type { CommunityResource, EventPhase, ListFilter } from './types';
 
 type QueryValue = LocationQuery[string] | undefined;
@@ -20,7 +21,9 @@ export function detailId(value: QueryValue): number | null {
 }
 export function parseListFilter(query: LocationQuery): ListFilter {
   const state = first(query.state);
+  const mode = first(query.mode);
   return {
+    ...(eventMode(mode) ? { mode } : {}),
     q: Array.from(first(query.q).trim()).slice(0, 100).join(''),
     sort: first(query.sort) === 'old' ? 'old' : 'new',
     state: ['upcoming', 'active', 'ended'].includes(state) ? (state as EventPhase) : 'all',
@@ -36,6 +39,7 @@ export function listQuery(
   if (q) query.q = q;
   if (resource === 'announcements' || resource === 'events') query.sort = filter.sort;
   if (resource === 'events') query.state = filter.state;
+  if (resource === 'events' && filter.mode) query.mode = filter.mode;
   return query;
 }
 export const phaseLabel: Record<EventPhase, string> = {

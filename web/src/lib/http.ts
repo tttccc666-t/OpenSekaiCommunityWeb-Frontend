@@ -29,7 +29,7 @@ export async function postJson<T>(
   });
 }
 
-async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
+export async function requestJson<T>(url: string, init: RequestInit): Promise<T> {
   const signal = init.signal;
   let response: Response;
   try {

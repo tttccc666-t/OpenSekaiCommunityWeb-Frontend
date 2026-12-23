@@ -81,7 +81,7 @@ const catalogStatus = computed(() =>
       : '正在加载谱面…'
     : catalog.error.value
       ? '谱面加载失败。'
-      : `找到 ${catalog.result.value?.total ?? 0} 个谱面。`,
+      : `找到 ${catalog.result.value?.total ?? 0} 项结果。`,
 );
 const recommendationStatus = computed(() =>
   recommendation.pending.value
@@ -264,7 +264,11 @@ watch(
           }}
         </h2>
         <span v-if="catalog.result.value" class="result-count"
-          >{{ catalog.result.value.total }} 个谱面</span
+          >{{ catalog.result.value.total + (catalog.result.value.merged_count ?? 0) }} 个谱面<span
+            v-if="catalog.result.value.merged_count"
+          >
+            · 同曲合并后 {{ catalog.result.value.total }} 项</span
+          ></span
         >
       </div>
       <p class="sr-only" role="status" aria-live="polite">{{ catalogStatus }}</p>

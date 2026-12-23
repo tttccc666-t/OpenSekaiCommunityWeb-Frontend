@@ -10,6 +10,7 @@ import AppIcon from '../../components/AppIcon.vue';
 import PublicAvatar from '../../components/PublicAvatar.vue';
 import ArtistPagination from '../artists/ArtistPagination.vue';
 import { useAccount } from '../account/useAccount';
+import { modeLabels } from '../community/eventProfile';
 import ContentEditor from './ContentEditor.vue';
 import {
   contentName,
@@ -120,12 +121,13 @@ watch(
   { deep: true },
 );
 watch(
-  () => account.session.value?.user?.id,
+  [() => account.session.value?.user?.id, () => account.session.value?.csrf, canAccess],
   () => {
     editorOpen.value = false;
     selected.value = null;
     if (canAccess.value) void load();
   },
+  { flush: 'sync' },
 );
 onMounted(async () => {
   q.value = String(route.query.q ?? '');
@@ -248,7 +250,11 @@ onMounted(async () => {
                   friendUrl(item)
                 }}</small
                 ><small v-else-if="'startsAt' in item" class="content-muted"
-                  >{{ item.startsAt }} — {{ item.endsAt }}</small
+                  >{{ modeLabels[item.profile?.mode ?? 'open'] }} · {{ item.startsAt }} —
+                  {{ item.endsAt }} ·
+                  <RouterLink :to="{ path: '/event', query: { id: item.id } }" class="link"
+                    >查看活动页</RouterLink
+                  ></small
                 >
               </div>
             </div>
@@ -286,6 +292,7 @@ onMounted(async () => {
       </div>
     </div>
     <ContentEditor
+      :csrf="account.session.value?.csrf"
       :open="editorOpen"
       :resource="resource"
       :item="selected"

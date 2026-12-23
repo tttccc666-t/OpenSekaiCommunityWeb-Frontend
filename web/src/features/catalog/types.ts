@@ -8,6 +8,7 @@ export const zoneLabels: Record<Zone, string> = {
   abstract: '抽象区',
 };
 export interface Chart {
+  eventGroup?: { eventId: number; title: string; track: number; count: number };
   id: number;
   title: string;
   scoreTitle: string;
@@ -29,6 +30,7 @@ export interface Chart {
   audioDurationSec: number | null;
 }
 export interface CatalogPage {
+  merged_count?: number;
   items: Chart[];
   page: number;
   per_page: number;

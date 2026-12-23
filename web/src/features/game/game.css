@@ -536,6 +536,21 @@
   font-size: 0.875rem;
   white-space: nowrap;
 }
+.game-event-link {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: start;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 0.76rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  min-height: 22px;
+}
 .game-song-author:hover {
   color: var(--color-primary);
   text-decoration: underline;

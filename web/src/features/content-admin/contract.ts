@@ -1,3 +1,5 @@
+import { isEventProfile, type EventProfile } from '../community/eventProfile';
+import { validRef } from './eventDraft';
 export const contentResources = [
   { key: 'announcements', label: '公告', icon: 'bell' },
   { key: 'events', label: '活动', icon: 'calendar' },
@@ -13,6 +15,8 @@ export type AnnouncementItem = BaseItem & {
   updatedAt: string | null;
 };
 export type EventItem = BaseItem & {
+  profile?: EventProfile & { bannerRef: string; titleImageRef: string };
+  hasEntries?: boolean;
   title: string;
   summary: string;
   startsAt: string;
@@ -113,6 +117,13 @@ export function parseContentPage(
       resource === 'events' &&
       (!text(item.title, 240) ||
         !text(item.summary, 4000) ||
+        (item.hasEntries !== undefined && typeof item.hasEntries !== 'boolean') ||
+        (item.profile !== undefined &&
+          (!object(item.profile) ||
+            !validRef(item.profile.bannerRef, 'banner') ||
+            !validRef(item.profile.titleImageRef, 'title') ||
+            !text(item.profile.rulesMarkdown, 12000) ||
+            !isEventProfile(item.profile))) ||
         !text(item.resultsMarkdown, 24000) ||
         !text(item.startsAt, 40) ||
         !text(item.endsAt, 40) ||

@@ -11,6 +11,17 @@ const url = (value: unknown) =>
   (value === '' || /^\/(?!\/)/.test(value) || /^https?:\/\//i.test(value));
 export function isChart(value: unknown): value is Chart {
   if (!object(value) || !object(value.author)) return false;
+  const group = value.eventGroup;
+  if (
+    group !== undefined &&
+    (!object(group) ||
+      !integer(group.eventId, 1) ||
+      !integer(group.track, 1) ||
+      Number(group.track) > 12 ||
+      !integer(group.count, 1) ||
+      !string(group.title))
+  )
+    return false;
   const author = value.author;
   return (
     integer(value.id, 1) &&
@@ -49,6 +60,7 @@ export function parseCatalogPage(value: unknown): CatalogPage {
     !integer(value.pages, 1) ||
     !integer(value.per_page, 1) ||
     !integer(value.total) ||
+    (value.merged_count !== undefined && !integer(value.merged_count)) ||
     Number(value.per_page) > 30 ||
     Number(value.page) > Number(value.pages) ||
     !Array.isArray(value.items) ||

@@ -37,6 +37,21 @@ const titles = computed(() => preferredTitles(props.chart));
       <p class="chart-subtitle" :title="titles.secondary">
         {{ titles.secondary || '自制谱面' }}
       </p>
+      <RouterLink
+        v-if="chart.eventGroup"
+        class="chart-event-link"
+        :title="chart.eventGroup.title"
+        :to="{
+          path: '/event',
+          query: { id: chart.eventGroup.eventId, track: chart.eventGroup.track },
+        }"
+      >
+        <AppIcon name="trophy" :size="15" />
+        <span>{{
+          chart.eventGroup.count > 1 ? '同曲合集 · ' + chart.eventGroup.count + ' 谱' : '查看活动'
+        }}</span>
+        <AppIcon name="arrow" :size="14" />
+      </RouterLink>
       <div class="chart-bottom">
         <RouterLink
           class="author"
@@ -77,6 +92,27 @@ const titles = computed(() => preferredTitles(props.chart));
   </article>
 </template>
 <style scoped>
+.chart-event-link {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  align-self: flex-start;
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--color-primary);
+  max-width: 100%;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  margin: 0 0 6px;
+}
+.chart-event-link span {
+  overflow-wrap: anywhere;
+}
+.chart-event-link:hover {
+  text-decoration: underline;
+}
+
 .chart-card {
   display: flex;
   flex-direction: column;

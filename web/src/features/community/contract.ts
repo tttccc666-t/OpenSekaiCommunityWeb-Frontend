@@ -1,6 +1,7 @@
 import { isChart } from '../catalog/contract';
 import type { CommunityResource, ResourceMap } from './types';
 import { safeWebUrl } from './urls';
+import { isEventProfile } from './eventProfile';
 
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -26,7 +27,8 @@ function event(value: unknown) {
     integer(value.id, 1) &&
     ['title', 'summary', 'startsAt', 'endsAt', 'createdAt'].every((key) => string(value[key])) &&
     ['upcoming', 'active', 'ended', 'unknown'].includes(String(value.phase)) &&
-    integer(value.entryCount)
+    integer(value.entryCount) &&
+    (value.profile === undefined || isEventProfile(value.profile))
   );
 }
 function page(value: unknown, item: (entry: unknown) => boolean) {

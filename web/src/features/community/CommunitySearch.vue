@@ -13,7 +13,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: ListFilter]; apply: [] }>();
 const labels = {
   announcements: '搜索公告',
-  events: '搜索活动',
+  events: '搜索活动、主题或曲名',
   friends: '搜索友情链接',
   sponsors: '搜索赞助者',
 };
@@ -56,13 +56,13 @@ function updateValue(key: keyof ListFilter, value: string) {
         kind="select"
         label="排序"
         :items="[
-          { value: 'new', label: '最新发布' },
-          { value: 'old', label: '最早发布' },
+          { value: 'new', label: kind === 'events' ? '最晚结束' : '最新发布' },
+          { value: 'old', label: kind === 'events' ? '最早结束' : '最早发布' },
         ]"
         @update:model-value="updateValue('sort', $event)"
       /><select v-else class="select" :value="modelValue.sort" @change="update('sort', $event)">
-        <option value="new">最新发布</option>
-        <option value="old">最早发布</option>
+        <option value="new">{{ kind === 'events' ? '最晚结束' : '最新发布' }}</option>
+        <option value="old">{{ kind === 'events' ? '最早结束' : '最早发布' }}</option>
       </select></label
     >
     <label v-if="kind === 'events'" class="filter-field"

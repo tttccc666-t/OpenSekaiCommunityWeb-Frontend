@@ -32,6 +32,7 @@ const FIXED = Object.freeze([
 const FONT = 'web/src/assets/fonts/NotoSansCJKsc-VF.woff2';
 const OFL = 'web/src/assets/fonts/OFL.txt';
 const GAME_BACKGROUND = 'web/src/assets/game/sekai-background.png';
+const EVENT_BANNER = 'web/src/assets/events/vinyl.webp';
 const TIMING = 'web/src/features/tools/engine/';
 const AUDIO_NOTICES = 'web/src/features/tools/audioFiller-NOTICES.txt';
 const VENDOR = 'web/src/features/game/vendor/';
@@ -199,6 +200,7 @@ export function allowedFrontendInput(name) {
     name === TIMING + 'AGPL.txt' ||
     name === TIMING + 'NOTICE.txt' ||
     name === GAME_BACKGROUND ||
+    name === EVENT_BANNER ||
     EDITOR_ASSETS.has(name)
   )
     return true;
@@ -365,6 +367,7 @@ function validateFrontendInputs(records) {
     FONT,
     OFL,
     GAME_BACKGROUND,
+    ...(byName.has('web/src/features/community/EventBanner.vue') ? [EVENT_BANNER] : []),
     ...(byName.has(EDITOR + 'noteSkins.ts') ? EDITOR_ASSETS : []),
     'web/public/favicon.svg',
     ...[...VENDOR_TEXT, ...RENDERER_SKINS].map((tail) => VENDOR + tail),

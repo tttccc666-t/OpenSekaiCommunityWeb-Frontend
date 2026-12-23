@@ -1,0 +1,167 @@
+import { reactive, ref, onScopeDispose } from 'vue';
+import { requestJson, RequestError } from '../../lib/http';
+import { eventImage, type EventMode } from '../community/eventProfile';
+import type { EventItem } from './contract';
+
+type MediaKind = 'banner' | 'title';
+function artwork(kind: MediaKind, reference = '', url = '') {
+  return {
+    kind,
+    label: kind === 'banner' ? '活动头图' : '标题图片',
+    reference,
+    url,
+    error: '',
+    file: null as File | null,
+  };
+}
+type Artwork = ReturnType<typeof artwork>;
+export function clearArt(art: Artwork) {
+  if (art.file && art.url.startsWith('blob:')) URL.revokeObjectURL(art.url);
+  Object.assign(art, artwork(art.kind));
+}
+export function validRef(value: unknown, kind: MediaKind) {
+  return (
+    typeof value === 'string' &&
+    (value === '' ||
+      eventImage(value) ||
+      new RegExp('^event:[1-9][0-9]{0,15}/' + kind + '-[a-f0-9]{32}[.](?:jpg|png|webp)$').test(
+        value,
+      ))
+  );
+}
+export function chooseArt(art: Artwork, input: HTMLInputElement) {
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  // Some browsers leave WebP MIME empty. The server still checks the actual bytes.
+  const knownImage = ['image/png', 'image/webp', 'image/jpeg'].includes(file.type);
+  const unknownType = !file.type || file.type === 'application/octet-stream';
+  if (
+    (!knownImage && !(unknownType && /\.(?:png|webp|jpe?g)$/i.test(file.name))) ||
+    file.size === 0 ||
+    file.size > 10485760
+  ) {
+    art.error = art.label + '未更换，请选择 10 MiB 内的 PNG、WebP 或 JPEG 图片。';
+    return;
+  }
+  clearArt(art);
+  art.file = file;
+  art.url = URL.createObjectURL(file);
+}
+function eventDraft(item?: EventItem) {
+  const p = item?.profile;
+  return {
+    mode: (p?.mode ?? 'open') as EventMode,
+    theme: p?.theme ?? '',
+    songs: p?.songs.join('\n') ?? '',
+    rulesMarkdown: p?.rulesMarkdown ?? '',
+    hasEntries: item?.hasEntries ?? false,
+    banner: artwork('banner', p?.bannerRef ?? p?.bannerUrl, p?.bannerUrl),
+    logo: artwork('title', p?.titleImageRef ?? p?.titleImageUrl, p?.titleImageUrl),
+  };
+}
+export type EventDraft = ReturnType<typeof eventDraft>;
+async function upload(art: Artwork, csrf: string, signal: AbortSignal) {
+  const file = art.file;
+  if (!file) return;
+  if (!crypto.subtle) throw Error('图片上传需要 HTTPS 安全环境。');
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+  if (signal.aborted) return;
+  const data = await requestJson<{ reference: string; url: string }>(
+    '/web-api/profile.php?event_media=' + art.kind,
+    {
+      method: 'POST',
+      body: file,
+      signal,
+      redirect: 'error',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-OJSK-Action': 'event-media',
+        'X-CSRF-Token': csrf,
+        'X-File-SHA256': Array.from(hash, (n) => n.toString(16).padStart(2, '0')).join(''),
+      },
+    },
+  );
+  if (signal.aborted) return;
+  if (
+    !eventImage(data.url) ||
+    !validRef(data.reference, art.kind) ||
+    !data.reference.startsWith('event:')
+  )
+    throw new Error('图片上传响应异常，请重试。');
+  clearArt(art);
+  art.reference = data.reference;
+  art.url = data.url;
+}
+export function useEventDraft() {
+  const settings = reactive(eventDraft());
+  const uploading = ref(false),
+    mediaError = ref('');
+  let controller: AbortController | undefined;
+  function reset(item?: EventItem) {
+    controller?.abort();
+    controller = undefined;
+    clearArt(settings.banner);
+    clearArt(settings.logo);
+    Object.assign(settings, eventDraft(item));
+    mediaError.value = '';
+    uploading.value = false;
+  }
+  onScopeDispose(() => reset());
+  function cancelUpload() {
+    if (!controller) return;
+    controller.abort();
+    controller = undefined;
+    uploading.value = false;
+    mediaError.value = '已停止上传，活动尚未保存。已传成功的图片可继续使用。';
+  }
+  async function prepare(csrf?: string) {
+    if (uploading.value) return false;
+    mediaError.value = '';
+    const images = [settings.banner, settings.logo];
+    if (images.some((art) => !validRef(art.reference, art.kind))) {
+      mediaError.value = '请使用有效的 HTTPS 图片直链。';
+      return false;
+    }
+    if (!images.some((art) => art.file)) return true;
+    if (!csrf) {
+      mediaError.value = '登录状态已失效，请重新登录。';
+      return false;
+    }
+    const request = new AbortController();
+    controller = request;
+    const signal = request.signal;
+    const timer = setTimeout(() => request.abort(), 180000);
+    uploading.value = true;
+    try {
+      for (const art of images) if (!signal.aborted) await upload(art, csrf, signal);
+      return !signal.aborted;
+    } catch (reason) {
+      if (!signal.aborted)
+        mediaError.value =
+          reason instanceof RequestError || reason instanceof Error
+            ? reason.message
+            : '活动图片上传失败。';
+      return false;
+    } finally {
+      clearTimeout(timer);
+      if (controller === request) {
+        if (signal.aborted) mediaError.value = '上传超时，活动尚未保存。请检查网络后重试。';
+        uploading.value = false;
+        controller = undefined;
+      }
+    }
+  }
+  function fields() {
+    const s = settings;
+    return {
+      mode: s.mode,
+      theme: s.mode === 'theme' ? s.theme : '',
+      songs: s.mode === 'limited' ? s.songs : '',
+      rulesMarkdown: s.rulesMarkdown,
+      bannerUrl: s.banner.reference,
+      titleImageUrl: s.logo.reference,
+    };
+  }
+  return { settings, mediaError, uploading, reset, prepare, cancelUpload, fields };
+}

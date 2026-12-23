@@ -2,6 +2,8 @@
 import { vGlassPanel } from '../glass/glassPanel';
 import UiLink from '../../components/UiLink.vue';
 
+import EventBanner from './EventBanner.vue';
+import { modeLabels, type EventMode } from './eventProfile';
 import AppIcon from '../../components/AppIcon.vue';
 import ArtistPagination from '../artists/ArtistPagination.vue';
 import CommunitySearch from './CommunitySearch.vue';
@@ -9,18 +11,34 @@ import CommunityState from './CommunityState.vue';
 import { dateText, phaseLabel } from './query';
 import { useCommunityList } from './useCommunityList';
 const { filter, content, page, pages, refresh, apply, go } = useCommunityList('events');
+function chooseMode(mode?: EventMode) {
+  filter.value = { ...filter.value, mode };
+  apply();
+}
 </script>
 <template>
   <header class="page-heading">
     <div>
       <h1>社区活动</h1>
-      <p class="community-subtitle">发现主题征集与优质谱面。</p>
+      <p class="community-subtitle">选择活动，查看参赛作品与报名规则。</p>
     </div>
     <span v-if="content.result.value" class="result-count"
       >{{ content.result.value.total }} 个活动</span
     >
   </header>
   <CommunitySearch v-model="filter" kind="events" :pending="content.pending.value" @apply="apply" />
+  <div class="event-modes" role="group" aria-label="活动类型">
+    <button type="button" :aria-pressed="!filter.mode" @click="chooseMode()">全部</button>
+    <button
+      v-for="(label, mode) in modeLabels"
+      :key="mode"
+      type="button"
+      :aria-pressed="filter.mode === mode"
+      @click="chooseMode(mode)"
+    >
+      {{ label }}
+    </button>
+  </div>
   <CommunityState
     :pending="content.pending.value"
     :error="content.error.value"
@@ -37,17 +55,38 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('e
         v-glass-panel
         class="event-card"
       >
+        <RouterLink
+          class="event-card-banner"
+          :to="{ path: '/event', query: { id: item.id } }"
+          :aria-label="'打开活动：' + item.title"
+          tabindex="-1"
+        >
+          <EventBanner
+            compact
+            :banner-url="item.profile?.bannerUrl"
+            :title-image-url="item.profile?.titleImageUrl"
+          />
+        </RouterLink>
         <div class="event-card-top">
-          <AppIcon name="trophy" :size="26" /><span
-            class="community-phase"
-            :class="`phase-${item.phase}`"
-            >{{ phaseLabel[item.phase] }}</span
-          >
+          <span class="event-kind"
+            ><AppIcon :name="item.profile?.mode === 'limited' ? 'music' : 'trophy'" :size="17" />{{
+              modeLabels[item.profile?.mode ?? 'open']
+            }}</span
+          ><span class="community-phase" :class="`phase-${item.phase}`">{{
+            phaseLabel[item.phase]
+          }}</span>
         </div>
         <h2>
           <RouterLink :to="{ path: '/event', query: { id: item.id } }">{{ item.title }}</RouterLink>
         </h2>
-        <p class="event-summary">{{ item.summary || '暂未提供活动简介。' }}</p>
+        <p class="event-summary">
+          {{
+            item.profile?.theme ||
+            item.profile?.songs.join(' / ') ||
+            item.summary ||
+            '暂未提供活动简介。'
+          }}
+        </p>
         <p class="event-dates">
           <AppIcon name="calendar" :size="16" />{{ dateText(item.startsAt) }} —
           {{ dateText(item.endsAt) }}
@@ -71,6 +110,38 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('e
   />
 </template>
 <style scoped>
+.event-modes,
+.event-kind {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.event-modes {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 20px;
+  border-bottom: 1px solid var(--surface-border);
+}
+.event-modes button {
+  padding: 10px clamp(6px, 1vw, 16px);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+.event-modes button:hover,
+.event-modes button[aria-pressed='true'] {
+  color: var(--color-primary);
+  border-color: currentColor;
+}
+.event-card-banner {
+  display: block;
+  margin-inline: calc(-1 * var(--pad));
+}
+.event-card-banner:focus-visible {
+  outline-offset: -3px;
+}
+
 .event-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -79,9 +150,11 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('e
 .event-card {
   display: flex;
   flex-direction: column;
-  padding: 26px;
+  --pad: clamp(16px, 2vw, 24px);
+  padding: 0 var(--pad) var(--pad);
+  overflow: hidden;
   border: 1px solid var(--color-base-300);
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   background: var(--color-base-100);
   min-width: 0;
 }
@@ -89,7 +162,7 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('e
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 22px;
+  margin-block: 18px 10px;
   color: var(--color-primary);
 }
 .event-card h2 {
@@ -102,7 +175,11 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('e
 .event-summary {
   white-space: pre-line;
   overflow-wrap: anywhere;
-  margin: 0 0 24px;
+  margin: 0 0 16px;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   flex: 1;
 }
 .event-dates {
@@ -126,9 +203,6 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('e
   .event-grid {
     grid-template-columns: 1fr;
     gap: 16px;
-  }
-  .event-card {
-    padding: 22px;
   }
 }
 </style>

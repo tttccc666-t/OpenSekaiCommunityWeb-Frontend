@@ -485,7 +485,20 @@ onBeforeUnmount(() => {
               <div class="game-song-copy">
                 <strong :title="primary">{{ primary }}</strong
                 ><span class="game-song-subtitle" v-if="secondary">{{ secondary }}</span
-                ><span class="game-song-subtitle" v-if="subtitle">{{ subtitle }}</span
+                ><RouterLink
+                  v-if="row.eventGroup"
+                  class="game-event-link"
+                  :to="{
+                    path: '/event',
+                    query: { id: row.eventGroup.eventId, track: row.eventGroup.track },
+                  }"
+                  :title="row.eventGroup.title"
+                  ><AppIcon name="trophy" :size="14" />{{
+                    row.eventGroup.count > 1
+                      ? '同曲合集 · ' + row.eventGroup.count + ' 谱'
+                      : '查看活动'
+                  }}<AppIcon name="arrow" :size="14" /></RouterLink
+                ><span class="game-song-subtitle" v-else-if="subtitle">{{ subtitle }}</span
                 ><span class="game-song-meta"
                   ><span class="game-zone" :data-zone="row.zone">{{ zoneLabels[row.zone] }}</span
                   ><span><AppIcon name="heart" :size="14" />{{ row.likes }}</span

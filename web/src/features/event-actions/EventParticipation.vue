@@ -10,7 +10,7 @@ import { useAccount } from '../account/useAccount';
 import EventChartSummary from './EventChartSummary.vue';
 import { requestKey, reviewStatusLabels, type ReviewStatus } from './contract';
 import { useEventActions } from './useEventActions';
-const props = defineProps<{ eventId: number }>();
+const props = defineProps<{ eventId: number; limited?: boolean }>();
 const emit = defineEmits<{ joined: [] }>();
 const account = useAccount(),
   choices = useEventActions('charts'),
@@ -31,7 +31,10 @@ const phaseText = computed(() =>
       ? '报名已经结束，仍可查看自己的参赛记录。'
       : '当前活动暂不接受报名。',
 );
-const login = computed(() => ({ path: '/login', query: { return: `/event?id=${props.eventId}` } }));
+const login = computed(() => ({
+  path: '/login',
+  query: { return: `/event?id=${props.eventId}&view=join` },
+}));
 function choose(id: number) {
   if (!canSubmit.value) return;
   selected.value = id;
@@ -78,7 +81,13 @@ if (!account.session.value && !account.pending.value) void account.refresh();
     <header class="event-participation-heading">
       <div>
         <h2 id="event-participation-heading"><AppIcon name="upload" :size="21" />参加活动</h2>
-        <p>从自己发布的谱面中，选择一份作品加入征集。</p>
+        <p>
+          {{
+            limited
+              ? '仅显示符合限定曲目的作品，按谱面包中 manifest.json 的 title 匹配。'
+              : '从自己发布的谱面中，选择一份作品加入征集。'
+          }}
+        </p>
       </div>
       <UiLink
         v-if="user?.isAdmin || user?.isOwner"
@@ -138,7 +147,11 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           <span class="loading loading-spinner loading-sm" />正在查找可报名谱面…
         </div>
         <p v-else-if="choices.data.value?.items.length === 0" class="event-participation-muted">
-          没有找到可报名的公开谱面，可更换关键词或先发布作品。
+          {{
+            limited
+              ? '没找到符合条件的公开谱面。请核对谱面包曲名，译名和谱面标题不参与匹配。'
+              : '没有找到可报名的公开谱面，可更换关键词或先发布作品。'
+          }}
         </p>
         <div
           class="event-choice-list"

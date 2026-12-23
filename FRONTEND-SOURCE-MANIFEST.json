@@ -15,13 +15,13 @@
     },
     {
       "path": "scripts/check-secrets.mjs",
-      "bytes": 19429,
-      "sha256": "d8f9f901eb285629d6ed411376d85b7a908efdf099fb20241eaa0af81e60a848"
+      "bytes": 19842,
+      "sha256": "a0b9738b670b4bae4442d1f0e2ae70d394b93a1016c5d507c0d720c24dccdf01"
     },
     {
       "path": "scripts/frontend-source.mjs",
-      "bytes": 28801,
-      "sha256": "d7b331021e8939c6027b06704d8dd0efefaa114848aa62c943f07c0b1a0deb4b"
+      "bytes": 28976,
+      "sha256": "36c4b239d6c5cc20fc509626665a2aeba959287844256b63dc836ef892e90629"
     },
     {
       "path": "web/LICENSE",
@@ -47,6 +47,11 @@
       "path": "web/src/App.vue",
       "bytes": 8971,
       "sha256": "89bfb0868933e142a7f7169ea925ddbe8d34e7c27c652604251434b37d5f859d"
+    },
+    {
+      "path": "web/src/assets/events/vinyl.webp",
+      "bytes": 269896,
+      "sha256": "7dec94e4f2266276b967425ebc9c55870e4d0f6e629fe3a755b1b8551235c5b3"
     },
     {
       "path": "web/src/assets/fonts/NotoSansCJKsc-VF.woff2",
@@ -300,13 +305,13 @@
     },
     {
       "path": "web/src/features/catalog/CatalogPage.vue",
-      "bytes": 16560,
-      "sha256": "f7851fd5870c968b8d20eed117a76e0ebb3cd844c18e22ef4cd10c107671c127"
+      "bytes": 16759,
+      "sha256": "d50f3bb5e5829d75e537e15b8926abbb13ed5a9e506b543b6bf3f92bf0cd22f2"
     },
     {
       "path": "web/src/features/catalog/ChartCard.vue",
-      "bytes": 10991,
-      "sha256": "444ff57eb4ec79554ab69d97a6e553d494a66e699e3be8e84f17f8bdd0482354"
+      "bytes": 11941,
+      "sha256": "53a75abc87f1e5c3667d0039749d845030a9c361b6def78a10b444c9ad4a05e3"
     },
     {
       "path": "web/src/features/catalog/ChartCardSkeleton.vue",
@@ -315,8 +320,8 @@
     },
     {
       "path": "web/src/features/catalog/contract.ts",
-      "bytes": 2468,
-      "sha256": "be439aeeecfb2f863192086ddbf84c55e19aa7b53d1a338900a95dcacf48eca0"
+      "bytes": 2821,
+      "sha256": "70736e24f439e91e303c4f0ada44468df71efaddd0faa5c6cb7a9dd1908a1a92"
     },
     {
       "path": "web/src/features/catalog/preferenceQuery.ts",
@@ -330,8 +335,8 @@
     },
     {
       "path": "web/src/features/catalog/types.ts",
-      "bytes": 1463,
-      "sha256": "73c9edfa1918c8a714aa000f45896a8da93dd8236debb0814bdaa44de6fd10e9"
+      "bytes": 1569,
+      "sha256": "443075f68e2143327acdd84f9982cb00598ed075c166f0f277570d9563431f30"
     },
     {
       "path": "web/src/features/catalog/useCatalog.ts",
@@ -560,8 +565,8 @@
     },
     {
       "path": "web/src/features/community/CommunitySearch.vue",
-      "bytes": 4029,
-      "sha256": "bff88b51d6afb38be6d5439506b15bedfa1a7af71f176cf34209a217dbe7a689"
+      "bytes": 4211,
+      "sha256": "6b8179eef2e1b37c22e4421a70cd7e8eac08e66ca9b15f6e6c77c3e601a040c4"
     },
     {
       "path": "web/src/features/community/CommunityState.vue",
@@ -569,14 +574,19 @@
       "sha256": "d28cd546d00f66020d7ea73dd62c8529e6eccb30f66e2b71683ec079fd03e4a2"
     },
     {
+      "path": "web/src/features/community/EventBanner.vue",
+      "bytes": 2500,
+      "sha256": "7509e1d69588e822cc79d0094bfb7b80fb7c999061820c39bb78128ba8abf06e"
+    },
+    {
       "path": "web/src/features/community/EventPage.vue",
-      "bytes": 7211,
-      "sha256": "d239edb98998611bb0ef52d330370fe8496745b4829e68af93d4e6d0822452ca"
+      "bytes": 16212,
+      "sha256": "c16ee954e0a2e3fa8bbbdd1c18f4af3e79ee1a8a40af04230438bf85536524db"
     },
     {
       "path": "web/src/features/community/EventsPage.vue",
-      "bytes": 3807,
-      "sha256": "216e3d30af8523ef2b9bab5ee12a3cd39b571ca82dc6577274a4494bb3fb0a30"
+      "bytes": 5869,
+      "sha256": "e4871a77fca5f2c073bb0dee7c67218b0cf827a2c747c942e1eb61a5a9e4e160"
     },
     {
       "path": "web/src/features/community/FriendsPage.vue",
@@ -600,8 +610,13 @@
     },
     {
       "path": "web/src/features/community/contract.ts",
-      "bytes": 3550,
-      "sha256": "37a6f62bdbf86636f968880cdd1879e28d312c8b4170573faf3f1b8bf00c013f"
+      "bytes": 3669,
+      "sha256": "489fdac9bd6ab146ad6f301e1e7400b334eb2611084f69d315818928d80a906c"
+    },
+    {
+      "path": "web/src/features/community/eventProfile.ts",
+      "bytes": 1368,
+      "sha256": "2536054e300faeccbc7414bd8858bf05124f825ebec171f89f639e4ea7404bd6"
     },
     {
       "path": "web/src/features/community/markdown.ts",
@@ -610,13 +625,13 @@
     },
     {
       "path": "web/src/features/community/query.ts",
-      "bytes": 2970,
-      "sha256": "b294cda0639166786d47eb1c3bd6fa8f2e884faadad4c4db3d9dc8d58000b446"
+      "bytes": 3160,
+      "sha256": "e144a87e1706bad5949cb786540cc54f42ae107ebf63265b9b65739ed98d02eb"
     },
     {
       "path": "web/src/features/community/types.ts",
-      "bytes": 1564,
-      "sha256": "c7038ec479d1252871c5c4e47cd77c507d1e8ffffdbc1a64ee696df38972724e"
+      "bytes": 1680,
+      "sha256": "dba0318a4eb0202821adb8faff02541565e540991979507f304bdbf44e76b8f1"
     },
     {
       "path": "web/src/features/community/urls.ts",
@@ -640,13 +655,18 @@
     },
     {
       "path": "web/src/features/content-admin/ContentAdminPage.vue",
-      "bytes": 10687,
-      "sha256": "686a786c3d00e7ca55d1afada45b033406cca8dc0278eb2bbc5e54b160754903"
+      "bytes": 11086,
+      "sha256": "3f0b7be222d4f2338d22679156cd26ce5e83832946c67e0608ef7727925e5e99"
     },
     {
       "path": "web/src/features/content-admin/ContentEditor.vue",
-      "bytes": 13038,
-      "sha256": "aad2207d566c5cb42f7f8c7b06cef36fd97c2d767828ceff7ce4b8d4d8e3c142"
+      "bytes": 14047,
+      "sha256": "f0d40aeb943d4442f64cca54bd6c0f92814c6df1d63792843aadcb5791b0abd7"
+    },
+    {
+      "path": "web/src/features/content-admin/EventFields.vue",
+      "bytes": 6436,
+      "sha256": "9e85edceeae70d6385f37794868b1c12c13d54ad9517c8f67d49f8c067938580"
     },
     {
       "path": "web/src/features/content-admin/content-admin.css",
@@ -655,13 +675,18 @@
     },
     {
       "path": "web/src/features/content-admin/contract.ts",
-      "bytes": 4905,
-      "sha256": "ef3eadb99feed64ce1418f174d479db2dd7c59d4afbf85ef7653165097f69ac7"
+      "bytes": 5504,
+      "sha256": "5111139dea9d159379b029ad2d88e863309313bcae09f2cb90ea4fe056aa0f77"
+    },
+    {
+      "path": "web/src/features/content-admin/eventDraft.ts",
+      "bytes": 5700,
+      "sha256": "c8adab073c75603472e8d7ba85cb97f414ebd31f10bcce994f098b2f46b4f067"
     },
     {
       "path": "web/src/features/content-admin/useContentAdmin.ts",
-      "bytes": 5591,
-      "sha256": "6d5c907fbe1a8de0a78d7a4e627d8cb291138028ea0d07fa156495563bcf51a2"
+      "bytes": 5931,
+      "sha256": "40d927775cd411c252f7b3f81368074eb337f0bf8e30b53642f45a469b61f513"
     },
     {
       "path": "web/src/features/event-actions/EventChartSummary.vue",
@@ -670,8 +695,8 @@
     },
     {
       "path": "web/src/features/event-actions/EventParticipation.vue",
-      "bytes": 16095,
-      "sha256": "bcc60ddb66a4e0a172199a02fc308d5786dd380b820030e3eccfe761370dfbcd"
+      "bytes": 16488,
+      "sha256": "c32143bfff043d0be7823fa8f92730a87dc00dfa3aaabd9f16aaf0bf1c988da6"
     },
     {
       "path": "web/src/features/event-actions/EventReviewPage.vue",
@@ -705,8 +730,8 @@
     },
     {
       "path": "web/src/features/game/GamePlaza.vue",
-      "bytes": 26703,
-      "sha256": "337e78d3135438d6f35a420117b339ddfa61ec73a27ce5a6ae21deefbf9dffe7"
+      "bytes": 27322,
+      "sha256": "ac36ba67f4a86f004a17cb2ea737f78dab736360c5ebd020b7127efe97a0ef98"
     },
     {
       "path": "web/src/features/game/GameTapEffect.vue",
@@ -725,8 +750,8 @@
     },
     {
       "path": "web/src/features/game/game.css",
-      "bytes": 22295,
-      "sha256": "164fd7bab28bdf1afb776b6219c4f4e1832a43d5ffe52520820b8822df1efeba"
+      "bytes": 22599,
+      "sha256": "4b470f9d117cedac61a3bdbdd78679d48ae66abce14ac515d18ebe45efec6128"
     },
     {
       "path": "web/src/features/game/source-module.d.ts",
@@ -2095,8 +2120,8 @@
     },
     {
       "path": "web/src/lib/http.ts",
-      "bytes": 2404,
-      "sha256": "e4630c3f670210acfa49209d60651fc562f06180bd1c12d51d74057d68d00f5f"
+      "bytes": 2411,
+      "sha256": "52a30c2145a0fe9b24d3e1990bc08b82ec7fbba35c2562f56311d8a5f4e9d6c3"
     },
     {
       "path": "web/src/lib/navigation.ts",

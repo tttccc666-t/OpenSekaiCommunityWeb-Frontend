@@ -1,4 +1,5 @@
 import type { Chart } from '../catalog/types';
+import type { EventMode, EventProfile } from './eventProfile';
 
 export type Page<T> = { items: T[]; page: number; per_page: number; total: number; pages: number };
 export type Announcement = {
@@ -14,6 +15,7 @@ export type AnnouncementDetail = {
 };
 export type EventPhase = 'upcoming' | 'active' | 'ended' | 'unknown';
 export type CommunityEvent = {
+  profile?: EventProfile;
   id: number;
   title: string;
   summary: string;
@@ -45,4 +47,9 @@ export type ResourceMap = {
   sponsors: SponsorsPage;
 };
 export type CommunityResource = keyof ResourceMap;
-export type ListFilter = { q: string; sort: 'new' | 'old'; state: 'all' | EventPhase };
+export type ListFilter = {
+  q: string;
+  sort: 'new' | 'old';
+  state: 'all' | EventPhase;
+  mode?: EventMode;
+};

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EventFields from './EventFields.vue';
+import { useEventDraft } from './eventDraft';
 import UiButton from '../../components/UiButton.vue';
 import { surfaceStyle } from '../../lib/preferences';
 
@@ -10,6 +12,7 @@ import ContentActionIcon from './ContentActionIcon.vue';
 import { contentResources, requestKey, type ContentItem, type ContentResource } from './contract';
 const props = defineProps<{
   open: boolean;
+  csrf?: string;
   resource: ContentResource;
   item: ContentItem | null;
   busy: boolean;
@@ -47,7 +50,24 @@ const label = computed(() => contentResources.find((item) => item.key === props.
 const markdown = computed(() =>
   props.resource === 'announcements' ? draft.bodyMarkdown : draft.resultsMarkdown,
 );
-const locked = computed(() => props.busy || props.uncertain);
+const {
+  settings,
+  mediaError,
+  uploading,
+  reset,
+  prepare,
+  cancelUpload,
+  fields: eventFields,
+} = useEventDraft();
+const saving = computed(() => props.busy || uploading.value);
+const locked = computed(() => saving.value || props.uncertain);
+watch(
+  settings,
+  () => {
+    if (!props.uncertain) key.value = requestKey();
+  },
+  { deep: true, flush: 'sync' },
+);
 function nativeDialog() {
   return dialog.value instanceof HTMLDialogElement ? dialog.value : undefined;
 }
@@ -68,6 +88,7 @@ watch(
 watch(
   () => props.open,
   async (open) => {
+    reset(open && props.item && 'startsAt' in props.item ? props.item : undefined);
     if (!open) {
       nativeDialog()?.close();
       return;
@@ -111,7 +132,7 @@ function closed() {
   emit('close');
 }
 function closeEditor() {
-  if (props.busy) return;
+  if (saving.value) return;
   if (glass.value) emit('close');
   else nativeDialog()?.close();
 }
@@ -121,8 +142,10 @@ onBeforeUnmount(() => {
   }
   restoreNativeScroll();
 });
-function submit() {
-  if (props.busy) return;
+async function submit() {
+  if (saving.value) return;
+  if (props.resource === 'events' && !(await prepare(props.csrf))) return;
+  if (!props.open || saving.value) return;
   const fields =
     props.resource === 'announcements'
       ? { title: draft.title, bodyMarkdown: draft.bodyMarkdown }
@@ -133,6 +156,7 @@ function submit() {
             startsAt: draft.startsAt,
             endsAt: draft.endsAt,
             resultsMarkdown: draft.resultsMarkdown,
+            ...eventFields(),
           }
         : props.resource === 'friends'
           ? {
@@ -177,14 +201,14 @@ function remove() {
             open,
             title: `${item ? '编辑' : '新建'}${label}`,
             closeButton: false,
-            dismissible: !busy,
+            dismissible: !saving,
           }
         : {}
     "
     @update:open="(value: boolean) => !value && closeEditor()"
     :aria-labelledby="glass ? undefined : 'content-editor-title'"
     @close="closed"
-    @cancel="busy && $event.preventDefault()"
+    @cancel="saving && $event.preventDefault()"
   >
     <header class="content-editor-heading">
       <div>
@@ -197,7 +221,7 @@ function remove() {
         class="btn btn-ghost btn-square"
         aria-label="关闭内容编辑"
         type="button"
-        :disabled="busy"
+        :disabled="saving"
         @click="closeEditor"
       >
         <AppIcon name="close" />
@@ -237,6 +261,7 @@ function remove() {
           <p v-if="resource === 'events'" class="content-muted">
             时间以北京时间（UTC+8）保存。活动结束前不会向成员展示结果。
           </p>
+          <EventFields v-if="resource === 'events' && open" :draft="settings" />
           <div class="content-markdown-toolbar">
             <b>{{ resource === 'announcements' ? '公告正文' : '活动结果（可选）' }}</b
             ><UiButton
@@ -348,14 +373,14 @@ function remove() {
             v-model="confirmed"
             class="checkbox"
             type="checkbox"
-            :disabled="busy"
+            :disabled="saving"
           />我确认删除此记录</label
         >
         <div class="content-actions">
           <UiButton
             class="btn btn-ghost"
             type="button"
-            :disabled="busy"
+            :disabled="saving"
             @click="confirmDelete = false"
           >
             返回编辑</UiButton
@@ -363,13 +388,14 @@ function remove() {
             class="btn btn-error"
             destructive
             type="button"
-            :disabled="busy || !confirmed"
+            :disabled="saving || !confirmed"
             @click="remove"
           >
             确认删除
           </UiButton>
         </div>
       </section>
+      <p v-if="mediaError" class="content-error" role="alert">{{ mediaError }}</p>
       <footer class="content-editor-footer">
         <UiButton
           v-if="item && !confirmDelete"
@@ -383,25 +409,31 @@ function remove() {
           v-if="uncertain"
           class="btn btn-ghost"
           type="button"
-          :disabled="busy"
+          :disabled="saving"
           @click="emit('refresh')"
         >
           刷新确认</UiButton
-        ><UiButton v-else class="btn btn-ghost" type="button" :disabled="busy" @click="closeEditor">
-          取消</UiButton
+        ><UiButton
+          v-else
+          class="btn btn-ghost"
+          type="button"
+          :disabled="busy"
+          @click="uploading ? cancelUpload() : closeEditor()"
+        >
+          {{ uploading ? '停止上传' : '取消' }}</UiButton
         ><UiButton
           variant="filled"
           v-if="!confirmDelete"
           class="btn btn-primary"
           type="submit"
-          :disabled="busy"
-          :loading="busy"
+          :disabled="saving"
+          :loading="saving"
         >
           <span
-            v-if="busy && surfaceStyle !== 'glass'"
+            v-if="saving && surfaceStyle !== 'glass'"
             class="loading loading-spinner loading-xs"
           /><AppIcon v-else name="check" :size="18" />{{
-            busy ? '正在保存' : uncertain ? '重试原提交' : '保存内容'
+            uploading ? '正在上传图片' : busy ? '正在保存' : uncertain ? '重试原提交' : '保存内容'
           }}
         </UiButton>
       </footer>

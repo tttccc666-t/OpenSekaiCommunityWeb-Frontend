@@ -92,6 +92,13 @@ export function useContentAdmin() {
     const actor = identity(),
       csrf = account.session.value?.csrf;
     if (!actor || !csrf || busy.value || pending.value) return false;
+    const body = { ...fields, resource, action, csrf };
+    // The rules and results can each fit their character limits yet together
+    // exceed the 64 KiB JSON limit set by Nginx and the PHP endpoint.
+    if (new TextEncoder().encode(JSON.stringify(body)).byteLength > 65536) {
+      error.value = '提交内容合计超过 64 KiB，请缩短正文、规则或结果后再保存。';
+      return false;
+    }
     busy.value = true;
     error.value = '';
     notice.value = '';
@@ -112,12 +119,7 @@ export function useContentAdmin() {
         id: number;
         actorId: number;
         replayed: boolean;
-      }>(
-        '/web-api/content-admin.php',
-        { ...fields, resource, action, csrf },
-        'content-admin',
-        mutation.signal,
-      );
+      }>('/web-api/content-admin.php', body, 'content-admin', mutation.signal);
       if (!ownsMutation() || mutation.signal.aborted) return false;
       if (
         ack.resource !== resource ||

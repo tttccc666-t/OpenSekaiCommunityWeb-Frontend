@@ -50,6 +50,8 @@ export function textFindings(file,text){
   each(/-----BEGIN (?:[A-Z0-9]+ )?PRIVATE KEY-----/g,'PRIVATE_KEY_MATERIAL');
   each(/-----BEGIN [P]GP PRIVATE KEY BLOCK-----|PuTTY-User-Key-File-[23]:/g,'PRIVATE_KEY_MATERIAL');
   each(/\bLTAI[A-Za-z0-9]{16,24}\b/g,'CREDENTIAL_ALIYUN_ACCESS_KEY');
+  each(/\bAIza[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/g,'CREDENTIAL_GOOGLE_API_KEY');
+  each(/\bGEMINI_API_KEY\s*[:=]\s*["']?([A-Za-z0-9_.-]{10,256})/gi,'CREDENTIAL_GEMINI_CONFIG',match=>!placeholder(match[1]));
   each(/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g,'CREDENTIAL_AWS_ACCESS_KEY');
   each(/\bgh[pousr]_[A-Za-z0-9]{30,255}\b|\bgithub_pat_[A-Za-z0-9_]{30,255}\b/g,'CREDENTIAL_GITHUB_TOKEN');
   each(/\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,200}\b/g,'CREDENTIAL_API_TOKEN');
@@ -192,6 +194,8 @@ export function selfTest(){
   const has=(items,category)=>items.some(item=>item.category===category);
   const key=['client','secret'].join('_'),secret=['not','a','live','credential','0123456789'].join('-');
   expect(has(textFindings('test.php',"'"+key+"' => '"+secret+"'"),'HARDCODED_SECRET_LITERAL'));
+  expect(has(textFindings('notes.md','AI'+'za'+'z'.repeat(35)),'CREDENTIAL_GOOGLE_API_KEY'));
+  expect(has(textFindings('notes.md',['GEMINI','API','KEY'].join('_')+'='+secret),'CREDENTIAL_GEMINI_CONFIG'));
   expect(has(textFindings('notes.md','// '+key+' = "'+secret+'"'),'HARDCODED_SECRET_LITERAL'));
   for(const value of ['', 'YOUR_SECRET_HERE','FAKE-SECRET','<CLIENT_SECRET>','ACCESS_TOKEN','$value'])expect(textFindings('template.php',"'"+key+"'=>'"+value+"'").length===0);
   expect(textFindings('ref.php',"$config['"+key+"']").length===0);

@@ -1,0 +1,237 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { chooseArt, clearArt, type EventDraft } from './eventDraft';
+import { modeLabels } from '../community/eventProfile';
+import EventBanner from '../community/EventBanner.vue';
+import AppIcon from '../../components/AppIcon.vue';
+import SafeMarkdown from '../community/SafeMarkdown.vue';
+const props = defineProps<{ draft: EventDraft }>();
+const preview = ref(false);
+function select(art: EventDraft['banner'], event: Event) {
+  chooseArt(art, event.target as HTMLInputElement);
+}
+function updateUrl(art: EventDraft['banner'], event: Event) {
+  art.reference = (event.target as HTMLInputElement).value.trim();
+  art.url = art.reference;
+  art.error = '';
+}
+</script>
+<template>
+  <div class="event-fields">
+    <fieldset class="mode-picker" :disabled="draft.hasEntries">
+      <legend>活动类型</legend>
+      <div class="mode-options">
+        <label
+          v-for="(name, mode) in modeLabels"
+          :key="mode"
+          :class="{ enabled: mode === draft.mode }"
+        >
+          <input
+            v-model="draft.mode"
+            type="radio"
+            name="event-mode"
+            :value="mode"
+            class="sr-only"
+          />
+          <AppIcon
+            :name="mode === 'limited' ? 'music' : mode === 'theme' ? 'edit' : 'trophy'"
+            :size="18"
+          />{{ name }}
+        </label>
+      </div>
+    </fieldset>
+    <small v-if="draft.hasEntries" class="content-muted">已有报名，活动类型及曲目已锁定。</small>
+    <label v-if="draft.mode === 'theme'"
+      >创作主题
+      <input
+        v-model="draft.theme"
+        class="input"
+        required
+        maxlength="120"
+        placeholder="例如：夏日海岸，曲目不限"
+      />
+    </label>
+    <label v-if="draft.mode === 'limited'"
+      >指定曲目
+      <textarea
+        v-model="draft.songs"
+        class="textarea"
+        required
+        rows="3"
+        maxlength="2400"
+        :readonly="draft.hasEntries"
+        placeholder="每行一首，最多 12 首"
+      />
+      <small class="content-muted"
+        >填写谱面包 manifest.json 的 title，每首最多 128
+        字。广场合并同曲参赛谱面，活动结束后仍保留合集。</small
+      >
+    </label>
+    <div>
+      <b>活动视觉</b>
+      <p class="content-muted">
+        头图铺满背景，标题图居中偏下叠放。建议用 3:1 头图和透明 PNG 字标。每张 ≤ 10 MiB。
+      </p>
+    </div>
+    <EventBanner :banner-url="draft.banner.url" :title-image-url="draft.logo.url" preview />
+    <template v-for="art in [props.draft.banner, props.draft.logo]" :key="art.kind">
+      <div class="image-slot">
+        <label v-if="!art.file && !art.reference.startsWith('event:')"
+          >{{ art.label }}
+          <input
+            type="url"
+            class="input"
+            :value="art.reference"
+            maxlength="2048"
+            placeholder="https://… 或选择图片"
+            @input="updateUrl(art, $event)"
+          />
+        </label>
+        <div v-else class="image-ready">
+          <b>{{ art.label }}</b
+          ><span>{{ art.file?.name || '已保存至云端' }}</span>
+        </div>
+        <label class="pick-file">
+          <AppIcon name="upload" :size="16" />{{ art.url ? '替换' : '选图' }}
+          <input
+            type="file"
+            class="sr-only"
+            :aria-label="'选择' + art.label"
+            accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+            @change="select(art, $event)"
+          />
+        </label>
+        <button
+          v-if="art.url"
+          type="button"
+          :aria-label="'移除' + art.label"
+          @click="clearArt(art)"
+        >
+          <AppIcon name="close" :size="18" />
+        </button>
+      </div>
+      <p v-if="art.error" class="content-error" role="alert">{{ art.error }}</p>
+    </template>
+    <label
+      >活动规则（可选）
+      <textarea
+        v-model="draft.rulesMarkdown"
+        rows="5"
+        class="textarea"
+        maxlength="6000"
+        placeholder="可用 Markdown 说明创作要求、评选标准和奖励。"
+      />
+    </label>
+    <button
+      v-if="draft.rulesMarkdown"
+      type="button"
+      class="rules-toggle"
+      :aria-expanded="preview"
+      @click="preview = !preview"
+    >
+      {{ preview ? '收起规则预览' : '预览规则' }}
+    </button>
+    <SafeMarkdown v-if="preview && draft.rulesMarkdown" :source="draft.rulesMarkdown" />
+  </div>
+</template>
+<style scoped>
+.event-fields {
+  display: grid;
+  gap: 16px;
+  font-size: 0.84rem;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.event-fields label,
+.image-ready {
+  display: grid;
+  font-weight: 600;
+  gap: 7px;
+  min-width: 0;
+}
+.mode-picker {
+  padding: 0;
+  min-width: 0;
+  border: 0;
+}
+.mode-options {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mode-picker legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.event-fields .mode-picker label,
+.event-fields .pick-file,
+.image-slot button,
+.rules-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  cursor: pointer;
+  border-radius: 12px;
+  border: 1px solid var(--surface-border);
+}
+.mode-picker .enabled,
+.event-fields .pick-file,
+.rules-toggle {
+  background: color-mix(in srgb, var(--color-primary) 11%, transparent);
+  color: var(--color-primary);
+}
+.mode-picker .enabled {
+  border-color: currentColor;
+}
+.event-fields .mode-picker:disabled label {
+  cursor: default;
+}
+.event-fields label:focus-within:has(.sr-only) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.event-fields .content-muted {
+  display: block;
+  margin: 0;
+  font-weight: 400;
+  line-height: 1.65;
+}
+.event-fields p.content-muted {
+  margin-top: 5px;
+}
+.image-slot {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.image-slot :is(label:first-child, .image-ready) {
+  flex: 1;
+}
+.image-ready span {
+  line-height: 42px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0.75;
+}
+.image-slot .pick-file {
+  padding: 0 12px;
+}
+.image-slot button {
+  width: 40px;
+}
+.rules-toggle {
+  justify-self: start;
+  padding-inline: 14px;
+}
+@media (max-width: 560px) {
+  .event-fields .mode-picker label {
+    flex-direction: column;
+    font-size: 0.78rem;
+    padding-block: 9px;
+  }
+}
+</style>
