@@ -1,4 +1,5 @@
-import { postJson } from '../../lib/http';
+import { parseCampaignCss } from '../community/campaignCss';
+import { postJson, RequestError } from '../../lib/http';
 import { isEventDesign, type EventDesign } from '../community/eventDesign';
 import { requestKey } from './contract';
 import type { EventDraft } from './eventDraft';
@@ -13,6 +14,11 @@ export const tasks = {
     generate: '设计宣传页',
     apply: '使用宣传页',
     prompt: '描述宣传页风格',
+  },
+  stylesheet: {
+    generate: '生成 CSS',
+    apply: '使用样式表',
+    prompt: '描述想要的配色、排版或手机样式',
   },
   banner: {
     generate: '生成头图',
@@ -38,7 +44,7 @@ export type AssistantContext = {
 };
 export type Proposal =
   | { kind: 'summary'; text: string }
-  | { kind: 'campaign'; design: EventDesign }
+  | { kind: 'campaign' | 'stylesheet'; design: EventDesign; warning: string }
   | { kind: 'banner' | 'title'; file: File; url: string; warning: string };
 
 // Older image models render the requested white lettering on a green matte.
@@ -137,6 +143,7 @@ export async function generate(
   if (draft.mode === 'theme' && !draft.theme.trim())
     throw new Error('请填写创作主题，方便设计活动。');
   if (draft.mode === 'limited' && !draft.songs.trim()) throw new Error('请先填写指定曲目。');
+  if (kind === 'stylesheet' && !draft.campaign) throw new Error('请先创建活动宣传页。');
   const data = await postJson<Record<string, unknown>>(
     '/web-api/content-admin.php',
     {
@@ -154,7 +161,19 @@ export async function generate(
     },
     'content-admin',
     signal,
-  );
+  ).catch((error: unknown) => {
+    if (
+      error instanceof RequestError &&
+      (error.code === 'INCOMPLETE_RESPONSE' ||
+        (error.code === 'NON_JSON_RESPONSE' && error.status >= 500))
+    )
+      throw new Error(
+        '未收到完整的生成结果（HTTP ' +
+          error.status +
+          '）。原稿已保留，服务端可能已计费，请勿连续重试。',
+      );
+    throw error;
+  });
   signal.throwIfAborted();
   if (data.kind === kind) {
     if (
@@ -164,7 +183,16 @@ export async function generate(
       Array.from(data.text).length <= 2000
     )
       return { kind, text: data.text };
-    if (kind === 'campaign' && isEventDesign(data.design)) return { kind, design: data.design };
+    const warning = typeof data.warning === 'string' ? data.warning : '';
+    if (kind === 'campaign' && isEventDesign(data.design))
+      return { kind, design: data.design, warning };
+    if (
+      kind === 'stylesheet' &&
+      draft.campaign &&
+      typeof data.css === 'string' &&
+      parseCampaignCss(data.css).rules.length
+    )
+      return { kind, design: { ...draft.campaign, css: data.css }, warning };
     if (kind === 'title' || kind === 'banner') return imageDraft(kind, data, signal);
   }
   throw new Error('生成内容不完整，原稿已保留。');

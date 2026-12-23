@@ -20,8 +20,10 @@ const props = defineProps<{
 const emit = defineEmits<{ position: [seconds: number] }>();
 const audio = ref<HTMLAudioElement>();
 const focus = usePlaybackFocus(pause);
-const actualDuration = ref<number | null>(null);
-const duration = computed(() => actualDuration.value ?? finiteDuration(props.durationSec));
+// A decoded recording length wins over the browser's provisional bitrate estimate.
+// Route every seek, initial offset and both progress controls through this clock.
+const mediaDuration = ref<number | null>(null);
+const duration = computed(() => finiteDuration(props.durationSec) ?? mediaDuration.value);
 const current = ref(0);
 const engaged = ref(false);
 let pendingSeek: number | null = null;
@@ -87,14 +89,34 @@ function positionInitialPlayback() {
 }
 function metadata() {
   if (!audio.value) return;
-  actualDuration.value = finiteDuration(audio.value.duration);
-  ready.value = audio.value.readyState >= 1;
+  const media = audio.value;
+  ready.value = media.readyState >= 1;
+  if (!ready.value) return;
+  // Some legacy/private recordings have no measurement. Ignore transient
+  // unknown lengths and upward re-estimates unless playback proves them.
+  const next = finiteDuration(media.duration);
+  const last = mediaDuration.value;
+  if (
+    next !== null &&
+    next >= media.currentTime &&
+    (last === null || next <= last + 1 || media.currentTime > last)
+  ) {
+    mediaDuration.value = next;
+  }
   if (pendingSeek !== null && ready.value && duration.value !== null) seekTo(pendingSeek);
   positionInitialPlayback();
 }
 function updateTime() {
   const value = audio.value?.currentTime;
   current.value = typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
+  if (
+    duration.value !== null &&
+    current.value > duration.value &&
+    finiteDuration(props.durationSec) === null
+  ) {
+    const next = finiteDuration(audio.value?.duration);
+    if (next !== null && next >= current.value) mediaDuration.value = next;
+  }
   emit('position', current.value);
 }
 async function toggle() {
@@ -110,7 +132,6 @@ async function toggle() {
     // Re-resolve the no-store media endpoint rather than reusing an expired signed redirect.
     resumePosition = current.value > 0 ? current.value : null;
     ready.value = false;
-    actualDuration.value = null;
     positioned = false;
     media.load();
   }
@@ -246,7 +267,7 @@ watch(
     pause();
     engaged.value = false;
     pendingSeek = null;
-    actualDuration.value = null;
+    mediaDuration.value = null;
     current.value = 0;
     ready.value = false;
     playing.value = false;

@@ -1,3 +1,4 @@
+import { parseCampaignCss } from '../community/campaignCss';
 import { isEventDesign, type EventDesign } from '../community/eventDesign';
 import { reactive, ref, onScopeDispose } from 'vue';
 import { requestJson, RequestError } from '../../lib/http';
@@ -126,6 +127,19 @@ export function useEventDraft() {
   async function prepare(csrf?: string) {
     if (uploading.value) return false;
     mediaError.value = '';
+    if (settings.campaign) {
+      const issue = parseCampaignCss(settings.campaign.css).error;
+      if (
+        issue ||
+        !isEventDesign(settings.campaign) ||
+        new TextEncoder().encode(JSON.stringify(settings.campaign)).length > 16384
+      ) {
+        mediaError.value = issue
+          ? '宣传页 CSS：' + issue
+          : '请检查宣传页文案和排版，总大小不超过 16 KiB。';
+        return false;
+      }
+    }
     const images = [settings.banner, settings.logo];
     if (images.some((art) => !validRef(art.reference, art.kind))) {
       mediaError.value = '请使用有效的 HTTPS 图片直链。';

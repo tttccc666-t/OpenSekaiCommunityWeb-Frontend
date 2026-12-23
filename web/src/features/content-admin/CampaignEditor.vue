@@ -11,6 +11,7 @@ import {
 } from '../community/eventDesign';
 import type { AssistantContext, Target } from './eventGeneration';
 import EventAssistant from './EventAssistant.vue';
+import CampaignCssEditor from './CampaignCssEditor.vue';
 const props = defineProps<AssistantContext>();
 const active = defineModel<Target | undefined>('active');
 const reviewer = defineModel<Target | undefined>('reviewer');
@@ -27,7 +28,9 @@ function openOnError(event: Event) {
 const editor = ref<HTMLElement>();
 async function openSection(index: number, first = false) {
   await nextTick();
-  const part = editor.value?.querySelectorAll('details')[index];
+  const part = editor.value?.querySelectorAll<HTMLDetailsElement>(
+    ':scope > details.controls-section',
+  )[index];
   if (!part) return;
   part.open = true;
   const target = first ? editor.value?.querySelector('input') : part.querySelector('input');
@@ -98,7 +101,7 @@ const section = (i: number) => design.value!.sections[i - 1]!;
     <p class="content-muted">
       {{
         design
-          ? '已使用独立样式。时间、报名入口及参赛作品将自动更新，文字对比度不足时会自动校正。'
+          ? '点星标可重做整页，也可只改 CSS，保留文案。时间、报名入口和参赛作品由网站更新。'
           : '默认展示横幅和参赛作品。可手动设计，也可点星标让 Gemini 设计独立宣传页。'
       }}
     </p>
@@ -111,7 +114,12 @@ const section = (i: number) => design.value!.sections[i - 1]!;
           required
           placeholder="用一句话邀请大家参加活动"
       /></label>
-      <details v-for="(style, i) in styles" :key="i" @invalid.capture="openOnError">
+      <details
+        class="controls-section"
+        v-for="(style, i) in styles"
+        :key="i"
+        @invalid.capture="openOnError"
+      >
         <summary>
           {{ i ? '第 ' + i + ' 段 · ' + (section(i).heading || '添加图文') : '首屏与整体风格' }}
         </summary>
@@ -245,6 +253,7 @@ const section = (i: number) => design.value!.sections[i - 1]!;
           </div>
         </div>
       </details>
+      <CampaignCssEditor v-model="design.css" />
       <div class="design-bar">
         <UiButton
           v-if="design.sections.length < 4"

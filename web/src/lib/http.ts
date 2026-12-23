@@ -52,19 +52,19 @@ export async function requestJson<T>(url: string, init: RequestInit): Promise<T>
           : response.status === 403
             ? '访问暂时受到限制，请稍后重试。'
             : '服务器没有返回有效数据，请稍后重试。';
-    throw new RequestError(message, response.status);
+    throw new RequestError(message, response.status, 'NON_JSON_RESPONSE');
   }
   let payload: { ok?: boolean; data?: T; error?: { message?: string; code?: string } };
   try {
     payload = await response.json();
   } catch {
-    throw new RequestError('响应数据不完整，请重试。', response.status);
+    throw new RequestError('响应数据不完整，请重试。', response.status, 'INCOMPLETE_RESPONSE');
   }
-  if (!response.ok || !payload.ok || !payload.data) {
+  if (!response.ok || !payload?.ok || !payload.data) {
     throw new RequestError(
-      payload.error?.message ?? '请求未完成，请稍后再试。',
+      payload?.error?.message || '请求未完成，请稍后再试。',
       response.status,
-      payload.error?.code,
+      payload?.error?.code ?? (payload?.error?.message ? undefined : 'INCOMPLETE_RESPONSE'),
     );
   }
   return payload.data;

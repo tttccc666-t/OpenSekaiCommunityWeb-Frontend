@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, watchEffect } from 'vue';
+import { campaignStyles, parseCampaignCss } from './campaignCss';
 import AppIcon from '../../components/AppIcon.vue';
 import vinyl from '../../assets/events/vinyl.webp';
 import { eventImage } from './eventProfile';
@@ -19,6 +20,37 @@ defineEmits<{ activate: [] }>();
 const logoError = ref(false);
 const artError = ref(false);
 const story = ref<HTMLElement>();
+const poster = ref<HTMLElement>();
+const width = ref(0);
+const sheet = computed(() => parseCampaignCss(props.design.css));
+const responsive = computed(() => sheet.value.rules.some((rule) => rule.maxWidth));
+watchEffect((cleanup) => {
+  const node = poster.value;
+  if (!node || !responsive.value) return;
+  // Preview and live page may have different widths on the same screen.
+  width.value = node.clientWidth;
+  if (typeof ResizeObserver === 'undefined') return;
+  // A breakpoint can change the poster height. Wait for the next frame
+  // before writing, or WebKit reports another resize during the same delivery.
+  let frame = 0;
+  const observer = new ResizeObserver(([entry]) => {
+    if (!entry) return;
+    if (frame) cancelAnimationFrame(frame);
+    const next = entry.contentRect.width;
+    if (next === width.value) return;
+    frame = requestAnimationFrame(() => {
+      width.value = next;
+      frame = 0;
+    });
+  });
+  observer.observe(node);
+  cleanup(() => {
+    if (frame) cancelAnimationFrame(frame);
+    observer.disconnect();
+  });
+});
+const css = computed(() => campaignStyles(sheet.value, width.value));
+const hero = computed(() => css.value('hero'));
 const valid = (url?: string) => (props.preview && url?.startsWith('blob:')) || eventImage(url);
 const art = computed(() =>
   !artError.value && props.bannerUrl && valid(props.bannerUrl) ? props.bannerUrl : vinyl,
@@ -47,6 +79,7 @@ function scrollStory() {
 </script>
 <template>
   <div
+    ref="poster"
     class="campaign"
     :class="[design.motion, { preview }]"
     :style="{
@@ -56,7 +89,15 @@ function scrollStory() {
       '--focus': design.focus + '%',
     }"
   >
-    <header class="campaign-stage" :style="pageStyle(design.hero)">
+    <header
+      class="campaign-stage"
+      :class="{ 'custom-fill': hero.background || hero.backgroundImage }"
+      :style="{
+        ...pageStyle(design.hero),
+        ...hero,
+        '--canvas': hero.backgroundColor || design.hero.backgroundColor,
+      }"
+    >
       <div class="campaign-art">
         <img
           :src="art"
@@ -66,7 +107,7 @@ function scrollStory() {
           fetchpriority="high"
         />
       </div>
-      <h1 class="wordmark">
+      <h1 class="wordmark" :style="css('title')">
         <span :class="{ 'sr-only': !!logo }">{{ title }}</span>
         <img
           v-if="logo"
@@ -77,7 +118,7 @@ function scrollStory() {
         />
       </h1>
       <div class="campaign-info">
-        <p class="tagline">{{ design.tagline }}</p>
+        <p class="tagline" :style="css('tagline')">{{ design.tagline }}</p>
         <p v-if="startsAt && endsAt" class="campaign-dates" title="北京时间">
           {{ date(startsAt) }}　—　{{ date(endsAt) }}
         </p>
@@ -107,13 +148,18 @@ function scrollStory() {
         :key="i"
         class="chapter"
         :class="[part.layout, design.ornament]"
-        :style="{ ...pageStyle(part.style), '--space': part.paddingBlock + 'px' }"
+        :style="{
+          ...pageStyle(part.style),
+          ...css('section', i),
+          '--space': part.paddingBlock + 'px',
+        }"
       >
         <div class="verse-inner">
-          <h2>{{ part.heading }}</h2>
-          <p>{{ part.body }}</p>
+          <h2 :style="css('heading', i)">{{ part.heading }}</h2>
+          <p :style="css('body', i)">{{ part.body }}</p>
           <img
             v-if="part.layout.startsWith('image-')"
+            :style="css('illustration', i)"
             :src="art"
             alt=""
             loading="lazy"
@@ -164,6 +210,9 @@ function scrollStory() {
     color-mix(in srgb, var(--canvas) 92%, transparent) 69%,
     var(--canvas) 84%
   );
+}
+.custom-fill .campaign-art::after {
+  background: linear-gradient(#0b0f3026, transparent 36%, #080c251f 64%, transparent 80%);
 }
 .campaign-art img {
   object-fit: cover;

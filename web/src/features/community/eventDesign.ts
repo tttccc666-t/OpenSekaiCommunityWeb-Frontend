@@ -1,3 +1,4 @@
+import { parseCampaignCss } from './campaignCss';
 export interface PageStyle {
   backgroundColor: string;
   color: string;
@@ -15,6 +16,7 @@ export interface CampaignSection {
   style: PageStyle;
 }
 export interface EventDesign {
+  css?: string;
   tagline: string;
   hero: PageStyle;
   accentColor: string;
@@ -48,7 +50,8 @@ function validStyle(v: unknown) {
 export function isEventDesign(v: unknown): v is EventDesign {
   return (
     object(v) &&
-    Object.keys(v).length === 8 &&
+    Object.keys(v).length === (Object.hasOwn(v, 'css') ? 9 : 8) &&
+    (!Object.hasOwn(v, 'css') || (typeof v.css === 'string' && !parseCampaignCss(v.css).error)) &&
     text(v.tagline, 50) &&
     color(v.accentColor) &&
     integer(v.borderRadius, 0, 32) &&

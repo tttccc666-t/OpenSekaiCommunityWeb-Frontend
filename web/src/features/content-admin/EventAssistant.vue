@@ -30,7 +30,7 @@ const noticeId = useId();
 const isArt = props.target === 'art';
 const kind = ref<Task>(props.target === 'art' ? 'banner' : props.target);
 const task = computed(() => tasks[kind.value]);
-const briefs = reactive({ banner: '', title: '', summary: '', campaign: '' });
+const briefs = reactive({ banner: '', title: '', summary: '', campaign: '', stylesheet: '' });
 const blocked = computed(
   () => props.locked || (!!reviewer.value && reviewer.value !== props.target),
 );
@@ -93,7 +93,15 @@ watch(
 );
 // Don't replace a newer manual edit with a proposal from an earlier draft.
 if (isArt) watch([() => props.draft.banner.url, () => props.draft.logo.url], invalidate);
-if (props.target === 'campaign') watch(() => props.draft.campaign, invalidate, { deep: true });
+if (props.target === 'campaign')
+  watch(
+    () => props.draft.campaign,
+    (value) => {
+      invalidate();
+      if (!value) kind.value = 'campaign';
+    },
+    { deep: true },
+  );
 function discard() {
   const running = pending.value;
   reset();
@@ -143,8 +151,11 @@ function accept() {
   if (next.kind === 'summary') {
     if (!next.text.trim()) return;
     emit('update:summary', next.text.trim());
-  } else if (next.kind === 'campaign') props.draft.campaign = next.design;
-  else stageArt(next.kind === 'banner' ? props.draft.banner : props.draft.logo, next.file);
+  } else if ('design' in next) {
+    if (next.kind === 'stylesheet' && props.draft.campaign)
+      props.draft.campaign.css = next.design.css;
+    else props.draft.campaign = next.design;
+  } else stageArt(next.kind === 'banner' ? props.draft.banner : props.draft.logo, next.file);
   reset();
   orb.value?.collapse();
   status.value = '已应用到草稿，保存后发布。';
@@ -154,7 +165,7 @@ const artwork = computed(() =>
     ? proposal.value
     : undefined,
 );
-function choose(next: 'banner' | 'title') {
+function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
   if (selected.value || kind.value === next) return;
   kind.value = next;
   problem.value = '';
@@ -193,6 +204,24 @@ function choose(next: 'banner' | 'title') {
               <AppIcon name="type" :size="16" />标题图
             </button>
           </div>
+          <div
+            v-else-if="target === 'campaign' && draft.campaign && !selected"
+            class="art-modes"
+            role="group"
+            aria-label="宣传页生成范围"
+          >
+            <button type="button" :aria-pressed="kind === 'campaign'" @click="choose('campaign')">
+              整页设计
+            </button>
+            <button
+              type="button"
+              :aria-pressed="kind === 'stylesheet'"
+              @click="choose('stylesheet')"
+            >
+              只改 CSS
+            </button>
+          </div>
+          <span v-else-if="kind === 'stylesheet'">宣传页样式表</span>
           <span v-else>{{
             kind === 'campaign'
               ? '宣传页设计'
@@ -225,24 +254,27 @@ function choose(next: 'banner' | 'title') {
             >简介草稿
             <textarea v-model="proposal.text" class="textarea" rows="4" maxlength="2000" />
           </label>
-          <div
-            v-else-if="proposal.kind === 'campaign'"
-            class="story-preview"
-            tabindex="0"
-            role="region"
-            aria-label="宣传页草稿预览"
-          >
-            <CampaignStory
-              :design="proposal.design"
-              :title="title"
-              :starts-at="startsAt"
-              :ends-at="endsAt"
-              :banner-url="draft.banner.url"
-              :title-image-url="draft.logo.url"
-              preview
-              action="参加活动"
-            />
-          </div>
+          <template v-else-if="'design' in proposal">
+            <p v-if="proposal.warning" role="status" class="assistant-note">
+              {{ proposal.warning }}
+            </p>
+            <div class="story-preview" tabindex="0" role="region" aria-label="宣传页草稿预览">
+              <CampaignStory
+                :design="proposal.design"
+                :title="title"
+                :starts-at="startsAt"
+                :ends-at="endsAt"
+                :banner-url="draft.banner.url"
+                :title-image-url="draft.logo.url"
+                preview
+                action="参加活动"
+              />
+            </div>
+            <details v-if="proposal.design.css" class="source">
+              <summary>查看生成的 CSS</summary>
+              <pre>{{ proposal.design.css }}</pre>
+            </details>
+          </template>
           <div v-else>
             <p role="status">
               {{ showOriginal ? '正在查看原图' : '上方为生成预览，尚未替换原图。' }}
@@ -392,6 +424,21 @@ function choose(next: 'banner' | 'title') {
 .compare {
   margin-right: auto;
   padding-inline: 3px;
+}
+.source summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 6px;
+}
+.source pre {
+  max-height: 15rem;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-base-content) 6%, transparent);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.82rem;
 }
 .story-preview {
   overflow: auto;
