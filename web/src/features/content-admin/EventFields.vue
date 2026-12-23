@@ -1,23 +1,33 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref, watch, useId, nextTick } from 'vue';
 import { chooseArt, clearArt, type EventDraft } from './eventDraft';
 import { modeLabels } from '../community/eventProfile';
 import EventAssistant from './EventAssistant.vue';
 import CampaignEditor from './CampaignEditor.vue';
-import EventBanner from '../community/EventBanner.vue';
+import type { AssistantContext, Target } from './eventGeneration';
 import AppIcon from '../../components/AppIcon.vue';
 import SafeMarkdown from '../community/SafeMarkdown.vue';
-const props = defineProps<{
-  draft: EventDraft;
-  title: string;
-  summary: string;
-  startsAt: string;
-  endsAt: string;
-  csrf?: string;
-  locked: boolean;
-}>();
+const props = defineProps<AssistantContext>();
 const emit = defineEmits<{ 'update:summary': [value: string]; reviewing: [value: boolean] }>();
 const preview = ref(false);
+const active = ref<Target>();
+const reviewer = ref<Target>();
+const summaryId = useId();
+const summaryText = computed({
+  get: () => props.summary,
+  set: (value: string) => emit('update:summary', value),
+});
+const host = ref<HTMLElement>();
+watch(reviewer, (value) => emit('reviewing', !!value), { flush: 'sync' });
+async function review() {
+  if (!reviewer.value) return;
+  active.value = reviewer.value;
+  await nextTick();
+  const button = host.value?.querySelector<HTMLButtonElement>('.ai-orb[aria-expanded="true"]');
+  button?.focus({ preventScroll: true });
+  button?.scrollIntoView?.({ block: 'center' });
+}
+defineExpose({ review });
 function select(art: EventDraft['banner'], event: Event) {
   chooseArt(art, event.target as HTMLInputElement);
 }
@@ -28,7 +38,7 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
 }
 </script>
 <template>
-  <div class="event-fields">
+  <div ref="host" class="event-fields">
     <fieldset class="mode-picker" :disabled="draft.hasEntries">
       <legend>活动类型</legend>
       <div class="mode-options">
@@ -78,18 +88,38 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
         字。广场合并同曲参赛谱面，活动结束后仍保留合集。</small
       >
     </label>
-    <EventAssistant
-      v-bind="props"
-      @update:summary="emit('update:summary', $event)"
-      @reviewing="emit('reviewing', $event)"
-    />
+    <div class="event-summary">
+      <label :for="summaryId">活动简介</label>
+      <EventAssistant
+        v-bind="props"
+        v-model:active="active"
+        v-model:reviewer="reviewer"
+        target="summary"
+        @update:summary="emit('update:summary', $event)"
+      >
+        <textarea
+          :id="summaryId"
+          v-model="summaryText"
+          class="textarea"
+          rows="3"
+          maxlength="2000"
+          placeholder="介绍活动，或请 Gemini 起草"
+          required
+        />
+      </EventAssistant>
+    </div>
     <div>
       <b class="visual-title">活动视觉</b>
       <p class="content-muted">
         建议使用 16:9 宣传头图和透明 PNG 标题图。普通横幅会裁切至约 3:1，每张不超过 10 MiB。
       </p>
     </div>
-    <EventBanner :banner-url="draft.banner.url" :title-image-url="draft.logo.url" preview />
+    <EventAssistant
+      v-bind="props"
+      v-model:active="active"
+      v-model:reviewer="reviewer"
+      target="art"
+    />
     <template v-for="art in [props.draft.banner, props.draft.logo]" :key="art.kind">
       <div class="image-slot">
         <label v-if="!art.file && !art.reference.startsWith('event:')"
@@ -129,7 +159,7 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
       <p v-if="art.error" class="content-error" role="alert">{{ art.error }}</p>
     </template>
     <slot />
-    <CampaignEditor :draft="draft" :title="title" :starts-at="startsAt" :ends-at="endsAt" />
+    <CampaignEditor v-bind="props" v-model:active="active" v-model:reviewer="reviewer" />
     <label
       >活动规则（可选）
       <textarea

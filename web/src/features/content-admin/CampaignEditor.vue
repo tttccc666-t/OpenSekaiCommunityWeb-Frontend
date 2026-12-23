@@ -9,8 +9,11 @@ import {
   type EventDesign,
   type PageStyle,
 } from '../community/eventDesign';
-import type { EventDraft } from './eventDraft';
-const props = defineProps<{ draft: EventDraft; title: string; startsAt: string; endsAt: string }>();
+import type { AssistantContext, Target } from './eventGeneration';
+import EventAssistant from './EventAssistant.vue';
+const props = defineProps<AssistantContext>();
+const active = defineModel<Target | undefined>('active');
+const reviewer = defineModel<Target | undefined>('reviewer');
 const design = computed(() => props.draft.campaign);
 const removed = ref<EventDesign>();
 const pagePreview = ref(false);
@@ -77,19 +80,26 @@ const section = (i: number) => design.value!.sections[i - 1]!;
 </script>
 <template>
   <section ref="editor" class="designer" aria-label="宣传页编辑">
-    <div class="design-bar">
-      <h3>活动宣传页</h3>
-      <UiButton type="button" class="btn btn-outline" @click="toggle"
-        ><AppIcon :name="design ? 'close' : 'edit'" :size="16" />{{
-          design ? '恢复普通版' : removed ? '撤销移除' : '手动设计'
-        }}</UiButton
-      >
-    </div>
+    <EventAssistant
+      v-bind="props"
+      v-model:active="active"
+      v-model:reviewer="reviewer"
+      target="campaign"
+    >
+      <div class="design-bar">
+        <h3>活动宣传页</h3>
+        <UiButton type="button" class="btn btn-outline" @click="toggle"
+          ><AppIcon :name="design ? 'close' : 'edit'" :size="16" />{{
+            design ? '恢复普通版' : removed ? '撤销移除' : '手动设计'
+          }}</UiButton
+        >
+      </div>
+    </EventAssistant>
     <p class="content-muted">
       {{
         design
           ? '已使用独立样式。时间、报名入口及参赛作品将自动更新，文字对比度不足时会自动校正。'
-          : '默认展示横幅和参赛作品。可手动设计，或请上方 AI 创作助手生成全屏首图和图文长页。'
+          : '默认展示横幅和参赛作品。可手动设计，也可点星标让 Gemini 设计独立宣传页。'
       }}
     </p>
     <template v-if="design">

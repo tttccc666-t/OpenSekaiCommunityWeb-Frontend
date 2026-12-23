@@ -69,6 +69,16 @@
       "sha256": "81cc950b76a6eb0c02206a8a4074336fe02beb0075b3cd81ec3439c48bfeddf7"
     },
     {
+      "path": "web/src/components/AiComposer.vue",
+      "bytes": 8582,
+      "sha256": "9e03a7e8b0a5a8641eadc83ec7eb204f1973d035843ab520a16790391fd4d229"
+    },
+    {
+      "path": "web/src/components/AiOrb.vue",
+      "bytes": 7304,
+      "sha256": "758b7acf086ae408b472d23a6148c9141912bcec3b721d02d925560d0ad61cd4"
+    },
+    {
       "path": "web/src/components/AppIcon.vue",
       "bytes": 457,
       "sha256": "cb9467ec6f08e8113645ae57ddfbb786d319f4b6070d62f3653b263af714c7c2"
@@ -705,8 +715,8 @@
     },
     {
       "path": "web/src/features/content-admin/CampaignEditor.vue",
-      "bytes": 11063,
-      "sha256": "a4a5612562d4a2b0e886ea098057c2493ac57840388291d482d62668cc7e53db"
+      "bytes": 11358,
+      "sha256": "c59808ba0e5cb7fb933258b038d1846e610b880b6bd0804c16cf7c39d849c918"
     },
     {
       "path": "web/src/features/content-admin/ContentActionIcon.vue",
@@ -720,18 +730,18 @@
     },
     {
       "path": "web/src/features/content-admin/ContentEditor.vue",
-      "bytes": 14650,
-      "sha256": "eece2d5e2abf240506e03db36ad63ee36923c1f2d879d55f41bf86a113ef9453"
+      "bytes": 14677,
+      "sha256": "d688f1eb63a6dbbba556e9ebd26a461e9df81b3394e7fecbee13ce823edd78f0"
     },
     {
       "path": "web/src/features/content-admin/EventAssistant.vue",
-      "bytes": 8849,
-      "sha256": "4192c7c838ceff595bda8dea72dfcf84f3a0ba494a965c92854fee9b45a71675"
+      "bytes": 11882,
+      "sha256": "2865a0bf3292a9c2fe5554b0a37ec249f224b1fda1fc845cad2050626928d7d7"
     },
     {
       "path": "web/src/features/content-admin/EventFields.vue",
-      "bytes": 7408,
-      "sha256": "a486150e19383f1f3924487930de90cbe21baa642b5d077513c6f02cc49bbd97"
+      "bytes": 8435,
+      "sha256": "87a0e445425e999ed874f9c92d7144f37d82442a031c2629773e32d93ec53528"
     },
     {
       "path": "web/src/features/content-admin/content-admin.css",
@@ -750,8 +760,8 @@
     },
     {
       "path": "web/src/features/content-admin/eventGeneration.ts",
-      "bytes": 5536,
-      "sha256": "9ce4e4ec773155f49c72abb848f74da5bd199ebff12902b9cd7fc9a5311d945c"
+      "bytes": 5885,
+      "sha256": "9a6b7b462376ab20feedbdb0d797794363daf1494828823e8ef7429cf187c301"
     },
     {
       "path": "web/src/features/content-admin/useContentAdmin.ts",

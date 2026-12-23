@@ -4,12 +4,38 @@ import { requestKey } from './contract';
 import type { EventDraft } from './eventDraft';
 
 export const tasks = {
-  summary: { generate: '生成简介', apply: '使用简介', icon: 'edit' },
-  campaign: { generate: '设计宣传页', apply: '使用宣传页', icon: 'layers' },
-  banner: { generate: '生成头图', apply: '使用头图', icon: 'image' },
-  title: { generate: '生成标题图', apply: '使用标题图', icon: 'type' },
+  summary: {
+    generate: '生成简介',
+    apply: '使用简介',
+    prompt: '用 Gemini 写简介',
+  },
+  campaign: {
+    generate: '设计宣传页',
+    apply: '使用宣传页',
+    prompt: '描述宣传页风格',
+  },
+  banner: {
+    generate: '生成头图',
+    apply: '使用头图',
+    prompt: '描述头图画面',
+  },
+  title: {
+    generate: '生成标题图',
+    apply: '使用标题图',
+    prompt: '描述标题字样式',
+  },
 } as const;
 export type Task = keyof typeof tasks;
+export type Target = 'summary' | 'art' | 'campaign';
+export type AssistantContext = {
+  draft: EventDraft;
+  csrf?: string;
+  locked: boolean;
+  title: string;
+  startsAt: string;
+  endsAt: string;
+  summary: string;
+};
 export type Proposal =
   | { kind: 'summary'; text: string }
   | { kind: 'campaign'; design: EventDesign }

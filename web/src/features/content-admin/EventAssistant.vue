@@ -1,23 +1,46 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, watch } from 'vue';
-import { generate, tasks, type Proposal, type Task } from './eventGeneration';
-import { stageArt, type EventDraft } from './eventDraft';
+import { computed, onScopeDispose, reactive, ref, useId, watch } from 'vue';
+import {
+  generate,
+  tasks,
+  type AssistantContext,
+  type Target,
+  type Proposal,
+  type Task,
+} from './eventGeneration';
+import { stageArt } from './eventDraft';
+import AiComposer from '../../components/AiComposer.vue';
+import AiOrb from '../../components/AiOrb.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
 import CampaignStory from '../community/CampaignStory.vue';
 import EventBanner from '../community/EventBanner.vue';
 
-const props = defineProps<{
-  draft: EventDraft;
-  csrf?: string;
-  locked: boolean;
-  title: string;
-  startsAt: string;
-  endsAt: string;
-  summary: string;
-}>();
-const emit = defineEmits<{ 'update:summary': [value: string]; reviewing: [value: boolean] }>();
-const brief = ref('');
+const props = defineProps<AssistantContext & { target: Target }>();
+const active = defineModel<Target | undefined>('active');
+const reviewer = defineModel<Target | undefined>('reviewer');
+const open = computed({
+  get: () => active.value === props.target,
+  set: (v: boolean) => {
+    active.value = v ? props.target : undefined;
+  },
+});
+const orb = ref<InstanceType<typeof AiOrb>>();
+const noticeId = useId();
+const isArt = props.target === 'art';
+const kind = ref<Task>(props.target === 'art' ? 'banner' : props.target);
+const task = computed(() => tasks[kind.value]);
+const briefs = reactive({ banner: '', title: '', summary: '', campaign: '' });
+const blocked = computed(
+  () => props.locked || (!!reviewer.value && reviewer.value !== props.target),
+);
+const showOriginal = ref(false);
+const labels = {
+  summary: 'Gemini · 活动简介',
+  art: 'Nano Banana · 活动头图和标题图',
+  campaign: 'Gemini · 活动宣传页',
+};
+const emit = defineEmits<{ 'update:summary': [value: string] }>();
 const pending = ref<Task>();
 const proposal = ref<Proposal>();
 const problem = ref('');
@@ -33,39 +56,52 @@ function reset() {
   pending.value = undefined;
   release(proposal.value);
   proposal.value = undefined;
+  showOriginal.value = false;
   problem.value = '';
   status.value = '';
 }
 onScopeDispose(() => {
   reset();
-  emit('reviewing', false);
+  if (reviewer.value === props.target) reviewer.value = undefined;
 });
-watch(selected, (v) => emit('reviewing', !!v), { flush: 'sync' });
 watch(
-  () => [
-    props.csrf,
-    props.title,
-    props.draft.mode,
-    props.draft.theme,
-    props.draft.songs,
-    props.summary,
-    props.locked,
-  ],
-  (next, old) => {
-    if (!next.some((v, i) => v !== old[i])) return;
-    if (selected.value) {
-      reset();
-      status.value = '活动信息已更改，请按新内容重新生成。';
-    }
+  selected,
+  (v) => {
+    reviewer.value = v ? props.target : undefined;
   },
+  { flush: 'sync' },
 );
+watch(open, (expanded) => {
+  if (expanded) status.value = '';
+});
+function invalidate() {
+  if (!selected.value) return;
+  reset();
+  status.value = '活动信息已更改，请按新内容重新生成。';
+}
+watch(
+  [
+    () => props.csrf,
+    () => props.title,
+    () => props.draft.mode,
+    () => props.draft.theme,
+    () => props.draft.songs,
+    () => props.summary,
+    () => props.locked,
+  ],
+  invalidate,
+);
+// Don't replace a newer manual edit with a proposal from an earlier draft.
+if (isArt) watch([() => props.draft.banner.url, () => props.draft.logo.url], invalidate);
+if (props.target === 'campaign') watch(() => props.draft.campaign, invalidate, { deep: true });
 function discard() {
   const running = pending.value;
   reset();
+  orb.value?.collapse();
   status.value = running ? '已停止等待，服务端可能已计费。' : '已放弃草稿，原内容未改动。';
 }
 async function create(kind: Task) {
-  if (props.locked || selected.value) return;
+  if (blocked.value || selected.value || !open.value) return;
   reset();
   const active = new AbortController();
   request = active;
@@ -77,7 +113,7 @@ async function create(kind: Task) {
       props.draft,
       props.title,
       props.summary,
-      brief.value,
+      briefs[kind],
       props.csrf,
       active.signal,
     );
@@ -110,223 +146,280 @@ function accept() {
   } else if (next.kind === 'campaign') props.draft.campaign = next.design;
   else stageArt(next.kind === 'banner' ? props.draft.banner : props.draft.logo, next.file);
   reset();
-  status.value = '已应用到活动草稿，保存活动后才会发布。';
+  orb.value?.collapse();
+  status.value = '已应用到草稿，保存后发布。';
+}
+const artwork = computed(() =>
+  open.value && !showOriginal.value && proposal.value && 'url' in proposal.value
+    ? proposal.value
+    : undefined,
+);
+function choose(next: 'banner' | 'title') {
+  if (selected.value || kind.value === next) return;
+  kind.value = next;
+  problem.value = '';
+  status.value = '';
 }
 </script>
 <template>
-  <section class="creative" aria-labelledby="creative-title">
-    <header>
-      <AppIcon name="sparkles" :size="24" />
-      <div>
-        <h3 id="creative-title">AI 创作助手</h3>
-        <p>Gemini 写简介、设计宣传页，Nano Banana 绘制头图和标题图。</p>
+  <AiOrb
+    ref="orb"
+    v-model:open="open"
+    :placement="target === 'art' ? 'image' : target === 'summary' ? 'text' : 'row'"
+    :label="labels[target]"
+    :disabled="blocked"
+    :ready="!!proposal"
+    :pending="!!pending"
+    :failed="!!problem"
+  >
+    <EventBanner
+      v-if="isArt"
+      :banner-url="artwork?.kind === 'banner' ? artwork.url : draft.banner.url"
+      :title-image-url="artwork?.kind === 'title' ? artwork.url : draft.logo.url"
+      preview
+    />
+    <slot v-else />
+    <template #panel>
+      <div class="creative" :class="{ composing: !selected }">
+        <header class="assistant-heading">
+          <strong
+            ><AppIcon name="sparkles" :size="19" />{{ isArt ? 'Nano Banana' : 'Gemini' }}</strong
+          >
+          <div v-if="isArt && !selected" class="art-modes" role="group" aria-label="生成图片类型">
+            <button type="button" :aria-pressed="kind === 'banner'" @click="choose('banner')">
+              <AppIcon name="image" :size="16" />头图
+            </button>
+            <button type="button" :aria-pressed="kind === 'title'" @click="choose('title')">
+              <AppIcon name="type" :size="16" />标题图
+            </button>
+          </div>
+          <span v-else>{{
+            kind === 'campaign'
+              ? '宣传页设计'
+              : kind === 'summary'
+                ? '活动简介'
+                : kind === 'title'
+                  ? '标题图'
+                  : '活动头图'
+          }}</span>
+        </header>
+        <template v-if="!selected">
+          <AiComposer
+            class="brief"
+            v-model="briefs[kind]"
+            :action="task.generate"
+            :hint="task.prompt"
+            :limit="600"
+            :described-by="noticeId"
+            :disabled="blocked"
+            @collapse="orb?.collapse()"
+            @generate="create(kind)"
+          />
+          <p v-if="problem" class="content-error" role="alert">{{ problem }}</p>
+        </template>
+        <p v-else-if="pending" role="status" class="working">
+          <span class="loading loading-spinner loading-sm" />正在{{ task.generate }}…
+        </p>
+        <template v-else-if="proposal">
+          <label v-if="proposal.kind === 'summary'"
+            >简介草稿
+            <textarea v-model="proposal.text" class="textarea" rows="4" maxlength="2000" />
+          </label>
+          <div
+            v-else-if="proposal.kind === 'campaign'"
+            class="story-preview"
+            tabindex="0"
+            role="region"
+            aria-label="宣传页草稿预览"
+          >
+            <CampaignStory
+              :design="proposal.design"
+              :title="title"
+              :starts-at="startsAt"
+              :ends-at="endsAt"
+              :banner-url="draft.banner.url"
+              :title-image-url="draft.logo.url"
+              preview
+              action="参加活动"
+            />
+          </div>
+          <div v-else>
+            <p role="status">
+              {{ showOriginal ? '正在查看原图' : '上方为生成预览，尚未替换原图。' }}
+            </p>
+            <p v-if="proposal.warning" role="alert">{{ proposal.warning }}</p>
+          </div>
+        </template>
+        <div class="actions">
+          <template v-if="!selected">
+            <small :id="noticeId"
+              >标题、类型、主题或曲目、简介和要求将发送给 Google，可能产生费用。</small
+            >
+          </template>
+          <template v-else>
+            <button
+              v-if="isArt && proposal"
+              type="button"
+              class="compare"
+              @click="showOriginal = !showOriginal"
+            >
+              {{ showOriginal ? '看新图' : '对比原图' }}
+            </button>
+            <UiButton size="md" type="button" class="btn btn-ghost" @click="discard">{{
+              pending ? '停止等待' : '放弃'
+            }}</UiButton>
+            <UiButton
+              v-if="proposal"
+              type="button"
+              size="md"
+              class="btn btn-primary"
+              :disabled="blocked || (proposal.kind === 'summary' && !proposal.text.trim())"
+              @click="accept"
+            >
+              <AppIcon name="check" :size="17" />{{ task.apply }}
+            </UiButton>
+          </template>
+        </div>
       </div>
-    </header>
-    <label class="brief"
-      >补充要求（可选）
-      <textarea
-        v-model="brief"
-        class="textarea"
-        rows="2"
-        maxlength="600"
-        :readonly="!!selected"
-        placeholder="例如：海上日落、沿海铁道，首屏用蓝紫色，第二段做左右图文"
-      />
-    </label>
-    <div class="task-list">
-      <UiButton
-        v-for="(task, kind) in tasks"
-        size="md"
-        :key="kind"
-        type="button"
-        class="btn"
-        :class="selected === kind ? 'btn-primary' : 'btn-outline'"
-        :variant="selected === kind ? 'filled' : 'glass'"
-        :loading="pending === kind"
-        :disabled="locked || !!selected"
-        @click="create(kind)"
-      >
-        <AppIcon :name="task.icon" :size="18" />{{ task.generate }}</UiButton
-      >
-    </div>
-    <p v-if="problem" role="alert" class="content-error">{{ problem }}</p>
-    <p v-if="status || pending" role="status">
-      {{ pending ? '正在' + tasks[pending].generate + '，请稍候…' : status }}
-    </p>
-    <template v-if="proposal">
-      <label v-if="proposal.kind === 'summary'"
-        >简介草稿
-        <textarea v-model="proposal.text" class="textarea" rows="4" maxlength="2000" />
-      </label>
-      <div v-else-if="proposal.kind === 'campaign'" class="story-preview">
-        <CampaignStory
-          :design="proposal.design"
-          :title="title"
-          :starts-at="startsAt"
-          :ends-at="endsAt"
-          :banner-url="draft.banner.url"
-          :title-image-url="draft.logo.url"
-          preview
-          action="参加活动"
-        />
-      </div>
-      <template v-else>
-        <EventBanner
-          preview
-          :banner-url="proposal.kind === 'banner' ? proposal.url : draft.banner.url"
-          :title-image-url="proposal.kind === 'title' ? proposal.url : draft.logo.url"
-        />
-        <p v-if="proposal.warning" role="alert">{{ proposal.warning }}</p>
-      </template>
     </template>
-    <div class="notice">
-      <small>生成时将标题、类型、主题或曲目、简介和补充要求发送至 Google，可能产生费用。</small>
-      <div v-if="selected" class="proposal-actions">
-        <UiButton
-          :key="pending ? 'cancel' : 'discard'"
-          type="button"
-          class="btn btn-ghost"
-          @click="discard"
-          >{{ pending ? '停止等待' : '放弃' }}</UiButton
-        >
-        <UiButton
-          v-if="proposal"
-          type="button"
-          variant="filled"
-          class="btn btn-primary"
-          :disabled="locked || (proposal.kind === 'summary' && !proposal.text.trim())"
-          @click="accept"
-          ><AppIcon name="check" :size="18" />{{ tasks[proposal.kind].apply }}</UiButton
-        >
-      </div>
-    </div>
-  </section>
+  </AiOrb>
+  <p v-if="status" role="status" class="assistant-note">{{ status }}</p>
 </template>
 <style scoped>
 .creative {
-  container: generation / inline-size;
   display: grid;
-  gap: 16px;
+  gap: 12px;
   grid-template-columns: minmax(0, 1fr);
-  padding: 18px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--color-primary) 9%, var(--color-base-100));
-}
-html[data-surface='glass'] .creative {
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+  font-weight: 400;
+  container: creative / inline-size;
 }
 .creative header,
-.notice,
-.proposal-actions {
+.actions,
+.creative strong,
+.art-modes,
+.art-modes button,
+.working {
   display: flex;
-  gap: 12px;
   align-items: center;
+  gap: 8px;
 }
-.creative header {
-  align-items: flex-start;
+.creative header,
+.actions {
+  flex-wrap: wrap;
 }
-.creative header svg {
-  flex: none;
-  color: var(--color-primary);
-}
-h3,
-p {
-  margin: 0;
-}
-h3 {
-  font-size: 1.2rem;
+.creative strong {
+  font-size: 1rem;
   font-weight: 680;
 }
-.creative header p {
-  margin-top: 3px;
-  color: color-mix(in srgb, currentColor 78%, transparent);
+.creative strong svg,
+.compare,
+.working {
+  color: var(--color-primary);
+}
+.creative header > span {
+  opacity: 0.72;
+}
+.composing .assistant-heading {
+  margin-bottom: 2px;
+}
+.composing .brief {
+  margin: 2px 0;
+}
+.composing:has(.docked) .actions {
+  grid-row: 2;
+}
+.composing:has(.docked) {
+  gap: 8px;
+}
+.composing .actions small {
+  text-align: end;
+}
+@container creative (max-width:370px) {
+  .composing .actions small {
+    text-align: start;
+  }
 }
 .creative label {
   display: grid;
-  gap: 8px;
-  font-weight: 650;
-  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
 }
-.brief {
-  grid-template-columns: 130px minmax(0, 1fr);
+.creative p,
+.assistant-note {
+  margin: 0;
 }
-.task-list {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+.creative .textarea {
+  font-size: 0.92rem;
+  font-weight: 400;
 }
-.creative .btn {
+.ai-field .creative .btn {
+  border-radius: 12px;
+  padding-inline: 14px;
   min-height: 42px;
-  border-radius: 10px;
-  padding-inline: 10px;
-  gap: 9px;
+  gap: 7px;
 }
-.task-list .btn-outline {
-  background: color-mix(in srgb, var(--color-base-100) 45%, transparent);
+.actions {
+  justify-content: flex-end;
 }
-.creative .task-list .btn-outline:disabled {
-  opacity: 1;
-  color: color-mix(in srgb, var(--color-base-content) 72%, transparent);
-  border-color: var(--surface-border);
-}
-.task-list .btn-primary:disabled {
-  opacity: 1;
-  color: var(--color-primary-content);
-  background: var(--color-primary);
-}
-.notice {
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-.notice small {
+.actions small {
+  margin-right: auto;
   font-size: 0.78rem;
-  opacity: 0.77;
-  flex: 1 1 205px;
+  line-height: 1.6;
+  flex: 1 1 195px;
+  color: color-mix(in srgb, var(--color-base-content) 76%, transparent);
 }
-.proposal-actions {
-  margin-inline-start: auto;
-}
-.story-preview {
-  overflow: hidden;
+.art-modes {
+  margin-left: auto;
+  background: color-mix(in srgb, var(--color-primary) 9%, transparent);
+  gap: 2px;
+  padding: 3px;
   border-radius: 12px;
 }
-@container generation (max-width: 612px) {
-  .task-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .brief {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.art-modes button,
+.compare {
+  padding: 0 12px;
+  min-height: 36px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 9px;
 }
-@media (max-width: 780px) {
-  .creative {
-    padding: 14px;
-    gap: 12px;
-  }
-  .task-list {
-    gap: 8px;
-  }
-  .creative .btn {
-    font-size: 0.85rem;
-    padding-inline: 6px;
-    gap: 6px;
-  }
+.art-modes button[aria-pressed='true'] {
+  background: var(--color-base-100);
+  color: var(--color-primary);
+  box-shadow: 0 1px 4px #18114218;
 }
-@media (max-width: 400px) {
-  .creative {
-    padding: 10px;
-  }
-  .task-list button svg {
-    display: none;
-  }
+.compare {
+  margin-right: auto;
+  padding-inline: 3px;
 }
-@container generation (max-width: 285px) {
-  .task-list {
-    grid-template-columns: minmax(0, 1fr);
+.story-preview {
+  overflow: auto;
+  max-height: clamp(200px, 45dvh, 480px);
+  border-radius: 12px;
+}
+.assistant-note {
+  font-size: 0.83rem;
+  color: var(--color-primary);
+}
+@container creative (max-width: 370px) {
+  .art-modes {
+    width: 100%;
   }
-  .proposal-actions {
-    flex-wrap: wrap;
-    gap: 4px;
+  .art-modes button {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+    padding-inline: 4px;
+  }
+  .actions small {
+    flex-basis: 100%;
+  }
+  .ai-field .creative .btn {
+    padding-inline: 10px;
+  }
+  .creative .textarea {
+    font-size: 1rem;
   }
 }
 </style>

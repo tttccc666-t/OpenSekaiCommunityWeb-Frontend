@@ -60,6 +60,7 @@ const {
   fields: eventFields,
 } = useEventDraft();
 const reviewing = ref(false);
+const eventForm = ref<InstanceType<typeof EventFields>>();
 const saving = computed(() => props.busy || uploading.value);
 const locked = computed(() => saving.value || props.uncertain);
 watch(
@@ -89,6 +90,7 @@ watch(
 watch(
   () => props.open,
   async (open) => {
+    reviewing.value = false;
     reset(open && props.item && 'startsAt' in props.item ? props.item : undefined);
     if (!open) {
       nativeDialog()?.close();
@@ -182,7 +184,7 @@ async function submit() {
   });
 }
 function remove() {
-  if (!props.item || props.busy || !confirmed.value) return;
+  if (!props.item || saving.value || reviewing.value || !confirmed.value) return;
   emit('save', 'delete', {
     id: props.item.id,
     version: props.item.version,
@@ -240,6 +242,7 @@ function remove() {
             }}<input v-model="draft.title" class="input" maxlength="120" required
           /></label>
           <EventFields
+            ref="eventForm"
             v-if="resource === 'events' && open"
             :draft="settings"
             :title="draft.title"
@@ -250,15 +253,6 @@ function remove() {
             v-model:summary="draft.summary"
             @reviewing="reviewing = $event"
           >
-            <label class="event-summary"
-              >活动简介<textarea
-                v-model="draft.summary"
-                class="textarea"
-                maxlength="2000"
-                rows="3"
-                required
-              />
-            </label>
             <div class="content-field-pair">
               <label
                 >开始时间<input
@@ -404,7 +398,7 @@ function remove() {
             class="btn btn-error"
             destructive
             type="button"
-            :disabled="saving || !confirmed"
+            :disabled="saving || reviewing || !confirmed"
             @click="remove"
           >
             确认删除
@@ -413,7 +407,14 @@ function remove() {
       </section>
       <p v-if="mediaError" class="content-error" role="alert">{{ mediaError }}</p>
       <footer class="content-editor-footer">
-        <small v-if="reviewing" class="content-muted">请先应用或放弃 AI 草稿。</small>
+        <UiButton
+          type="button"
+          v-if="reviewing"
+          class="btn btn-ghost"
+          size="md"
+          @click="eventForm?.review()"
+          ><AppIcon name="sparkles" :size="16" />查看 AI 草稿</UiButton
+        >
         <UiButton
           v-if="item && !confirmDelete"
           class="btn btn-ghost content-danger"
