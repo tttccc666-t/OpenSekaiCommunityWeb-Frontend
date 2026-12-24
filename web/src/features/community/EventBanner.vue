@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import defaultBanner from '../../assets/events/vinyl.webp';
-import { eventImage } from './eventProfile';
+import EventTitleLayer from './EventTitleLayer.vue';
+import { eventImage, type TitlePlacement } from './eventProfile';
 
 const props = defineProps<{
   bannerUrl?: string;
   titleImageUrl?: string;
+  titlePlacement?: TitlePlacement;
+  editableTitle?: boolean;
   compact?: boolean;
   campaignTitle?: string;
   preview?: boolean;
 }>();
+defineEmits<{ moveTitle: [value: TitlePlacement] }>();
 const failed = ref(false);
 const logoFailed = ref(false);
 const valid = (url?: string) => (props.preview && url?.startsWith('blob:')) || eventImage(url);
@@ -52,8 +56,17 @@ watch(
       @error="failed = true"
     />
     <h1 v-if="campaignTitle" :class="{ 'sr-only': !!logo }">{{ campaignTitle }}</h1>
+    <EventTitleLayer
+      v-if="campaignTitle && logo && titlePlacement"
+      class="banner-placement"
+      :src="logo"
+      :placement="titlePlacement"
+      :editable="editableTitle"
+      @move="$emit('moveTitle', $event)"
+      @error="logoFailed = true"
+    />
     <img
-      v-if="logo"
+      v-else-if="logo"
       class="event-wordmark"
       :src="logo"
       alt=""
@@ -145,6 +158,11 @@ watch(
   object-position: center;
   z-index: 1;
   filter: drop-shadow(0 3px 7px #10163560);
+}
+.campaign .banner-placement {
+  inset: max(74px, calc(env(safe-area-inset-top) + 58px)) max(6%, env(safe-area-inset-right))
+    max(46px, 12%) max(6%, env(safe-area-inset-left));
+  z-index: 1;
 }
 .campaign h1:not(.sr-only) {
   z-index: 1;

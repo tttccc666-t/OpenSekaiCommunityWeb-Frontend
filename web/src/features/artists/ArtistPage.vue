@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 
@@ -31,6 +30,9 @@ const charts = computed(() => profile.result.value?.charts);
 const page = computed(() => charts.value?.page ?? pageFromQuery(route.query.page));
 const days = computed(() => (artist.value ? memberDays(artist.value.createdAt) : null));
 const failedBanner = ref(false);
+const banner = computed(() =>
+  !profile.error.value && !failedBanner.value ? artist.value?.bannerUrl : undefined,
+);
 const followersOverride = ref<number | null>(null);
 watch(artistId, () => {
   followersOverride.value = null;
@@ -95,6 +97,16 @@ watch(
 );
 </script>
 <template>
+  <div v-if="banner" class="artist-profile-banner" aria-hidden="true">
+    <img
+      :key="banner"
+      :src="banner"
+      alt=""
+      fetchpriority="high"
+      decoding="async"
+      @error="failedBanner = true"
+    />
+  </div>
   <div class="artist-back">
     <RouterLink to="/artists"
       ><AppIcon name="arrow" class="rotate-arrow" :size="15" />返回谱师列表</RouterLink
@@ -123,19 +135,7 @@ watch(
     <p>正在加载公开资料与谱面…</p>
   </div>
   <template v-else-if="artist && charts">
-    <section v-glass-panel class="artist-profile" aria-labelledby="artist-name">
-      <div
-        class="artist-profile-banner"
-        :class="{ 'without-banner': !artist.bannerUrl || failedBanner }"
-      >
-        <img
-          v-if="artist.bannerUrl && !failedBanner"
-          :src="artist.bannerUrl"
-          alt=""
-          decoding="async"
-          @error="failedBanner = true"
-        />
-      </div>
+    <section class="artist-profile" aria-labelledby="artist-name">
       <div class="artist-profile-content">
         <div class="artist-profile-identity">
           <PublicAvatar
@@ -256,17 +256,32 @@ watch(
 .artist-back a:hover {
   color: var(--color-primary);
 }
-.artist-profile {
-  margin-bottom: 32px;
-  border: 1px solid var(--color-base-300);
-  border-radius: 12px;
-  background: var(--color-base-100);
-  overflow: hidden;
+/* The cover spans the main column, including its gutters, but never the navigation. */
+:global(.app-main:has(.artist-profile-banner)) {
+  position: relative;
+  --artist-cover-height: clamp(236px, 18.5vw, 400px);
+}
+:global(.app-main:has(.artist-profile-banner) > [role='status']) {
+  position: relative;
+  z-index: 1;
+}
+:global(.page-content:has(> .artist-profile-banner)) {
+  transform: none;
+  transition-property: opacity;
 }
 .artist-profile-banner {
-  height: 178px;
-  overflow: hidden;
-  background: var(--color-secondary);
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--artist-cover-height);
+  pointer-events: none;
+  mask-image: linear-gradient(
+    to bottom,
+    #000 15%,
+    rgb(0 0 0 / 88%) 40%,
+    rgb(0 0 0 / 36%) 68%,
+    rgb(0 0 0 / 7%) 88%,
+    transparent
+  );
 }
 .artist-profile-banner img {
   display: block;
@@ -274,15 +289,35 @@ watch(
   height: 100%;
   object-fit: cover;
 }
-.artist-profile-banner.without-banner {
-  height: 32px;
+.artist-profile-banner + .artist-back {
+  position: relative;
+  min-height: calc(var(--artist-cover-height) - 92px);
+  margin-bottom: 0;
 }
-.artist-profile-content {
-  padding: 26px 30px 24px;
+.artist-profile-banner + .artist-back a {
+  min-height: 38px;
+  padding: 0 15px 0 10px;
+  color: white;
+  background: rgb(10 12 27 / 58%);
+  border-radius: 99px;
+  backdrop-filter: blur(14px);
+}
+.artist-profile-banner + .artist-back a:hover {
+  background: rgb(10 12 27 / 78%);
+}
+.artist-profile {
+  position: relative;
+  container: artist-profile / inline-size;
+  margin-bottom: 32px;
+}
+.artist-profile-identity .public-avatar {
+  box-shadow:
+    0 0 0 3px var(--color-base-100),
+    0 4px 20px rgb(0 0 0 / 16%);
 }
 .artist-profile-identity {
   display: flex;
-  align-items: center;
+  align-items: start;
   gap: 22px;
   min-width: 0;
 }
@@ -345,11 +380,14 @@ watch(
   margin: 20px 0 24px;
 }
 @media (max-width: 560px) {
-  .artist-profile-banner {
-    height: 125px;
+  :global(.app-main:has(.artist-profile-banner)) {
+    --artist-cover-height: clamp(188px, 48vw, 236px);
   }
-  .artist-profile-content {
-    padding: 20px;
+  .artist-profile-banner + .artist-back {
+    min-height: calc(var(--artist-cover-height) - 64px);
+  }
+  .artist-profile-banner + .artist-back a {
+    min-height: 44px;
   }
   .artist-profile-identity {
     gap: 16px;
@@ -385,18 +423,7 @@ watch(
   min-height: 44px;
 }
 .tablet-layout .artist-profile {
-  container: artist-profile / inline-size;
-  border-radius: var(--radius-panel);
   margin-bottom: 24px;
-}
-.tablet-layout .artist-profile-banner:not(.without-banner) {
-  height: clamp(120px, 18cqi, 178px);
-}
-.tablet-layout .artist-profile-banner.without-banner {
-  display: none;
-}
-.tablet-layout .artist-profile-content {
-  padding: 20px;
 }
 .tablet-layout .artist-profile-identity {
   gap: 16px;

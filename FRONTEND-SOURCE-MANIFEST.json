@@ -260,8 +260,8 @@
     },
     {
       "path": "web/src/features/artists/ArtistPage.vue",
-      "bytes": 13498,
-      "sha256": "721483238705c40e4674a426433a04b57aa530ec7c6e6a50ab56b47af643a4a4"
+      "bytes": 14304,
+      "sha256": "48cf9e46c4efef02390dcdde00ea89f50452b041f4264dd86038a629655c861d"
     },
     {
       "path": "web/src/features/artists/ArtistPagination.vue",
@@ -620,8 +620,8 @@
     },
     {
       "path": "web/src/features/community/CampaignStory.vue",
-      "bytes": 12230,
-      "sha256": "c3d228d9b994284a2ba4e073ef5aabc6bba33d33c85e56549809065f4e44fa97"
+      "bytes": 13625,
+      "sha256": "2242a4e73ed6dde3bfcf73842477086bf50537eb3c5b7d299c150429ccf5eb8d"
     },
     {
       "path": "web/src/features/community/CommunitySearch.vue",
@@ -635,13 +635,23 @@
     },
     {
       "path": "web/src/features/community/EventBanner.vue",
-      "bytes": 4167,
-      "sha256": "193f1de5aa06e5172e9bacfec0f06ad25b85856fd1bfb73fb7fd75154b660521"
+      "bytes": 4828,
+      "sha256": "603675922c7c31ef0fd9a5f9dd460f1dc5ca1f9d4de968a8071f6f4f6a22e3a9"
     },
     {
       "path": "web/src/features/community/EventPage.vue",
-      "bytes": 21461,
-      "sha256": "8fe97cf4dca3c3db5fd33a1451183194685011202bd5d96221af800da054e114"
+      "bytes": 22128,
+      "sha256": "fa0b2f96af90251c2f597049c921010994af824643b762058c2e62f125ab7d2a"
+    },
+    {
+      "path": "web/src/features/community/EventTitleLayer.vue",
+      "bytes": 3609,
+      "sha256": "c72ec4d5dbe21dfb220995bf3aefa00cd7c37af919c218fdee40670b637657ec"
+    },
+    {
+      "path": "web/src/features/community/EventTitleMark.vue",
+      "bytes": 1435,
+      "sha256": "144c664058dc2e0f33d57a6042a773379150edd36b23e3226eec2ef2f271a967"
     },
     {
       "path": "web/src/features/community/EventsPage.vue",
@@ -685,8 +695,8 @@
     },
     {
       "path": "web/src/features/community/eventProfile.ts",
-      "bytes": 1444,
-      "sha256": "0e73108d04b4857ec8e1d6fb2b4028546556fe3f4606bb3a78e6592c1fdcffe8"
+      "bytes": 2636,
+      "sha256": "c03323d07067fcd533373550fece2c9a2fcf262637fd565fc5e45388040c4d04"
     },
     {
       "path": "web/src/features/community/markdown.ts",
@@ -725,8 +735,8 @@
     },
     {
       "path": "web/src/features/content-admin/CampaignEditor.vue",
-      "bytes": 11578,
-      "sha256": "c461219b8d9120215365b3b7176602bfaf7a55810d61196c562549063e4742a0"
+      "bytes": 14004,
+      "sha256": "307d9f1dd52221ffef15defaff7984499660dfdf61a9509eae359353fe2d9d8b"
     },
     {
       "path": "web/src/features/content-admin/ContentActionIcon.vue",
@@ -745,13 +755,18 @@
     },
     {
       "path": "web/src/features/content-admin/EventAssistant.vue",
-      "bytes": 13420,
-      "sha256": "ec8867f9bd28738988353adb4f2eed3f151c6a68167381c4962fc8d7d821693a"
+      "bytes": 14514,
+      "sha256": "bcca27b1243f4555f59cad7f286f8bead38c986b394f90f12eba877b9d15f6d5"
     },
     {
       "path": "web/src/features/content-admin/EventFields.vue",
-      "bytes": 8435,
-      "sha256": "87a0e445425e999ed874f9c92d7144f37d82442a031c2629773e32d93ec53528"
+      "bytes": 10715,
+      "sha256": "93c8a67247f251d663244a744782c72b6786c898effe823af751c749c29c3b66"
+    },
+    {
+      "path": "web/src/features/content-admin/TitlePlacementEditor.vue",
+      "bytes": 3841,
+      "sha256": "c81a8d10890ef082d4843f39ca43d904e1801596be5ae47a00b9f916c5990043"
     },
     {
       "path": "web/src/features/content-admin/content-admin.css",
@@ -765,8 +780,8 @@
     },
     {
       "path": "web/src/features/content-admin/eventDraft.ts",
-      "bytes": 6657,
-      "sha256": "f4705b1181f8f0db4f3a264b77be4888a6a6e6748877f9ee75fcc35f8a2c770f"
+      "bytes": 7835,
+      "sha256": "c918486ea7796d2cd09c2d4e972bf0c3bf2d746678c8f5ffea2ff3f1ba020242"
     },
     {
       "path": "web/src/features/content-admin/eventGeneration.ts",

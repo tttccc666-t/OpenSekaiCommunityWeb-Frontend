@@ -165,6 +165,12 @@ const artwork = computed(() =>
     ? proposal.value
     : undefined,
 );
+const previewBanner = computed(() =>
+  artwork.value?.kind === 'banner' ? artwork.value.url : props.draft.banner.url,
+);
+const previewTitle = computed(() =>
+  artwork.value?.kind === 'title' ? artwork.value.url : props.draft.logo.url,
+);
 function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
   if (selected.value || kind.value === next) return;
   kind.value = next;
@@ -183,10 +189,31 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
     :pending="!!pending"
     :failed="!!problem"
   >
+    <CampaignStory
+      v-if="isArt && draft.campaign && previewTitle"
+      class="artwork-stage"
+      :design="draft.campaign"
+      :title="title"
+      :starts-at="startsAt"
+      :ends-at="endsAt"
+      :banner-url="previewBanner"
+      :title-image-url="previewTitle"
+      :title-slots="draft.titleSlots"
+      :title-placement="draft.titlePlacement"
+      :editable-title="!artwork"
+      preview
+      hero-only
+      action="参加活动"
+      @move-title="draft.titlePlacement = $event"
+    />
     <EventBanner
-      v-if="isArt"
-      :banner-url="artwork?.kind === 'banner' ? artwork.url : draft.banner.url"
-      :title-image-url="artwork?.kind === 'title' ? artwork.url : draft.logo.url"
+      v-else-if="isArt"
+      :campaign-title="previewTitle ? title || '活动标题' : undefined"
+      :title-placement="draft.titlePlacement"
+      :editable-title="!artwork"
+      @move-title="draft.titlePlacement = $event"
+      :banner-url="previewBanner"
+      :title-image-url="draft.titleSlots.includes('hero') ? previewTitle : undefined"
       preview
     />
     <slot v-else />
@@ -266,6 +293,8 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
                 :ends-at="endsAt"
                 :banner-url="draft.banner.url"
                 :title-image-url="draft.logo.url"
+                :title-placement="draft.titlePlacement"
+                :title-slots="draft.titleSlots"
                 preview
                 action="参加活动"
               />
@@ -318,6 +347,10 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
   <p v-if="status" role="status" class="assistant-note">{{ status }}</p>
 </template>
 <style scoped>
+.artwork-stage {
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+}
 .creative {
   display: grid;
   gap: 12px;

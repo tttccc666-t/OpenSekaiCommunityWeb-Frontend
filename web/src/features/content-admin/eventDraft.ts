@@ -2,7 +2,14 @@ import { parseCampaignCss } from '../community/campaignCss';
 import { isEventDesign, type EventDesign } from '../community/eventDesign';
 import { reactive, ref, onScopeDispose } from 'vue';
 import { requestJson, RequestError } from '../../lib/http';
-import { eventImage, type EventMode } from '../community/eventProfile';
+import {
+  chapterSlots,
+  eventImage,
+  isTitlePlacement,
+  isTitleSlots,
+  type EventMode,
+  type TitleSlot,
+} from '../community/eventProfile';
 import type { EventItem } from './contract';
 
 type MediaKind = 'banner' | 'title';
@@ -63,7 +70,9 @@ function eventDraft(item?: EventItem) {
     campaign: (isEventDesign(p?.campaign) ? JSON.parse(JSON.stringify(p.campaign)) : undefined) as
       | EventDesign
       | undefined,
-    hadCampaign: !!p?.campaign,
+    titlePlacement: p?.titlePlacement ? { ...p.titlePlacement } : undefined,
+    titleSlots: (p?.titleSlots?.slice() ?? ['hero']) as TitleSlot[],
+    hadLayout: !!(p?.campaign || p?.titlePlacement || p?.titleSlots),
     hasEntries: item?.hasEntries ?? false,
     banner: artwork('banner', p?.bannerRef ?? p?.bannerUrl, p?.bannerUrl),
     logo: artwork('title', p?.titleImageRef ?? p?.titleImageUrl, p?.titleImageUrl),
@@ -124,15 +133,37 @@ export function useEventDraft() {
     uploading.value = false;
     mediaError.value = '已停止上传，活动尚未保存。已传成功的图片可继续使用。';
   }
+  function serializeLayout() {
+    const { campaign, titlePlacement, logo } = settings;
+    const hasImage = !!(logo.reference || logo.file);
+    // Only save sections still present after replacing or removing a design.
+    const slots = settings.titleSlots.filter(
+      (slot) =>
+        !slot.startsWith('chapter-') ||
+        chapterSlots.slice(0, campaign?.sections.length ?? 0).some((key) => key === slot),
+    );
+    const titleSlots = hasImage && !(slots.length === 1 && slots[0] === 'hero') ? slots : undefined;
+    const placement = hasImage ? titlePlacement : undefined;
+    return campaign || placement || titleSlots
+      ? JSON.stringify({ ...campaign, titlePlacement: placement, titleSlots })
+      : '';
+  }
   async function prepare(csrf?: string) {
     if (uploading.value) return false;
     mediaError.value = '';
+    if (
+      !isTitleSlots(settings.titleSlots) ||
+      (settings.titlePlacement && !isTitlePlacement(settings.titlePlacement))
+    ) {
+      mediaError.value = '请检查标题图的位置和大小。';
+      return false;
+    }
     if (settings.campaign) {
       const issue = parseCampaignCss(settings.campaign.css).error;
       if (
         issue ||
         !isEventDesign(settings.campaign) ||
-        new TextEncoder().encode(JSON.stringify(settings.campaign)).length > 16384
+        new TextEncoder().encode(serializeLayout()).length > 16384
       ) {
         mediaError.value = issue
           ? '宣传页 CSS：' + issue
@@ -176,14 +207,13 @@ export function useEventDraft() {
   }
   function fields() {
     const s = settings;
+    const layout = serializeLayout();
     return {
       mode: s.mode,
       theme: s.mode === 'theme' ? s.theme : '',
       songs: s.mode === 'limited' ? s.songs : '',
       rulesMarkdown: s.rulesMarkdown,
-      ...(s.campaign || s.hadCampaign
-        ? { campaign: s.campaign ? JSON.stringify(s.campaign) : '' }
-        : {}),
+      ...(layout || s.hadLayout ? { campaign: layout } : {}),
       bannerUrl: s.banner.reference,
       titleImageUrl: s.logo.reference,
     };

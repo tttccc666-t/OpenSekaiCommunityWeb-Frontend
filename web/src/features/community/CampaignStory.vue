@@ -3,7 +3,9 @@ import { computed, ref, watch, watchEffect } from 'vue';
 import { campaignStyles, parseCampaignCss } from './campaignCss';
 import AppIcon from '../../components/AppIcon.vue';
 import vinyl from '../../assets/events/vinyl.webp';
-import { eventImage } from './eventProfile';
+import EventTitleLayer from './EventTitleLayer.vue';
+import EventTitleMark from './EventTitleMark.vue';
+import { chapterSlots, eventImage, type TitlePlacement, type TitleSlot } from './eventProfile';
 import { legible, pageStyle, type EventDesign } from './eventDesign';
 import { dateText } from './query';
 const props = defineProps<{
@@ -11,12 +13,16 @@ const props = defineProps<{
   title: string;
   bannerUrl?: string;
   titleImageUrl?: string;
+  titlePlacement?: TitlePlacement;
+  titleSlots?: TitleSlot[];
+  editableTitle?: boolean;
+  heroOnly?: boolean;
   startsAt: string;
   endsAt: string;
   action?: string;
   preview?: boolean;
 }>();
-defineEmits<{ activate: [] }>();
+defineEmits<{ activate: []; moveTitle: [value: TitlePlacement] }>();
 const logoError = ref(false);
 const artError = ref(false);
 const story = ref<HTMLElement>();
@@ -56,7 +62,11 @@ const art = computed(() =>
   !artError.value && props.bannerUrl && valid(props.bannerUrl) ? props.bannerUrl : vinyl,
 );
 const logo = computed(() =>
-  !logoError.value && valid(props.titleImageUrl) ? props.titleImageUrl : '',
+  (!props.titleSlots || props.titleSlots.includes('hero')) &&
+  !logoError.value &&
+  valid(props.titleImageUrl)
+    ? props.titleImageUrl
+    : '',
 );
 const date = (value: string) => dateText(value).replaceAll('/', '.');
 watch(
@@ -81,7 +91,7 @@ function scrollStory() {
   <div
     ref="poster"
     class="campaign"
-    :class="[design.motion, { preview }]"
+    :class="[design.motion, { preview, 'hero-only': heroOnly }]"
     :style="{
       '--accent': design.accentColor,
       '--cta-text': legible(design.accentColor, '#07142a'),
@@ -107,10 +117,22 @@ function scrollStory() {
           fetchpriority="high"
         />
       </div>
-      <h1 class="wordmark" :style="css('title')">
+      <h1
+        class="wordmark"
+        :class="{ placed: logo && titlePlacement }"
+        :style="logo && titlePlacement ? undefined : css('title')"
+      >
         <span :class="{ 'sr-only': !!logo }">{{ title }}</span>
+        <EventTitleLayer
+          v-if="logo && titlePlacement"
+          :src="logo"
+          :placement="titlePlacement"
+          :editable="editableTitle"
+          @move="$emit('moveTitle', $event)"
+          @error="logoError = true"
+        />
         <img
-          v-if="logo"
+          v-else-if="logo"
           :src="logo"
           referrerpolicy="no-referrer"
           alt=""
@@ -142,7 +164,7 @@ function scrollStory() {
         <AppIcon name="arrow" :size="32" />
       </button>
     </header>
-    <div ref="story" tabindex="-1" class="story">
+    <div v-if="!heroOnly" ref="story" tabindex="-1" class="story">
       <section
         v-for="(part, i) in design.sections"
         :key="i"
@@ -154,6 +176,12 @@ function scrollStory() {
           '--space': part.paddingBlock + 'px',
         }"
       >
+        <EventTitleMark
+          v-if="titleSlots?.includes(chapterSlots[i]!)"
+          location="chapter"
+          :src="titleImageUrl"
+          :preview="preview"
+        />
         <div class="verse-inner">
           <h2 :style="css('heading', i)">{{ part.heading }}</h2>
           <p :style="css('body', i)">{{ part.body }}</p>
@@ -231,6 +259,23 @@ function scrollStory() {
     0 2px 6px #031539,
     0 0 28px #07142a;
   color: white;
+}
+/* Keep the drag surface stationary when switching from automatic layout. */
+.hero-only .campaign-stage {
+  padding-top: 56px;
+}
+.hero-only .wordmark:has(img) {
+  margin: 0;
+  min-height: 0;
+  container-type: size;
+}
+.hero-only .wordmark > img {
+  max-height: 100cqh;
+}
+.wordmark.placed {
+  position: relative;
+  margin: 0;
+  align-self: stretch;
 }
 .wordmark img {
   display: inline-block;
@@ -330,6 +375,9 @@ function scrollStory() {
   display: grid;
   align-content: center;
   gap: clamp(12px, 1.4cqi, 22px);
+}
+.mark-chapter + .verse-inner {
+  padding-block-start: clamp(16px, 2cqi, 32px);
 }
 .verse-inner p {
   font-size: clamp(16px, 1.46cqi, 22px);

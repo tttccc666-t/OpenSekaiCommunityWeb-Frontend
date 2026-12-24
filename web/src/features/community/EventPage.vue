@@ -11,8 +11,9 @@ import SafeMarkdown from './SafeMarkdown.vue';
 import EventParticipation from '../event-actions/EventParticipation.vue';
 import CampaignStory from './CampaignStory.vue';
 import { isEventDesign, legible } from './eventDesign';
+import EventTitleMark from './EventTitleMark.vue';
 import EventBanner from './EventBanner.vue';
-import { modeLabels } from './eventProfile';
+import { modeLabels, type TitleSlot } from './eventProfile';
 import { dateText, detailId, pageNumber, parseListFilter, phaseLabel } from './query';
 import { useCommunity } from './useCommunity';
 const route = useRoute();
@@ -20,6 +21,7 @@ const router = useRouter();
 const content = useCommunity('event');
 const id = computed(() => detailId(route.query.id));
 const event = computed(() => content.result.value?.event);
+const titleSlots = computed<TitleSlot[]>(() => event.value?.profile?.titleSlots ?? ['hero']);
 const design = computed(() => {
   const d = event.value?.profile?.campaign;
   return isEventDesign(d) ? d : undefined;
@@ -200,11 +202,13 @@ watch(
       <CampaignStory
         v-if="design"
         :design="design"
+        :title-slots="titleSlots"
         :title="event.title"
         :starts-at="event.startsAt"
         :ends-at="event.endsAt"
         :banner-url="event.profile?.bannerUrl"
         :title-image-url="event.profile?.titleImageUrl"
+        :title-placement="event.profile?.titlePlacement"
         :action="action?.text"
         @activate="openPanel"
       />
@@ -212,9 +216,15 @@ watch(
         v-else
         :campaign-title="event.title"
         :banner-url="event.profile?.bannerUrl"
-        :title-image-url="event.profile?.titleImageUrl"
+        :title-image-url="titleSlots.includes('hero') ? event.profile?.titleImageUrl : undefined"
+        :title-placement="event.profile?.titlePlacement"
       />
       <div class="event-wrap">
+        <EventTitleMark
+          v-if="titleSlots.includes('overview')"
+          location="overview"
+          :src="event.profile?.titleImageUrl"
+        />
         <header class="event-overview">
           <UiButton
             v-if="action"
@@ -369,6 +379,11 @@ watch(
             />
           </section>
         </div>
+        <EventTitleMark
+          v-if="titleSlots.includes('footer')"
+          location="footer"
+          :src="event.profile?.titleImageUrl"
+        />
       </div>
     </article>
   </CommunityState>

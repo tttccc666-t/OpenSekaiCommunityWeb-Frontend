@@ -2,6 +2,9 @@
 import { computed, ref, nextTick } from 'vue';
 import UiButton from '../../components/UiButton.vue';
 import AppIcon from '../../components/AppIcon.vue';
+import EventBanner from '../community/EventBanner.vue';
+import EventTitleMark from '../community/EventTitleMark.vue';
+import { chapterSlots } from '../community/eventProfile';
 import CampaignStory from '../community/CampaignStory.vue';
 import {
   legible,
@@ -71,10 +74,19 @@ function toggle() {
   if (!removed.value) void openSection(1, true);
   removed.value = undefined;
 }
-function move(i: number, by: number) {
+function editSection(index: number, by: -1 | 0 | 1) {
   const parts = design.value?.sections;
-  if (!parts?.[i] || !parts[i + by]) return;
-  parts.splice(i + by, 0, ...parts.splice(i, 1));
+  if (!parts?.[index] || !parts[index + by] || (!by && parts.length === 1)) return;
+  // Follow the same chapter through a move; never inherit a removed chapter's mark.
+  const before = parts.slice();
+  const [part] = parts.splice(index, 1);
+  if (by) parts.splice(index + by, 0, part!);
+  props.draft.titleSlots = props.draft.titleSlots.flatMap((slot) => {
+    const old = chapterSlots.findIndex((key) => key === slot);
+    if (old < 0) return [slot];
+    const next = parts.indexOf(before[old]!);
+    return next < 0 ? [] : [chapterSlots[next]!];
+  });
 }
 const styles = computed(() =>
   design.value ? [design.value.hero, ...design.value.sections.map((p) => p.style)] : [],
@@ -233,21 +245,21 @@ const section = (i: number) => design.value!.sections[i - 1]!;
               type="button"
               class="btn btn-ghost"
               :disabled="i === 1"
-              @click="move(i - 1, -1)"
+              @click="editSection(i - 1, -1)"
               >上移</UiButton
             >
             <UiButton
               type="button"
               class="btn btn-ghost"
               :disabled="i === design.sections.length"
-              @click="move(i - 1, 1)"
+              @click="editSection(i - 1, 1)"
               >下移</UiButton
             >
             <UiButton
               type="button"
               class="btn btn-ghost"
               :disabled="design.sections.length === 1"
-              @click="design.sections.splice(i - 1, 1)"
+              @click="editSection(i - 1, 0)"
               >移除此段</UiButton
             >
           </div>
@@ -262,30 +274,73 @@ const section = (i: number) => design.value!.sections[i - 1]!;
           @click="addSection"
           ><AppIcon name="plus" :size="16" />添加段落</UiButton
         >
+      </div>
+    </template>
+    <template v-if="design || draft.logo.url">
+      <div class="design-bar">
         <UiButton
           type="button"
           class="btn btn-outline"
           :aria-expanded="pagePreview"
           @click="pagePreview = !pagePreview"
-          ><AppIcon name="eye" :size="16" />{{ pagePreview ? '收起预览' : '预览宣传页' }}</UiButton
+          ><AppIcon name="eye" :size="16" />{{
+            pagePreview ? '收起预览' : design ? '预览宣传页' : '预览活动页'
+          }}</UiButton
         >
       </div>
       <template v-if="pagePreview">
         <label class="narrow"
           ><input type="checkbox" class="checkbox" v-model="previewPhone" />模拟手机宽度</label
         >
-        <CampaignStory
-          class="sample"
-          :class="{ phone: previewPhone }"
-          preview
-          :banner-url="draft.banner.url"
-          :title-image-url="draft.logo.url"
-          :design="design"
-          :title="title"
-          :starts-at="startsAt"
-          :ends-at="endsAt"
-          action="参加活动"
-        />
+        <div class="sample" :class="{ phone: previewPhone }">
+          <CampaignStory
+            v-if="design"
+            :title-slots="draft.titleSlots"
+            preview
+            :banner-url="draft.banner.url"
+            :title-image-url="draft.logo.url"
+            :title-placement="draft.titlePlacement"
+            editable-title
+            @move-title="draft.titlePlacement = $event"
+            :design="design"
+            :title="title"
+            :starts-at="startsAt"
+            :ends-at="endsAt"
+            action="参加活动"
+          />
+          <EventBanner
+            v-else
+            preview
+            :campaign-title="title || '活动标题'"
+            :banner-url="draft.banner.url"
+            :title-image-url="draft.titleSlots.includes('hero') ? draft.logo.url : undefined"
+            :title-placement="draft.titlePlacement"
+            editable-title
+            @move-title="draft.titlePlacement = $event"
+          />
+          <div
+            v-if="
+              draft.logo.url &&
+              (draft.titleSlots.includes('overview') || draft.titleSlots.includes('footer'))
+            "
+            class="sample-body"
+          >
+            <EventTitleMark
+              v-if="draft.titleSlots.includes('overview')"
+              location="overview"
+              :src="draft.logo.url"
+              preview
+            />
+            <b>活动报名</b>
+            <p v-if="summary">{{ summary }}</p>
+            <EventTitleMark
+              v-if="draft.titleSlots.includes('footer')"
+              location="footer"
+              :src="draft.logo.url"
+              preview
+            />
+          </div>
+        </div>
       </template>
     </template>
   </section>
@@ -343,10 +398,24 @@ const section = (i: number) => design.value!.sections[i - 1]!;
   grid-column: 1/-1;
 }
 .sample {
+  --event-night: #0e132c;
+  background: var(--event-night);
   width: 100%;
   margin: auto;
   overflow: hidden;
   border-radius: 14px;
+}
+.sample-body {
+  padding: 20px 6%;
+  color: #fff;
+  overflow-wrap: anywhere;
+  text-align: center;
+  container-type: inline-size;
+}
+.sample-body p {
+  color: #dfdeef;
+  margin-block-start: 8px;
+  white-space: pre-line;
 }
 .sample.phone {
   max-width: 390px;

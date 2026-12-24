@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch, useId, nextTick } from 'vue';
 import { chooseArt, clearArt, type EventDraft } from './eventDraft';
-import { modeLabels } from '../community/eventProfile';
+import { chapterSlots, modeLabels, type TitleSlot } from '../community/eventProfile';
+import TitlePlacementEditor from './TitlePlacementEditor.vue';
 import EventAssistant from './EventAssistant.vue';
 import CampaignEditor from './CampaignEditor.vue';
 import type { AssistantContext, Target } from './eventGeneration';
@@ -13,6 +14,15 @@ const preview = ref(false);
 const active = ref<Target>();
 const reviewer = ref<Target>();
 const summaryId = useId();
+const titleTargets = computed<{ id: TitleSlot; label: string }[]>(() => [
+  { id: 'hero', label: '首屏' },
+  ...(props.draft.campaign?.sections ?? []).map((part, index) => ({
+    id: chapterSlots[index]!,
+    label: '第 ' + (index + 1) + ' 段' + (part.heading.trim() ? ' · ' + part.heading.trim() : ''),
+  })),
+  { id: 'overview', label: '报名信息上方' },
+  { id: 'footer', label: '页尾' },
+]);
 const summaryText = computed({
   get: () => props.summary,
   set: (value: string) => emit('update:summary', value),
@@ -114,11 +124,35 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
         建议使用 16:9 宣传头图和透明 PNG 标题图。普通横幅会裁切至约 3:1，每张不超过 10 MiB。
       </p>
     </div>
+    <fieldset class="title-slots" v-if="draft.logo.url">
+      <legend>标题图展示位置 <small class="content-muted">可多选</small></legend>
+      <div class="slot-options">
+        <label v-for="target in titleTargets" :key="target.id" :title="target.label">
+          <input
+            v-model="draft.titleSlots"
+            type="checkbox"
+            :value="target.id"
+            class="checkbox checkbox-xs"
+          />
+          <span>{{ target.label }}</span>
+        </label>
+      </div>
+      <p
+        v-if="!titleTargets.some((target) => draft.titleSlots.includes(target.id))"
+        class="content-muted"
+      >
+        未选择位置，标题图只在活动列表显示。
+      </p>
+    </fieldset>
     <EventAssistant
       v-bind="props"
       v-model:active="active"
       v-model:reviewer="reviewer"
       target="art"
+    />
+    <TitlePlacementEditor
+      v-if="draft.logo.url && draft.titleSlots.includes('hero')"
+      v-model="draft.titlePlacement"
     />
     <template v-for="art in [props.draft.banner, props.draft.logo]" :key="art.kind">
       <div class="image-slot">
@@ -196,6 +230,49 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
   font-weight: 600;
   gap: 7px;
   min-width: 0;
+}
+.title-slots {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.title-slots legend {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 9px;
+  font-weight: 600;
+}
+.slot-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.event-fields .slot-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  cursor: pointer;
+  max-width: 100%;
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  font-weight: 500;
+}
+.slot-options span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slot-options label:has(:checked) {
+  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 58%, transparent);
+}
+.slot-options label:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 .mode-picker {
   padding: 0;
