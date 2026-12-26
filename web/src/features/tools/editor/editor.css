@@ -114,6 +114,21 @@ dialog.pulse-editor[open] {
   background: #191a1f;
   position: relative;
   z-index: 5;
+  flex-wrap: wrap;
+}
+.pulse-editor.sekai-preview .pulse-tabs {
+  flex-wrap: wrap;
+}
+@media (max-width: 800px) {
+  .pulse-editor > header .rating-dock,
+  .pulse-editor.sekai-preview .pulse-tabs .rating-dock {
+    flex-basis: 100%;
+    justify-content: center;
+    padding: 2px 4px;
+  }
+  .pulse-editor > header .rating-dock {
+    order: 1;
+  }
 }
 .pulse-brand {
   display: inline-block;
@@ -230,8 +245,10 @@ dialog.pulse-editor[open] {
   min-height: 0;
 }
 .pulse-document.pulse-split {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 3px;
+  --pane-min: min(272px, 45%);
+  grid-template-columns:
+    minmax(var(--pane-min), var(--roll-share)) auto
+    minmax(var(--pane-min), var(--preview-share));
 }
 .pulse-split > .pulse-tabs {
   grid-column: 1 / -1;
@@ -240,7 +257,7 @@ dialog.pulse-editor[open] {
   grid-area: 2 / 1;
 }
 .pulse-split > .pulse-preview {
-  grid-area: 2 / 2;
+  grid-area: 2 / 3;
 }
 .pulse-editor .pulse-preview-status {
   display: grid;
@@ -285,10 +302,18 @@ dialog.pulse-editor[open] {
 }
 .pulse-editor aside {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto clamp(102px, 26%, 206px);
   min-height: 0;
   min-width: 0;
   background: var(--panel);
+}
+.pulse-editor aside .pulse-tabs {
+  flex-wrap: wrap;
+}
+.pulse-editor aside .pulse-option-tabs button {
+  flex: 1 1 auto;
+  padding-inline: 6px;
 }
 .pulse-pane {
   overflow: auto;
@@ -544,9 +569,7 @@ dialog.pulse-editor[open] {
   .pulse-toolbar > button {
     flex: 1;
   }
-  .pulse-toolbar > button[aria-label='剪切'],
-  .pulse-toolbar > button[aria-label='复制'],
-  .pulse-toolbar > button[aria-label='粘贴'] {
+  .pulse-toolbar > button[data-clipboard-action] {
     display: none;
   }
   .pulse-editor .pulse-pane input {

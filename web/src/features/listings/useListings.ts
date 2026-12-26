@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { computed, readonly, shallowRef, watch, type Ref } from 'vue';
 import { postJson, readJson } from '../../lib/http';
 import {
@@ -5,12 +6,16 @@ import {
   maxAnnotations,
   type ReviewAnnotation,
 } from '../charts/reviewAnnotation';
+import { isProposal, type ListingProposal } from './edits';
+import { isSummary, type RatingSummary } from '../rating/contract';
 import { useSocialOwner } from '../social/useSocial';
 export interface ListingItem {
   id: number;
   title: string;
   difficulty: string;
   playLevel: number;
+  isPlus?: boolean;
+  analysis?: RatingSummary;
   zone: string;
   scoreTitle?: string;
   pending?: boolean;
@@ -23,6 +28,7 @@ export interface ListingItem {
   createdAt?: string;
 }
 export interface ListingReview extends ListingItem {
+  proposal?: ListingProposal;
   annotations: ReviewAnnotation[];
   imageUrl: string | null;
   revision: number | null;
@@ -58,7 +64,7 @@ export function parseListings(
     !Array.isArray(value.items) ||
     value.items.length > value.perPage
   )
-    throw new Error('上架申请数据格式异常，请重新加载。');
+    throw new Error(tr('上架申请数据格式异常，请重新加载。'));
   for (const item of value.items) {
     if (
       !object(item) ||
@@ -66,6 +72,8 @@ export function parseListings(
       typeof item.title !== 'string' ||
       typeof item.difficulty !== 'string' ||
       !int(item.playLevel) ||
+      (item.isPlus !== undefined && typeof item.isPlus !== 'boolean') ||
+      (item.analysis !== undefined && !isSummary(item.analysis)) ||
       typeof item.zone !== 'string' ||
       (view === 'charts' &&
         (typeof item.pending !== 'boolean' || typeof item.scoreTitle !== 'string')) ||
@@ -79,7 +87,7 @@ export function parseListings(
           typeof item.createdAt !== 'string' ||
           (item.reviewedAt !== null && typeof item.reviewedAt !== 'string')))
     )
-      throw new Error('上架申请数据格式异常，请重新加载。');
+      throw new Error(tr('上架申请数据格式异常，请重新加载。'));
   }
   return value as unknown as ListingPage;
 }
@@ -91,6 +99,7 @@ export function parseListingReview(value: unknown, user: number, id: number): Li
     page.total !== 1 ||
     !object(item) ||
     item.id !== id ||
+    ((item.status === 'confirming' || item.proposal !== undefined) && !isProposal(item.proposal)) ||
     !Array.isArray(item.annotations) ||
     item.annotations.length > maxAnnotations ||
     !item.annotations.every(isReviewAnnotation) ||
@@ -98,7 +107,7 @@ export function parseListingReview(value: unknown, user: number, id: number): Li
     (item.imageUrl !== null && item.imageUrl !== `/web-api/listings.php?view=image&id=${id}`) ||
     (item.revision !== null && !int(item.revision))
   )
-    throw new Error('审核结果数据格式异常，请重新加载。');
+    throw new Error(tr('审核结果数据格式异常，请重新加载。'));
   return item as unknown as ListingReview;
 }
 
@@ -128,13 +137,51 @@ export function useListingReview(requestId: Readonly<Ref<number | null>>) {
     },
     { immediate: true, flush: 'sync' },
   );
+  async function resolveProposal(decision: 'accept' | 'decline') {
+    const item = result.value;
+    const csrf = owner.account.session.value?.csrf;
+    if (
+      !csrf ||
+      !item?.proposal ||
+      item.status !== 'confirming' ||
+      item.id !== requestId.value ||
+      owner.busy.value ||
+      (decision === 'accept' && !item.proposal.current)
+    )
+      return;
+    const { token } = item.proposal;
+    const ack = await owner.run(true, async (signal, user) => {
+      const res = await postJson<unknown>(
+        '/web-api/listings.php',
+        { action: 'resolve', id: item.id, token, decision, csrf },
+        'listings',
+        signal,
+      );
+      if (
+        !object(res) ||
+        res.viewerId !== user ||
+        res.requestId !== item.id ||
+        res.status !== (decision === 'accept' ? 'approved' : 'rejected') ||
+        typeof res.replayed !== 'boolean'
+      )
+        throw new Error(tr('确认结果格式异常，请刷新后查看。'));
+      return true;
+    });
+    if (ack && item === result.value && item.id === requestId.value) {
+      result.value = null;
+      await load();
+    }
+  }
   return {
+    resolveProposal,
+    resolving: readonly(owner.busy),
     review: computed(() => result.value),
     reviewPending: readonly(owner.pending),
     reviewError: readonly(owner.error),
     retryReview: load,
   };
 }
+
 export function useListings(view: 'charts' | 'requests') {
   const owner = useSocialOwner(),
     result = shallowRef<ListingPage | null>(null);
@@ -178,13 +225,13 @@ export function useListings(view: 'charts' | 'requests') {
         !int(value.requestId, 1) ||
         typeof value.replayed !== 'boolean'
       )
-        throw new Error('上架申请数据格式异常，请重新加载。');
+        throw new Error(tr('上架申请数据格式异常，请重新加载。'));
       return { requestId: value.requestId, replayed: value.replayed };
     });
     if (ack)
       owner.notice.value = ack.replayed
-        ? '该谱面已有上架申请，请在记录中查看审核进度。'
-        : '上架申请已提交，审核结果会通过站内消息通知。';
+        ? tr('该谱面已有上架申请，请在记录中查看审核进度。')
+        : tr('上架申请已提交，审核结果会通过站内消息通知。');
     return ack;
   }
   return {

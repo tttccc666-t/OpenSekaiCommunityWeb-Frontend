@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onScopeDispose, ref, shallowRef } from 'vue';
 import { readJson, RequestError } from '../../lib/http';
 import { parseCommunityResource } from './contract';
@@ -43,7 +44,7 @@ export function useCommunity<K extends CommunityResource>(resource: K) {
           reason instanceof RequestError ||
           (reason instanceof Error && /格式异常/.test(reason.message))
             ? reason.message
-            : '暂时无法加载社区内容，请稍后重试。';
+            : tr('暂时无法加载社区内容，请稍后重试。');
     } finally {
       if (current === generation) pending.value = false;
     }

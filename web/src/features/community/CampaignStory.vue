@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, ref, watch, watchEffect } from 'vue';
 import { campaignStyles, parseCampaignCss } from './campaignCss';
 import AppIcon from '../../components/AppIcon.vue';
@@ -141,7 +143,7 @@ function scrollStory() {
       </h1>
       <div class="campaign-info">
         <p class="tagline" :style="css('tagline')">{{ design.tagline }}</p>
-        <p v-if="startsAt && endsAt" class="campaign-dates" title="北京时间">
+        <p v-if="startsAt && endsAt" class="campaign-dates" :title="tr('北京时间')">
           {{ date(startsAt) }}　—　{{ date(endsAt) }}
         </p>
         <button
@@ -158,7 +160,7 @@ function scrollStory() {
         v-if="!preview"
         type="button"
         class="read"
-        aria-label="阅读活动介绍"
+        :aria-label="tr('阅读活动介绍')"
         @click="scrollStory"
       >
         <AppIcon name="arrow" :size="32" />

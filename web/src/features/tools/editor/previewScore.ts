@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 // Projection and combo semantics: ChartMaker PreviewEngine and ScoreStats.
 // The song clock (seconds), chart clock (480 PPQ), and scrolling distance are
@@ -23,7 +24,7 @@ export const visibleDuration = (speed: number) =>
 export const approach = (distance: number) => 1.06 ** (-45 * distance);
 
 export type TimedPoint = Point & { at: number; position: number; duration: number };
-export type Key = { p: TimedPoint; hold: boolean; relay: boolean };
+export type Key = { p: TimedPoint; hold: boolean; relay: boolean; authored?: Point };
 export type Trail = {
   a: TimedPoint;
   b: TimedPoint;
@@ -135,8 +136,8 @@ export function previewScore(chart: EditorChart, speed: number) {
     const position = map.scroll(at);
     return { ...p, speed: ratio, at, position, duration: travel / Math.abs(ratio) };
   }
-  function key(p: TimedPoint, hold: boolean, relay = false) {
-    keys.push({ p, hold, relay });
+  function key(p: TimedPoint, hold: boolean, relay = false, authored?: Point) {
+    keys.push({ p, hold, relay, authored });
     if (relay) return;
     const center = p.lane + p.width / 2;
     const link = together.get(p.tick);
@@ -172,7 +173,7 @@ export function previewScore(chart: EditorChart, speed: number) {
           b.position !== a.position
             ? (p.position - a.position) / (b.position - a.position)
             : (p.at - a.at) / (b.at - a.at || 1);
-        key({ ...p, ...bend(a, b, clamp(t)) }, true, true);
+        key({ ...p, ...bend(a, b, clamp(t)) }, true, true, mid);
       }
       skipped.length = 0;
       if (!guide && step.type === 'normal') key(b, true, step !== n.end);
@@ -222,12 +223,16 @@ export function previewScore(chart: EditorChart, speed: number) {
     const bar = meter.atTick(Math.max(0, Math.floor(tick + EPSILON)));
     const label =
       tick < -EPSILON
-        ? '前奏'
-        : '第 ' +
+        ? tr('前奏')
+        : tr('第') +
+          ' ' +
           (bar.measure + 1) +
-          ' 小节 · 第 ' +
+          ' ' +
+          tr('小节 · 第') +
+          ' ' +
           (Math.floor(bar.offset / bar.beatLength) + 1) +
-          ' 拍';
+          ' ' +
+          tr('拍');
     const upcoming: Key[] = [],
       paths: Trail[] = [],
       chords: Link[] = [];

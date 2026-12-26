@@ -385,6 +385,12 @@ select.select:not([multiple]) {
 .navigation-link .app-icon {
   flex: none;
 }
+:root:not(:lang(zh), :lang(ja), :lang(ko)) .app-sidebar .navigation-link {
+  gap: 11px;
+  padding-inline: 12px;
+  font-size: 0.925rem;
+  overflow-wrap: anywhere;
+}
 .navigation-link > .app-icon:first-child {
   width: 21px;
   height: 21px;
@@ -1124,8 +1130,15 @@ html[data-motion='reduced']
     height: 23px;
   }
   .mobile-navigation span {
-    font-size: 0.75rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(0.65rem, 3.2vw, 0.75rem);
     font-weight: 600;
+  }
+  :lang(zh, ja, ko) .mobile-navigation span {
+    font-size: 0.75rem;
   }
   .page-heading {
     margin-bottom: 24px;

@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export interface EmailChangeState {
   userId: number;
   email: string;
@@ -26,7 +27,7 @@ const codeId = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 const email = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
-const invalid = () => new Error('邮箱更换数据格式异常，请重新检查账户状态。');
+const invalid = () => new Error(tr('邮箱更换数据格式异常，请重新检查账户状态。'));
 export function parseEmailChangeState(value: unknown, userId: number): EmailChangeState {
   if (
     !record(value) ||

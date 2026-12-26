@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import { type Attack, type Chart } from './engine/timing';
@@ -83,7 +84,7 @@ export function useLiveTiming(
       seconds = duration.value;
     const reference = hint.value === '' ? undefined : +hint.value;
     if (reference !== undefined && !(reference >= 20 && reference <= 1000)) {
-      message.value = '参考 BPM 请填写 20 到 1000 之间的数。';
+      message.value = tr('参考 BPM 请填写 20 到 1000 之间的数。');
       return;
     }
     try {
@@ -95,15 +96,15 @@ export function useLiveTiming(
           ? refineGrid(hits.value, seconds, chart)
           : trackLive(hits.value, seconds, chart, reference);
       commit(next, closestBeat(next, at, seconds));
-      if (pinned) message.value = '已保留手动锁定的拍线，仅重新吸附其余拍线。';
-      else if (keep) message.value = '已按原谱网格就近匹配起音，拍间变速点保留。';
+      if (pinned) message.value = tr('已保留手动锁定的拍线，仅重新吸附其余拍线。');
+      else if (keep) message.value = tr('已按原谱网格就近匹配起音，拍间变速点保留。');
     } catch (e) {
-      message.value = e instanceof Error ? e.message : '没有找到可靠拍点。';
+      message.value = e instanceof Error ? tr(e.message) : tr('没有找到可靠拍点。');
       if (!points.value.length) {
         try {
           points.value = refineGrid([], seconds, chart);
           selected.value = closestBeat(points.value, at, seconds);
-          message.value += ' 目前显示原网格。';
+          message.value += ' ' + tr('目前显示原网格。');
         } catch {
           return;
         }
@@ -168,13 +169,13 @@ export function useLiveTiming(
         at > duration.value ||
         Math.abs(list[nearest(list, at)].time - at) < (0.06 * step) / 480
       ) {
-        message.value = '请先将播放头移到两条拍线之间的缺拍位置。';
+        message.value = tr('请先将播放头移到两条拍线之间的缺拍位置。');
         return;
       }
       list.splice(target, 0, { time: at, tick: 0, locked: true });
     }
     if (list.length < 2 || target < 0) {
-      message.value = '请至少保留两拍。';
+      message.value = tr('请至少保留两拍。');
       return;
     }
     commit(

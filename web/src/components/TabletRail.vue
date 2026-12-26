@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../i18n';
+
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { vGlassPanel } from '../features/glass/glassPanel';
@@ -10,7 +12,7 @@ const route = useRoute();
 const shortcuts = computed(() => tabletShortcuts(props.authenticated));
 </script>
 <template>
-  <nav class="tablet-rail" aria-label="平板快捷导航">
+  <nav class="tablet-rail" :aria-label="tr('平板快捷导航')">
     <div class="rail-menu"><slot /></div>
     <div v-glass-panel class="rail-panel">
       <div class="rail-scroll">

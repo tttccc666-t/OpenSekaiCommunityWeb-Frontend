@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, ref, watch, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { timecode } from '../analysis';
@@ -51,6 +53,7 @@ const emit = defineEmits<{
   deselect: [];
   event: [tool: EventTool];
   timing: [];
+  analyze: [];
   layout: [value: Layout];
   nextIssue: [];
 }>();
@@ -90,9 +93,20 @@ const signature = computed(
   () => `${props.meter.length / props.meter.beatLength}/${1920 / props.meter.beatLength}`,
 );
 const playLabel = computed(() =>
-  props.playing ? '暂停' : props.duration ? '播放' : '选择试听音频',
+  props.playing ? tr('暂停') : props.duration ? tr('播放') : tr('选择试听音频'),
 );
-const events = { bpm: 'BPM', meter: '拍号', speed: '流速', volume: '音量' };
+const events = {
+  bpm: 'BPM',
+  get meter() {
+    return tr('拍号');
+  },
+  get speed() {
+    return tr('流速');
+  },
+  get volume() {
+    return tr('音量');
+  },
+};
 
 const panel = ref<HTMLDialogElement>();
 const group = ref('文件');
@@ -149,39 +163,68 @@ watch(
   <div class="sk-ui">
     <div class="sk-left">
       <div class="sk-head">
-        <button class="sk-white sk-back" aria-label="返回制谱工具" @click="emit('back')">
+        <button class="sk-white sk-back" :aria-label="tr('返回制谱工具')" @click="emit('back')">
           <Icon name="back" />
         </button>
-        <button class="sk-title" aria-label="谱面属性" :title="title" @click="emit('inspect')">
+        <button
+          class="sk-title"
+          :aria-label="tr('谱面属性')"
+          :title="title"
+          @click="emit('inspect')"
+        >
           <span>{{ title }}</span
-          ><i v-if="dirty" aria-label="尚未保存"></i>
+          ><i v-if="dirty" :aria-label="tr('尚未保存')"></i>
           <small v-if="portrait">BPM {{ bpm }} · {{ signature }}</small>
         </button>
         <template v-if="portrait">
-          <button class="sk-white" aria-label="撤销" :disabled="!undo" @click="emit('history')">
+          <button
+            class="sk-white"
+            :aria-label="tr('撤销')"
+            :disabled="!undo"
+            @click="emit('history')"
+          >
             <Icon name="undo" />
           </button>
           <button
             class="sk-white"
-            aria-label="重做"
+            :aria-label="tr('重做')"
             :disabled="!redo"
             @click="emit('history', true)"
           >
             <Icon name="redo" />
           </button>
-          <button class="sk-mint sk-save" aria-label="保存工程" @click="emit('save')">保存</button>
-          <button class="sk-white" aria-label="制谱菜单" @click="open('菜单')">
+          <button class="sk-mint sk-save" :aria-label="tr('保存工程')" @click="emit('save')">
+            {{ tr('保存') }}
+          </button>
+          <slot name="room" />
+          <button class="sk-white" :aria-label="tr('制谱菜单')" @click="open('菜单')">
             <Icon name="menu" />
           </button>
         </template>
+        <button
+          v-else
+          class="sk-white"
+          :aria-label="tr('定位下一处问题')"
+          :title="tr('检查并定位下一处问题')"
+          @click="emit('nextIssue')"
+        >
+          <Icon name="check" />
+        </button>
       </div>
+      <slot name="rating" />
       <div class="sk-tray" :class="{ 'sk-more': hasMore }">
-        <div class="sk-keys" ref="tray" role="group" aria-label="音符工具" @scroll="measureKeys">
+        <div
+          class="sk-keys"
+          ref="tray"
+          role="group"
+          :aria-label="tr('音符工具')"
+          @scroll="measureKeys"
+        >
           <button
             v-for="key in palette"
             :key="key.id"
             :title="key.label"
-            :aria-label="key.label + '工具'"
+            :aria-label="key.label + tr('工具')"
             :data-stamp="key.id"
             :aria-pressed="!locked && stamp?.id === key.id"
             @click="pick(key)"
@@ -192,23 +235,23 @@ watch(
         <div class="sk-mode">
           <button
             :aria-pressed="!locked && tool === 'select'"
-            aria-label="选择工具"
-            title="选择、移动与框选"
+            :aria-label="tr('选择工具')"
+            :title="tr('选择、移动与框选')"
             @click="mode('select')"
           >
             <Icon name="select" />
           </button>
           <button
             :aria-pressed="!locked && tool === 'erase'"
-            aria-label="橡皮工具"
-            title="橡皮"
+            :aria-label="tr('橡皮工具')"
+            :title="tr('橡皮')"
             @click="mode('erase')"
           >
             <Icon name="erase" />
           </button>
           <button
             v-if="!portrait"
-            aria-label="锁定画布"
+            :aria-label="tr('锁定画布')"
             :aria-pressed="locked"
             @click="locked = !locked"
           >
@@ -217,19 +260,19 @@ watch(
         </div>
         <div class="sk-hist">
           <template v-if="!portrait">
-            <button aria-label="撤销" :disabled="!undo" @click="emit('history')">
+            <button :aria-label="tr('撤销')" :disabled="!undo" @click="emit('history')">
               <Icon name="undo" />
             </button>
-            <button aria-label="重做" :disabled="!redo" @click="emit('history', true)">
+            <button :aria-label="tr('重做')" :disabled="!redo" @click="emit('history', true)">
               <Icon name="redo" />
             </button>
           </template>
-          <button v-else class="sk-white" aria-label="事件" @click="open('事件')">
+          <button v-else class="sk-white" :aria-label="tr('事件')" @click="open('事件')">
             <Icon name="list" />
           </button>
           <button
-            aria-label="选区与剪贴板"
-            title="选区与剪贴板"
+            :aria-label="tr('选区与剪贴板')"
+            :title="tr('选区与剪贴板')"
             class="sk-clip"
             :class="{ 'sk-white': portrait }"
             @click="open('选区与剪贴板')"
@@ -242,12 +285,12 @@ watch(
       </div>
     </div>
     <div class="sk-rail">
-      <button v-if="!portrait" aria-label="前进一格" @click="emit('nudge', 1)">
+      <button v-if="!portrait" :aria-label="tr('前进一格')" @click="emit('nudge', 1)">
         <Icon name="tickUp" />
       </button>
       <input
         type="range"
-        aria-label="时间轴定位"
+        :aria-label="tr('时间轴定位')"
         min="0"
         :max="Math.max(range, tick)"
         :value="tick"
@@ -255,30 +298,37 @@ watch(
         step="1"
         @input="emit('seek', ($event.target as HTMLInputElement).valueAsNumber)"
       />
-      <button v-if="!portrait" aria-label="后退一格" @click="emit('nudge', -1)">
+      <button v-if="!portrait" :aria-label="tr('后退一格')" @click="emit('nudge', -1)">
         <Icon name="tickDown" />
       </button>
     </div>
     <div class="sk-map">
-      <button v-if="locked" class="sk-badge" aria-label="解除画布锁定" @click="locked = false">
-        <Icon name="lock" />已锁定
+      <button
+        v-if="locked"
+        class="sk-badge"
+        :aria-label="tr('解除画布锁定')"
+        @click="locked = false"
+      >
+        <Icon name="lock" />{{ tr('已锁定') }}
       </button>
       <button
         v-else-if="tool in events"
         class="sk-badge"
-        aria-label="退出事件模式"
+        :aria-label="tr('退出事件模式')"
         @click="pick(previousTool)"
       >
         <Icon name="close" />{{ events[tool as EventTool] }}
       </button>
       <div v-else-if="selection && tool !== 'erase' && !playing" class="sk-selection">
-        <button aria-label="选中音符属性" @click="emit('inspect')">
+        <button :aria-label="tr('选中音符属性')" @click="emit('inspect')">
           <Icon name="sliders" />{{ selection }}
         </button>
-        <button aria-label="镜像" @click="emit('mirror')"><Icon name="mirror" /></button>
-        <button aria-label="复制" @click="emit('copy')"><Icon name="copy" /></button>
-        <button aria-label="删除" @click="emit('remove')"><Icon name="delete" /></button>
-        <button aria-label="取消选择" @click="emit('deselect')"><Icon name="close" /></button>
+        <button :aria-label="tr('镜像')" @click="emit('mirror')"><Icon name="mirror" /></button>
+        <button :aria-label="tr('复制')" @click="emit('copy')"><Icon name="copy" /></button>
+        <button :aria-label="tr('删除')" @click="emit('remove')"><Icon name="delete" /></button>
+        <button :aria-label="tr('取消选择')" @click="emit('deselect')">
+          <Icon name="close" />
+        </button>
       </div>
     </div>
 
@@ -287,28 +337,34 @@ watch(
         <button
           class="sk-snap"
           :class="{ 'sk-white': portrait }"
-          aria-label="吸附"
+          :aria-label="tr('吸附')"
           @click="open('吸附')"
         >
           1/{{ snap }}<Icon name="down" />
         </button>
         <template v-if="!portrait">
-          <button
-            aria-label="定位下一处问题"
-            title="检查并定位下一处问题"
-            @click="emit('nextIssue')"
-          >
-            <Icon name="check" />
-          </button>
-          <button aria-label="制谱菜单" @click="open('菜单')"><Icon name="menu" /></button>
+          <slot name="room" />
+          <button :aria-label="tr('制谱菜单')" @click="open('菜单')"><Icon name="menu" /></button>
         </template>
       </div>
       <div class="sk-file">
-        <button class="sk-white" aria-label="谱面预览" @click="emit('preview')">
-          <Icon v-if="!portrait" name="play" />预览
+        <button
+          class="sk-white"
+          :aria-label="tr('谱面预览')"
+          :title="tr('谱面预览')"
+          @click="emit('preview')"
+        >
+          <Icon v-if="!portrait || tr('预览').length > 8" name="observe" />
+          <span v-if="tr('预览').length <= 8">{{ tr('预览') }}</span>
         </button>
-        <button v-if="!portrait" class="sk-mint" aria-label="保存工程" @click="emit('save')">
-          <Icon name="save" />保存
+        <button
+          v-if="!portrait"
+          class="sk-mint"
+          :aria-label="tr('保存工程')"
+          :title="tr('保存工程')"
+          @click="emit('save')"
+        >
+          <Icon name="save" /><span>{{ tr('保存') }}</span>
         </button>
       </div>
       <button
@@ -322,46 +378,72 @@ watch(
       <div class="sk-readout">
         <button
           class="sk-time"
-          aria-label="播放与打击"
-          title="播放与打击"
+          :aria-label="tr('播放与打击')"
+          :title="tr('播放与打击')"
           @click="open('播放与打击')"
         >
           {{ time }}
         </button>
-        <button v-if="!portrait" class="sk-bpm" aria-label="当前节奏与事件" @click="open('事件')">
+        <button
+          v-if="!portrait"
+          class="sk-bpm"
+          :aria-label="tr('当前节奏与事件')"
+          @click="open('事件')"
+        >
           <span>BPM {{ bpm }}</span
           ><span>{{ signature }}</span>
         </button>
       </div>
       <div v-if="!portrait" class="sk-zoom">
-        <button aria-label="缩小" :disabled="zoom <= 50" @click="zoom = Math.max(50, zoom - 25)">
+        <button
+          :aria-label="tr('缩小')"
+          :disabled="zoom <= 50"
+          @click="zoom = Math.max(50, zoom - 25)"
+        >
           <Icon name="minus" />
         </button>
-        <button title="定位与缩放" aria-label="定位与缩放" @click="open('定位与缩放')">
+        <button
+          :title="tr('定位与缩放')"
+          :aria-label="tr('定位与缩放')"
+          @click="open('定位与缩放')"
+        >
           {{ zoom }}%
         </button>
-        <button aria-label="放大" :disabled="zoom >= 500" @click="zoom = Math.min(500, zoom + 25)">
+        <button
+          :aria-label="tr('放大')"
+          :disabled="zoom >= 500"
+          @click="zoom = Math.min(500, zoom + 25)"
+        >
           <Icon name="plus" />
         </button>
       </div>
       <div class="sk-width">
-        <button aria-label="减小音符宽度" :disabled="width <= 1" @click="width--">
+        <button :aria-label="tr('减小音符宽度')" :disabled="width <= 1" @click="width--">
           <Icon name="minus" />
         </button>
-        <button aria-label="音符宽度与定位" @click="open('定位与缩放')">
-          <span v-if="!portrait">宽度 </span>{{ width }}
+        <button :aria-label="tr('音符宽度与定位')" @click="open('定位与缩放')">
+          <span v-if="!portrait">{{ tr('宽度') }} </span>{{ width }}
         </button>
-        <button aria-label="增加音符宽度" :disabled="width >= 12" @click="width++">
+        <button :aria-label="tr('增加音符宽度')" :disabled="width >= 12" @click="width++">
           <Icon name="plus" />
         </button>
       </div>
-      <button v-if="!portrait" class="sk-white sk-events" @click="open('事件')">事件</button>
+      <button v-if="!portrait" class="sk-white sk-events" @click="open('事件')">
+        {{ tr('事件') }}
+      </button>
     </div>
-    <dialog ref="panel" class="sk-sheet" :aria-label="sheet" @keydown.stop @click.self="close">
+    <dialog
+      ref="panel"
+      class="sk-sheet"
+      :data-sheet="sheet"
+      :aria-label="tr(sheet)"
+      @keydown.stop
+      @click.self="close"
+    >
       <section>
         <div class="sk-sheet-label">
-          <b>{{ sheet }}</b
-          ><button aria-label="关闭" @click="close"><Icon name="close" /></button>
+          <b>{{ tr(sheet) }}</b
+          ><button :aria-label="tr('关闭')" @click="close"><Icon name="close" /></button>
         </div>
         <div v-if="sheet === '吸附'" class="sk-choices">
           <button
@@ -378,7 +460,7 @@ watch(
         </div>
 
         <template v-else-if="sheet === '事件'">
-          <p>在播放线编辑 · 第 {{ meter.measure + 1 }} 小节</p>
+          <p>{{ tr('在播放线编辑 · 第') }} {{ meter.measure + 1 }} {{ tr('小节') }}</p>
           <div class="sk-actions">
             <button
               v-for="(label, id) in events"
@@ -388,10 +470,10 @@ watch(
                 emit('event', id);
               "
             >
-              <Icon :name="id" />{{ label }}
+              <Icon :name="id" />{{ tr(label) }}
             </button>
           </div>
-          <p>选择工具后，点按轨道放置</p>
+          <p>{{ tr('选择工具后，点按轨道放置') }}</p>
           <div class="sk-actions">
             <button
               v-for="(label, id) in events"
@@ -402,7 +484,7 @@ watch(
                 emit('select', id);
               "
             >
-              <Icon :name="id" />{{ label }}工具
+              <Icon :name="id" />{{ tr(label) }}{{ tr('工具') }}
             </button>
           </div>
           <button
@@ -412,12 +494,12 @@ watch(
               emit('timing');
             "
           >
-            <Icon name="timing" />自动踩音
+            <Icon name="timing" />{{ tr('自动踩音') }}
           </button>
         </template>
 
         <template v-else-if="sheet === '选区与剪贴板'">
-          <p>已选 {{ selection }} 个音符 · 粘贴位置 {{ time }}</p>
+          <p>{{ tr('已选') }} {{ selection }} {{ tr('个音符 · 粘贴位置') }} {{ time }}</p>
           <div class="sk-actions">
             <button
               :disabled="!selection"
@@ -426,7 +508,7 @@ watch(
                 emit('copy');
               "
             >
-              <Icon name="copy" />复制
+              <Icon name="copy" />{{ tr('复制') }}
             </button>
             <button
               :disabled="!clips.length"
@@ -435,7 +517,7 @@ watch(
                 emit('paste');
               "
             >
-              <Icon name="paste" />粘贴
+              <Icon name="paste" />{{ tr('粘贴') }}
             </button>
             <button
               :disabled="!selection"
@@ -444,7 +526,7 @@ watch(
                 emit('mirror');
               "
             >
-              <Icon name="mirror" />左右镜像
+              <Icon name="mirror" />{{ tr('左右镜像') }}
             </button>
             <button
               :disabled="!selection"
@@ -453,7 +535,7 @@ watch(
                 emit('reverse');
               "
             >
-              <Icon name="reverse" />上下翻转
+              <Icon name="reverse" />{{ tr('上下翻转') }}
             </button>
             <button
               :disabled="!selection"
@@ -462,7 +544,7 @@ watch(
                 emit('inspect');
               "
             >
-              <Icon name="sliders" />更改属性
+              <Icon name="sliders" />{{ tr('更改属性') }}
             </button>
             <button
               :disabled="!selection"
@@ -471,7 +553,7 @@ watch(
                 emit('remove');
               "
             >
-              <Icon name="delete" />删除
+              <Icon name="delete" />{{ tr('删除') }}
             </button>
           </div>
           <div class="sk-actions">
@@ -485,23 +567,24 @@ watch(
                 act();
               "
             >
-              {{ label }}
+              {{ tr(label) }}
             </button>
           </div>
           <template v-if="clips.length">
-            <p>最近复制 · 仅当前工程</p>
+            <p>{{ tr('最近复制 · 仅当前工程') }}</p>
             <div v-for="(batch, i) in clips" :key="i" class="sk-clip-row">
               <button
-                :aria-label="'粘贴第 ' + (i + 1) + ' 组'"
+                :aria-label="tr('粘贴第') + ' ' + (i + 1) + ' ' + tr('组')"
                 @click="
                   close();
                   emit('paste', i);
                 "
               >
-                <Icon name="paste" />{{ batch.length }} 个音符 · Tick {{ batch[0].tick }}
+                <Icon name="paste" />{{ batch.length }} {{ tr('个音符 · Tick') }}
+                {{ batch[0].tick }}
               </button>
               <button
-                :aria-label="'镜像粘贴第 ' + (i + 1) + ' 组'"
+                :aria-label="tr('镜像粘贴第') + ' ' + (i + 1) + ' ' + tr('组')"
                 @click="
                   close();
                   emit('paste', i, true);
@@ -515,7 +598,7 @@ watch(
         <template v-else-if="sheet === '播放与打击'">
           <div class="sk-mixer">
             <label>
-              音乐
+              {{ tr('音乐') }}
               <input
                 v-model.number="musicVolume"
                 type="range"
@@ -526,7 +609,7 @@ watch(
               <output>{{ musicVolume }}%</output>
             </label>
             <label>
-              音效
+              {{ tr('音效') }}
               <input
                 v-model.number="effectsVolume"
                 type="range"
@@ -537,7 +620,7 @@ watch(
               <output>{{ effectsVolume }}%</output>
             </label>
             <label class="sk-rate">
-              播放速度
+              {{ tr('播放速度') }}
               <select v-model="speed">
                 <option
                   v-for="n in ['0.25', '0.5', '0.75', '1', '1.25', '1.5']"
@@ -549,12 +632,13 @@ watch(
               </select>
               <Icon name="down" />
             </label>
-            <label>落键试听<input v-model="auditionEdits" type="checkbox" /></label>
-            <label>打击特效<input v-model="effects" type="checkbox" /></label>
+            <label>{{ tr('落键试听') }}<input v-model="auditionEdits" type="checkbox" /></label>
+            <label>{{ tr('打击特效') }}<input v-model="effects" type="checkbox" /></label>
             <label
-              >简化特效<input v-model="simpleEffects" type="checkbox" :disabled="!effects"
+              >{{ tr('简化特效')
+              }}<input v-model="simpleEffects" type="checkbox" :disabled="!effects"
             /></label>
-            <label>节拍器<input v-model="metro" type="checkbox" /></label>
+            <label>{{ tr('节拍器') }}<input v-model="metro" type="checkbox" /></label>
           </div>
           <div class="sk-actions">
             <button
@@ -563,7 +647,7 @@ watch(
                 emit('seek', 0);
               "
             >
-              <Icon name="home" />回到开头
+              <Icon name="home" />{{ tr('回到开头') }}
             </button>
             <button
               class="sk-mint"
@@ -578,7 +662,7 @@ watch(
         </template>
         <template v-else-if="sheet === '定位与缩放'">
           <label>
-            缩放
+            {{ tr('缩放') }}
             <input
               v-model.number="zoom"
               type="range"
@@ -589,7 +673,7 @@ watch(
             <output>{{ zoom }}%</output>
           </label>
           <label>
-            宽度
+            {{ tr('宽度') }}
             <input
               v-model.number="width"
               type="range"
@@ -599,12 +683,12 @@ watch(
             />
             <output>{{ width }}</output>
           </label>
-          <p>第 {{ meter.measure + 1 }} 小节 · {{ time }}</p>
+          <p>{{ tr('第') }} {{ meter.measure + 1 }} {{ tr('小节 ·') }} {{ time }}</p>
           <div class="sk-actions">
-            <button @click="emit('nudge', -1)"><Icon name="tickDown" />后退一格</button>
-            <button @click="emit('nudge', 1)"><Icon name="tickUp" />前进一格</button>
-            <button @click="emit('seek', 0)"><Icon name="home" />回到开头</button>
-            <button @click="zoom = 100">重置缩放</button>
+            <button @click="emit('nudge', -1)"><Icon name="tickDown" />{{ tr('后退一格') }}</button>
+            <button @click="emit('nudge', 1)"><Icon name="tickUp" />{{ tr('前进一格') }}</button>
+            <button @click="emit('seek', 0)"><Icon name="home" />{{ tr('回到开头') }}</button>
+            <button @click="zoom = 100">{{ tr('重置缩放') }}</button>
           </div>
           <button
             class="sk-long"
@@ -613,14 +697,15 @@ watch(
               emit('nextIssue');
             "
           >
-            <Icon name="check" />定位下一处问题
+            <Icon name="check" />{{ tr('定位下一处问题') }}
           </button>
-          <button class="sk-long sk-mint" @click="close">完成</button>
+          <button class="sk-long sk-mint" @click="close">{{ tr('完成') }}</button>
         </template>
 
         <template v-else>
           <p class="sk-meta">
-            {{ title }} · {{ chart.notes.length }} 个音符<span v-if="draft"> · {{ draft }}</span>
+            {{ title }} · {{ chart.notes.length }} {{ tr('个音符')
+            }}<span v-if="draft"> · {{ draft }}</span>
           </p>
           <div class="sk-actions sk-tools">
             <button
@@ -629,16 +714,18 @@ watch(
                 emit('inspect');
               "
             >
-              <Icon name="sliders" />谱面属性
+              <Icon name="sliders" />{{ tr('谱面属性') }}
             </button>
-            <button @click="open('播放与打击')"><Icon name="volume" />播放与打击</button>
+            <button @click="open('播放与打击')">
+              <Icon name="volume" />{{ tr('播放与打击') }}
+            </button>
             <button
               @click="
                 close();
                 emit('timing');
               "
             >
-              <Icon name="timing" />自动踩音
+              <Icon name="timing" />{{ tr('自动踩音') }}
             </button>
             <button
               @click="
@@ -646,9 +733,17 @@ watch(
                 emit('check');
               "
             >
-              <Icon name="check" />检查谱面
+              <Icon name="check" />{{ tr('检查谱面') }}
             </button>
-            <button @click="open('定位与缩放')"><Icon name="snap" />定位与缩放</button>
+            <button
+              @click="
+                close();
+                emit('analyze');
+              "
+            >
+              <Icon name="sliders" />{{ tr('难度分析') }}
+            </button>
+            <button @click="open('定位与缩放')"><Icon name="snap" />{{ tr('定位与缩放') }}</button>
             <button
               :aria-pressed="locked"
               @click="
@@ -656,10 +751,10 @@ watch(
                 close();
               "
             >
-              <Icon name="lock" />{{ locked ? '解锁' : '锁定' }}画布
+              <Icon name="lock" />{{ locked ? tr('解锁') : tr('锁定') }}{{ tr('画布') }}
             </button>
           </div>
-          <p>编辑器布局</p>
+          <p>{{ tr('编辑器布局') }}</p>
           <div class="sk-layout">
             <button
               :aria-pressed="layout === 'mmw'"
@@ -686,17 +781,17 @@ watch(
                 emit('layout', 'auto');
               "
             >
-              自动
+              {{ tr('自动') }}
             </button>
           </div>
-          <div class="sk-groups" role="group" aria-label="菜单分类">
+          <div class="sk-groups" role="group" :aria-label="tr('菜单分类')">
             <button
               v-for="key in Object.keys(items)"
               :key="key"
               :aria-pressed="group === key"
               @click="group = key"
             >
-              {{ key }}
+              {{ tr(key) }}
             </button>
           </div>
           <div class="sk-actions">
@@ -708,7 +803,7 @@ watch(
                 action();
               "
             >
-              {{ label }}
+              {{ tr(label) }}
             </button>
           </div>
         </template>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, ref, shallowRef } from 'vue';
 import type { LiveTiming } from './useLiveTiming';
@@ -89,14 +91,17 @@ function nudge(index: number, delta: number) {
       }"
       :data-beat-index="i"
       :aria-label="
-        '拍线 ' +
+        tr('拍线') +
+        ' ' +
         label +
         '，' +
         timecode(t, true) +
-        (point.review ? '，待复核' : point.locked ? '，已锁定' : '')
+        (point.review ? tr('，待复核') : point.locked ? tr('，已锁定') : '')
       "
       :aria-pressed="selected === i"
-      :title="'拍线 ' + label + ' · ' + timecode(t, true) + ' · 拖动校准，方向键微调'"
+      :title="
+        tr('拍线') + ' ' + label + ' · ' + timecode(t, true) + ' ' + tr('· 拖动校准，方向键微调')
+      "
       @pointerdown.stop="start($event, i)"
       @pointermove="move"
       @pointerup="finish"

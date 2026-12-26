@@ -1,3 +1,5 @@
+import { tr } from '../../i18n';
+import { isSonolusLevel } from '../sonolus/contract';
 import { isChart } from '../catalog/contract';
 import type { ChartDetailData } from './types';
 
@@ -25,10 +27,11 @@ function mediaUrl(value: unknown, id: number, kind: string): boolean {
 }
 
 export function parseChartDetail(value: unknown): ChartDetailData {
-  const invalid = () => new Error('谱面详情格式异常，请稍后重试。');
+  const invalid = () => new Error(tr('谱面详情格式异常，请稍后重试。'));
   if (!object(value) || !isChart(value.chart) || !object(value.detail)) throw invalid();
   const detail = value.detail;
   if (
+    (detail.sonolus !== undefined && !isSonolusLevel(detail.sonolus)) ||
     !object(detail.credits) ||
     !object(detail.links) ||
     !['originalTitle', 'description', 'collaborationLabel', 'publishedAt', 'previewMode'].every(

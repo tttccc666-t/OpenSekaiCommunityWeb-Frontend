@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { readonly, shallowRef, watch } from 'vue';
 import { postJson, readJson } from '../../lib/http';
 import { useSocialOwner } from '../social/useSocial';
@@ -55,7 +56,7 @@ export function useNotificationChannels() {
         session.user!.id,
       ),
     );
-    if (next) owner.notice.value = '验证码已发送至当前账号邮箱，10 分钟内有效。';
+    if (next) owner.notice.value = tr('验证码已发送至当前账号邮箱，10 分钟内有效。');
     return next;
   }
   async function save(
@@ -87,13 +88,13 @@ export function useNotificationChannels() {
       owner.notice.value =
         action === 'rss-create'
           ? ack.replayed
-            ? '此请求已处理，私密链接不再次回显。若未保存，请重新生成。'
-            : '已生成私密 RSS。链接仅在本页本次显示，请妥善保存，切勿分享。'
+            ? tr('此请求已处理，私密链接不再次回显。若未保存，请重新生成。')
+            : tr('已生成私密 RSS。链接仅在本页本次显示，请妥善保存，切勿分享。')
           : action === 'rss-disable'
-            ? '私密 RSS 已关闭，旧链接立即失效。'
+            ? tr('私密 RSS 已关闭，旧链接立即失效。')
             : action === 'email-disable'
-              ? '邮件提醒已关闭，尚未发送的任务已撤销。'
-              : '邮件提醒设置已保存，仅适用于此后产生的新消息。';
+              ? tr('邮件提醒已关闭，尚未发送的任务已撤销。')
+              : tr('邮件提醒设置已保存，仅适用于此后产生的新消息。');
     }
     return ack;
   }

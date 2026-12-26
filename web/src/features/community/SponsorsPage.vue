@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiLink from '../../components/UiLink.vue';
 
@@ -26,10 +28,13 @@ const { result: sponsorList, pending: sponsorsPending, error: sponsorsError } = 
   <section v-glass-panel class="community-panel sponsor-introduction">
     <div>
       <p class="sponsor-kicker">SUPPORT OJSK WEBSITE</p>
-      <h1>感谢每一位支持网站的朋友。</h1>
+      <h1>{{ tr('感谢每一位支持网站的朋友。') }}</h1>
       <p class="sponsor-description">
-        你的赞助仅用于 Open Sekai Community 网站的服务器、对象存储与维护。本站与 Open Sekai
-        应用程序无关联。
+        {{
+          tr(
+            '你的赞助仅用于 Open Sekai Community 网站的服务器、对象存储与维护。本站与 Open Sekai 应用程序无关联。',
+          )
+        }}
       </p>
       <UiLink
         variant="filled"
@@ -38,7 +43,7 @@ const { result: sponsorList, pending: sponsorsPending, error: sponsorsError } = 
         target="_blank"
         rel="noopener noreferrer"
         referrerpolicy="no-referrer"
-        ><AfdianLogo />在爱发电支持网站<AppIcon name="external" :size="16"
+        ><AfdianLogo />{{ tr('在爱发电支持网站') }}<AppIcon name="external" :size="16"
       /></UiLink>
     </div>
     <span class="sponsor-illustration" aria-hidden="true"><AppIcon name="heart" :size="60" /></span>
@@ -46,19 +51,19 @@ const { result: sponsorList, pending: sponsorsPending, error: sponsorsError } = 
   <section aria-labelledby="sponsors-heading">
     <div class="section-heading">
       <div>
-        <h2 id="sponsors-heading">赞助者名单</h2>
-        <p class="community-subtitle">感谢每一位支持网站持续运行的朋友</p>
+        <h2 id="sponsors-heading">{{ tr('赞助者名单') }}</h2>
+        <p class="community-subtitle">{{ tr('感谢每一位支持网站持续运行的朋友') }}</p>
       </div>
-      <span v-if="sponsorList" class="result-count">{{ sponsorList.total }} 位</span>
+      <span v-if="sponsorList" class="result-count">{{ sponsorList.total }} {{ tr('位') }}</span>
     </div>
     <CommunitySearch v-model="filter" kind="sponsors" :pending="sponsorsPending" @apply="apply" />
     <CommunityState
       :pending="sponsorsPending"
       :error="sponsorsError"
       :empty="!sponsorList?.items.length"
-      :empty-title="filter.q ? '暂无符合条件的赞助者' : '感谢你的每一份支持'"
+      :empty-title="filter.q ? tr('暂无符合条件的赞助者') : tr('感谢你的每一份支持')"
       :empty-description="
-        filter.q ? '可更换关键词再试。' : '赞助者名单整理中，感谢你帮助这个社区持续运行。'
+        filter.q ? tr('可更换关键词再试。') : tr('赞助者名单整理中，感谢你帮助这个社区持续运行。')
       "
       icon="heart"
       @retry="refresh"
@@ -72,7 +77,7 @@ const { result: sponsorList, pending: sponsorsPending, error: sponsorsError } = 
           <PublicAvatar :url="sponsor.avatarUrl" :name="sponsor.name" :size="48" />
           <div>
             <h3>{{ sponsor.name }}</h3>
-            <p>{{ sponsor.displayText || '感谢支持 OJSK Website' }}</p>
+            <p>{{ sponsor.displayText || tr('感谢支持 OJSK Website') }}</p>
           </div>
         </article>
       </div></CommunityState
@@ -82,7 +87,7 @@ const { result: sponsorList, pending: sponsorsPending, error: sponsorsError } = 
       :page="page"
       :pages="pages"
       :pending="sponsorsPending"
-      label="赞助者分页"
+      :label="tr('赞助者分页')"
       @navigate="go"
     />
   </section>

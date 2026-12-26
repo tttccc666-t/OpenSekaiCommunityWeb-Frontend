@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { particleSheet } from './particleSheet';
 import { underneath, aboveKeys } from './previewEffects';
 import type { Skin } from './noteSkins';
 import { bend, clamp, mix, type PreviewFrame, type Key, type Trail } from './previewScore';
@@ -6,7 +7,9 @@ import { connection, type Ctx, type Stage } from './stage';
 import { paintSprite, texturedQuad } from './previewSprites';
 import type { FetchSprite } from './previewAssets';
 import type { Mesh } from './previewMesh';
+import { drawHand, hintFor, type HandHints } from './handHints';
 type Display = {
+  hints?: HandHints;
   mesh: Mesh;
   skin: Skin;
   get: FetchSprite;
@@ -166,6 +169,24 @@ export function paintFrame(ctx: Ctx, v: Stage, frame: PreviewFrame, display: Dis
     paintSprite(ctx, v, display.skin, anchor, true, false, 1, undefined, display.mesh?.draw);
   for (const k of frame.upcoming) key(ctx, v, frame, display, k);
   display.mesh?.end(ctx, v);
+  // WebGL batches the cap sprites. Overlay only after the batch flushes,
+  // inside the same lane-cover clip and perspective transform.
+  if (display.hints) {
+    for (const { p, authored, hold, relay } of frame.upcoming) {
+      const mark = hintFor(display.hints, authored ?? p, hold, relay);
+      if (!mark) continue;
+      const row = v.row(frame.distance(p), p.speed < 0);
+      drawHand(
+        ctx,
+        mark,
+        row.x(p.lane + p.width / 2),
+        row.y,
+        row.lane * p.width,
+        row.height * (relay ? 0.54 : 1),
+        v.mirror,
+      );
+    }
+  }
   ctx.restore();
   if (display.cover) {
     const y = v.coverY(display.cover);
@@ -175,5 +196,13 @@ export function paintFrame(ctx: Ctx, v: Stage, frame: PreviewFrame, display: Dis
     connection(ctx, v, y, v.w / 2 - width, v.w / 2 + width);
     ctx.restore();
   }
-  if (particles) aboveKeys(ctx, v, frame, anchors, display.simpleEffects);
+  if (particles)
+    aboveKeys(
+      ctx,
+      v,
+      frame,
+      anchors,
+      display.simpleEffects,
+      display.simpleEffects ? undefined : display.get(particleSheet),
+    );
 }

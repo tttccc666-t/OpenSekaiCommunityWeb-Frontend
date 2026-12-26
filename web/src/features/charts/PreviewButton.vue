@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
@@ -11,23 +13,21 @@ const playing = computed(() => session.matches(props.track) && session.player.va
 
 <template>
   <UiButton
-    class="btn btn-outline listen"
+    class="btn btn-primary listen"
     type="button"
     :aria-pressed="!!playing"
     @click="session.toggle(track)"
   >
-    <AppIcon :name="playing ? 'pause' : 'waveform'" :size="18" />
-    {{ playing ? '暂停试听' : '试听音频' }}
+    <AppIcon :name="playing ? 'pause' : 'play'" :size="20" />
+    {{ playing ? tr('暂停试听') : tr('试听音频') }}
   </UiButton>
 </template>
 <style scoped>
-.listen:not([aria-pressed='true']) {
-  color: var(--color-primary);
-  background: var(--color-secondary);
-  border-color: transparent;
+.listen {
+  border-radius: 100px;
 }
-.listen:is(:hover, [aria-pressed='true']) {
-  background: var(--color-primary);
-  color: var(--color-primary-content);
+.listen .app-icon {
+  fill: currentColor;
+  stroke-width: 2.3;
 }
 </style>

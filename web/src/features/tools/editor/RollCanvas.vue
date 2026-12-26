@@ -1,8 +1,16 @@
 <script setup lang="ts">
+import { tr } from '../../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { particleSheet } from './particleSheet';
+import { usePreviewAssets } from './previewAssets';
+import type { TimelineTarget } from './TimelineMenu.vue';
+import LiveCursors from './live/LiveCursors.vue';
+import { chartPoint, rollPosition, type MemberView, type Presence } from './live/coordinates';
 import type { HitCue, soundIndex } from './audition';
 import { drawFlashes, type Flash } from './rollEffects';
+import { drawHand, hintFor, type HandHints } from './handHints';
 import { drawRibbon, drawTouchKey } from './sekaiPainter';
 import { isPan, stampNote, stampStep, type Stamp } from './sekai';
 import { drawCap, drawArrow, keyTint, useNoteSkin, type SkinId } from './noteSkins';
@@ -42,6 +50,7 @@ import {
 
 const props = defineProps<{
   chart: EditorChart;
+  hints?: HandHints;
   skin: SkinId;
   sekai?: boolean;
   locked?: boolean;
@@ -60,6 +69,8 @@ const props = defineProps<{
   strike?: HitCue;
   cues?: ReturnType<typeof soundIndex>;
   hideWave?: boolean;
+  presence?: Presence;
+  camera?: MemberView;
 }>();
 const emit = defineEmits<{
   event: [kind: EventTool, tick: number];
@@ -67,6 +78,7 @@ const emit = defineEmits<{
   seek: [tick: number];
   zoom: [percent: number];
   select: [ids: string[]];
+  context: [target: TimelineTarget];
   edit: [notes: Note[], ids: string[], note?: Note, point?: Point];
   error: [message: string];
 }>();
@@ -88,7 +100,16 @@ const view = computed(() =>
     props.zoom,
     props.sekai,
     isEventTool(props.tool),
+    props.camera,
   ),
+);
+watch(
+  [view, () => props.presence],
+  ([v, presence]) => {
+    if (!presence || !v.h || props.camera) return;
+    presence.camera({ tick: props.tick, first: v.first, span: v.last - v.first });
+  },
+  { immediate: true },
 );
 
 type Gesture = {
@@ -105,6 +126,26 @@ type Gesture = {
   destination?: number;
 };
 let drag: Gesture | undefined;
+const drawn = shallowRef<View>();
+let pointer: PointerEvent | undefined;
+function pointAt(e?: PointerEvent) {
+  if (props.camera && e) return;
+  pointer = e;
+  if (!props.presence || !canvas.value) return;
+  const v = drag?.view ?? view.value;
+  props.presence.point(e ? chartPoint(v, position(e), e.pointerType === 'touch') : null);
+}
+function leave(e: PointerEvent) {
+  if (drag || e.pointerType === 'touch') return;
+  pointAt();
+  cancel();
+}
+watch(
+  () => props.presence,
+  () => {
+    pointer = undefined;
+  },
+);
 let observer: ResizeObserver;
 let frame = 0;
 function requestPaint() {
@@ -119,13 +160,31 @@ onMounted(() => {
   observer.observe(el);
 });
 onBeforeUnmount(() => {
+  pointAt();
   observer.disconnect();
   cancelAnimationFrame(frame);
   stopPan();
 });
 watch(
+  () => props.chart,
+  (next, before) => {
+    // A different user's edit on another lane must not cancel an in-progress drag.
+    if (props.presence && drag && next.meters === before.meters && drag.mode !== 'event') {
+      const moving = new Set(drag.ids);
+      const prev = before.notes.filter((n) => moving.has(n.id));
+      const current = next.notes.filter((n) => moving.has(n.id));
+      if (current.length === prev.length && prev.every((n, i) => current[i] === n)) {
+        requestPaint();
+        return;
+      }
+      emit('error', tr('协作者已修改正在拖动的音符，请重试。'));
+    }
+    cancel();
+    stopPan();
+  },
+);
+watch(
   () => [
-    props.chart,
     props.audio,
     props.selected,
     props.tool,
@@ -145,10 +204,30 @@ watch(
     requestPaint();
   },
 );
-watch(() => props.tick, requestPaint);
+watch(view, requestPaint);
+watch(() => props.hints, requestPaint);
+watch(
+  () => !!props.camera,
+  (on) => {
+    if (!on) return;
+    pointAt();
+    stopPan();
+    cancel();
+    touches.clear();
+    pinch = waiting = undefined;
+  },
+);
 
+const effectTexture = usePreviewAssets(requestPaint);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let flashes: Flash[] = [];
+watch(
+  () => props.effects && !props.simpleEffects,
+  (enabled) => {
+    if (enabled && !reducedMotion.matches) effectTexture(particleSheet);
+  },
+  { immediate: true },
+);
 function flash(cue: HitCue, playing: boolean) {
   flashes.push({ cue, playing, born: performance.now() });
   if (flashes.length > 32) flashes.shift();
@@ -460,6 +539,7 @@ function keycap(
   small: boolean,
   thickness = v.thickness,
   waypoint = false,
+  authored = p,
 ) {
   const y = v.y(p.tick);
   if (y < v.top - v.thickness || y > v.bottom + v.thickness) return;
@@ -471,6 +551,10 @@ function keycap(
   const color = guide ? '#a09bff' : keyTint(p, hold);
   const width = (small ? 1.3 : 2) * halfWidth(v, p);
   const h = thickness * (small ? 0.54 : 1);
+  const mark =
+    props.hints && !guide && !waypoint && (!faded || type === 'skip')
+      ? hintFor(props.hints, authored, hold, small)
+      : undefined;
   ctx.save();
   if (props.sekai) {
     ctx.translate(Math.round(cx * dpr) / dpr, Math.round(y * dpr) / dpr);
@@ -488,6 +572,7 @@ function keycap(
                 ? 'hold'
                 : 'tap';
     drawTouchKey(ctx, skin, p, face, 2 * halfWidth(v, p), thickness, selected);
+    if (mark) drawHand(ctx, mark, 0, 0, width, h);
     if (p.speed !== 1) {
       ctx.fillStyle = '#fff';
       ctx.font = '700 11px system-ui';
@@ -511,6 +596,10 @@ function keycap(
     ctx.roundRect(-width / 2, -h / 2, width, h, 3);
     ctx.fill();
     ctx.stroke();
+    if (mark) {
+      ctx.setLineDash([]);
+      drawHand(ctx, mark, 0, 0, width, h);
+    }
     ctx.restore();
     return;
   }
@@ -524,6 +613,7 @@ function keycap(
     ctx.stroke();
   }
   drawCap(ctx, skin, p, hold, small, width, small ? thickness * 0.68 : h);
+  if (mark) drawHand(ctx, mark, 0, 0, width, h);
   let labelY = -h / 2 - 5;
   if (p.flick !== 'none') {
     const arrowHeight = Math.min(width * 0.84, Math.max(8, h * 1.18));
@@ -589,6 +679,10 @@ function paint() {
   const ctx = el?.getContext('2d');
   const v = drag?.view ?? view.value;
   if (!el || !ctx || !v.w || !v.h) return;
+  if (drawn.value !== v) {
+    drawn.value = v;
+    if (pointer) pointAt(pointer);
+  }
   dpr = Math.min(props.sekai ? 3 : 2, window.devicePixelRatio || 1);
   const w = Math.round(v.w * dpr),
     h = Math.round(v.h * dpr);
@@ -636,6 +730,7 @@ function paint() {
           true,
           heights.get(p),
           n.start_type === 'guide',
+          p,
         );
       keycap(ctx, v, n.end, true, active, false, heights.get(n.end));
     }
@@ -658,22 +753,52 @@ function paint() {
       performance.now(),
       props.simpleEffects || reducedMotion.matches,
       props.tick,
+      !props.simpleEffects && !reducedMotion.matches ? effectTexture(particleSheet) : undefined,
     );
     requestPaint();
   }
 }
 
-function position(e: PointerEvent): Position {
+function position(e: MouseEvent): Position {
   const rect = canvas.value!.getBoundingClientRect();
-  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  return rollPosition(e, rect, drag?.view ?? view.value);
 }
 function cancel() {
   drag = undefined;
   hover = undefined;
   requestPaint();
 }
+function context(e: MouseEvent) {
+  if (
+    props.camera ||
+    props.locked ||
+    props.playing ||
+    touches.size ||
+    drag ||
+    (e as PointerEvent).pointerType === 'touch'
+  )
+    return;
+  stopPan();
+  const v = view.value;
+  const at = position(e);
+  const onTrack = at.x >= v.left && at.x < v.right && at.y >= v.top && at.y <= v.bottom + 10;
+  const note = onTrack ? hitTest(props.chart.notes, v, at) : undefined;
+  const index = note?.type === 'hold' ? handleAt(note, v, at, false)?.index : undefined;
+  const relay =
+    note?.type === 'hold' && index && index <= note.steps.length ? index - 1 : undefined;
+  cancel();
+  emit('context', {
+    x: e.clientX,
+    y: e.clientY,
+    tick: snapped(grid.value, v.time(at.y), step.value),
+    note,
+    step: relay,
+  });
+}
 function begin(e: PointerEvent) {
-  if (drag || !e.isPrimary || ![0, 1, 2].includes(e.button)) return;
+  if (drag || !e.isPrimary || ![0, 1].includes(e.button)) return;
+  // macOS Control-click opens a menu too. Never start an edit on that gesture.
+  if (e.pointerType === 'mouse' && e.ctrlKey && /Mac|iPhone|iPad/.test(navigator.platform)) return;
   const v = view.value;
   const start = position(e);
   const marker = markerAt(start);
@@ -717,21 +842,6 @@ function begin(e: PointerEvent) {
       hit = selected;
   }
   const handle = hit ? handleAt(hit, v, start, e.pointerType !== 'mouse') : undefined;
-  if (
-    e.button === 2 &&
-    hit?.type === 'hold' &&
-    handle &&
-    handle.index > 0 &&
-    handle.index <= hit.steps.length
-  ) {
-    const steps = hit.steps.filter((_, i) => i !== handle.index - 1);
-    emit(
-      'edit',
-      props.chart.notes.map((n) => (n === hit ? { ...hit, steps } : n)),
-      [hit.id],
-    );
-    return;
-  }
   if (!seek && placing && e.button === 0) {
     const t = snapped(grid.value, v.time(start.y), step.value);
     if (isEventTool(props.tool)) {
@@ -745,7 +855,7 @@ function begin(e: PointerEvent) {
     try {
       let next: Note | undefined;
       if (props.tool === 'step') {
-        if (hit?.type !== 'hold') throw Error('请点击长按路径添加中继点。');
+        if (hit?.type !== 'hold') throw Error(tr('请点击长按路径添加中继点。'));
         const lane = v.column(start.x, props.width);
         next = props.stamp
           ? stampStep(hit, t, lane, props.width, props.stamp)
@@ -757,7 +867,7 @@ function begin(e: PointerEvent) {
           next = { ...hit, end: { ...hit.end, friction: !hit.end.friction } };
         else if (hit.type !== 'hold' || hit.start_type === 'normal')
           next = updateNote(hit, { friction: !hit.friction });
-        else throw Error('隐藏或引导起点不能添加描点。');
+        else throw Error(tr('隐藏或引导起点不能添加描点。'));
       } else if (!props.stamp && hit && props.tool === 'flick') {
         const dir = hit.type === 'hold' ? hit.end.flick : hit.flick;
         next = updateNote(hit, {
@@ -780,14 +890,14 @@ function begin(e: PointerEvent) {
         return;
       }
     } catch (err) {
-      emit('error', err instanceof Error ? err.message : '暂时无法编辑。');
+      emit('error', err instanceof Error ? err.message : tr('暂时无法编辑。'));
       return;
     }
   }
   let ids: string[] = [];
   let mode: Gesture['mode'];
   if (seek) mode = 'seek';
-  else if (props.tool === 'erase' || e.button === 2) mode = 'erase';
+  else if (props.tool === 'erase') mode = 'erase';
   else if (hit) {
     if (multi) {
       emit(
@@ -937,7 +1047,7 @@ function update(e: PointerEvent) {
     }
   } catch (error) {
     cancel();
-    emit('error', error instanceof Error ? error.message : '无法编辑此处的音符。');
+    emit('error', error instanceof Error ? error.message : tr('无法编辑此处的音符。'));
   }
   requestPaint();
 }
@@ -954,7 +1064,7 @@ function finish(e: PointerEvent) {
       try {
         emit('changed', placeEvent(props.chart, g.marker, true, g.destination));
       } catch (err) {
-        emit('error', err instanceof Error ? err.message : '事件无法移动。');
+        emit('error', err instanceof Error ? err.message : tr('事件无法移动。'));
       }
     }
     return;
@@ -1050,6 +1160,13 @@ let waiting: PointerEvent | undefined;
 let pinch: { view: View; start: Position[]; tick: number; zoom: number } | undefined;
 function down(e: PointerEvent) {
   stopPan();
+  if (props.camera) {
+    // The first touch takes over here. Do not stamp or erase a note as
+    // the view changes back to the local zoom level.
+    emit('seek', props.tick);
+    return;
+  }
+  if (props.presence) pointAt(!touches.size && e.isPrimary ? e : undefined);
   if (e.pointerType !== 'touch') {
     if (!touches.size) begin(e);
     return;
@@ -1066,6 +1183,8 @@ function down(e: PointerEvent) {
     pinch = { view: view.value, start: [...touches.values()], tick: props.tick, zoom: props.zoom };
 }
 function move(e: PointerEvent) {
+  if (props.camera) return;
+  if (props.presence && e.isPrimary && !pinch && !pan) pointAt(e);
   if (e.pointerType !== 'touch') {
     if (!touches.size) update(e);
     return;
@@ -1085,6 +1204,7 @@ function move(e: PointerEvent) {
   if (waiting) {
     if (Math.hypot(e.clientX - waiting.clientX, e.clientY - waiting.clientY) < 6) return;
     if (shouldPan(e, waiting)) {
+      pointAt();
       pan = {
         tick: props.tick,
         y: waiting.clientY,
@@ -1107,6 +1227,10 @@ function move(e: PointerEvent) {
   update(e);
 }
 function up(e: PointerEvent) {
+  if (props.presence && e.isPrimary && !pinch && !pan) {
+    pointAt(waiting ?? e);
+    if (e.pointerType === 'touch') pointer = undefined;
+  }
   if (e.pointerType !== 'touch') {
     if (!touches.size) finish(e);
     return;
@@ -1137,6 +1261,7 @@ function up(e: PointerEvent) {
 }
 function abandon(e: PointerEvent) {
   if (touches.delete(e.pointerId)) {
+    pointAt();
     stopPan();
     waiting = undefined;
     if (!touches.size) pinch = undefined;
@@ -1144,37 +1269,43 @@ function abandon(e: PointerEvent) {
   if (drag?.pointer === e.pointerId) cancel();
 }
 function scroll(e: WheelEvent) {
-  if (drag || e.ctrlKey || e.metaKey) return;
+  if (drag || e.ctrlKey || e.metaKey || !e.deltaY) return;
   stopPan();
   e.preventDefault();
   const factor = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? view.value.h : 1;
-  emit('seek', Math.max(0, Math.round(props.tick + (e.deltaY * factor) / view.value.scale)));
+  emit('seek', Math.max(0, Math.round(props.tick - (e.deltaY * factor) / view.value.scale)));
 }
 </script>
 
 <template>
-  <div class="pulse-roll">
+  <div class="pulse-roll" :class="{ observing: !!camera }">
     <canvas
       ref="canvas"
       :class="{ erasing: tool === 'erase', selecting: tool === 'select' }"
       :aria-label="
         sekai
-          ? '十二轨制谱画布，点击放置，竖拖滚动，双指缩放，选择工具斜拖框选'
-          : '十二轨制谱画布，滚轮移动时间，拖动左侧小节尺定位，Shift 多选，右键删除'
+          ? tr('十二轨制谱画布，点击放置，竖拖滚动，双指缩放，选择工具斜拖框选')
+          : tr('十二轨制谱画布，滚轮移动时间，拖动左侧小节尺定位，Shift 多选，右键打开快捷菜单')
       "
       @pointerdown.prevent="down"
       @pointermove="move"
       @pointerup="up"
       @pointercancel="abandon"
-      @pointerleave="!drag && cancel()"
+      @pointerleave="leave"
       @lostpointercapture="abandon"
-      @contextmenu.prevent
+      @contextmenu.prevent="context"
       @wheel="scroll"
     />
+    <LiveCursors v-if="presence && drawn" :cursors="presence.cursors.value" :view="drawn" />
+    <slot />
   </div>
 </template>
 
 <style scoped>
+.pulse-roll.observing canvas {
+  cursor: default;
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
 .pulse-roll {
   position: relative;
   min-width: 0;

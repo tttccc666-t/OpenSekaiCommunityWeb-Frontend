@@ -19,5 +19,6 @@ export function mountVerticalPreview(
     speed?: number;
     secondsAhead?: number;
     sourceUrl?: string;
+    translate?: (key: string, ...values: unknown[]) => string;
   },
 ): VerticalPreview;

@@ -127,10 +127,12 @@ export const previewSpeed = ref(
   speed(legacyFlow !== null ? Number(legacyFlow) : initial.previewSpeed),
 );
 
+import { ratingTraits } from '../features/rating/traits';
 const queryOptions: Record<string, readonly string[]> = {
   zone: ['all', 'quality', 'beginner', 'abstract'],
   sort: ['new', 'hot', 'level_asc', 'level_desc'],
-  difficulty_mode: ['none', 'type', 'level'],
+  difficulty_mode: ['none', 'type', 'level', 'estimate'],
+  trait: ratingTraits,
   difficulty: ['easy', 'normal', 'hard', 'expert', 'master', 'append'],
 };
 

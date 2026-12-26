@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
+import { levelLabel } from '../catalog/types';
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
+import PageArtwork from '../../components/PageArtwork.vue';
+import SongHeader from '../charts/SongHeader.vue';
 import RevisionLinks from '../chart-history/RevisionLinks.vue';
 import { useAccount } from '../account/useAccount';
 import { usePlaybackFocus } from '../../lib/playbackFocus';
@@ -25,6 +30,7 @@ const preview = ref(''),
   download = ref('');
 const videoError = ref(false);
 const video = ref<HTMLVideoElement>();
+const confirmation = ref<InstanceType<typeof ConfirmationImage>>();
 const videoFocus = usePlaybackFocus(() => video.value?.pause());
 const audio = computed(() => detail.value && workspaceTrack(detail.value));
 const canReplace = computed(() => {
@@ -59,136 +65,194 @@ async function grant(isPreview: boolean) {
 }
 </script>
 <template>
-  <UiLink class="btn btn-ghost" to="/my-charts"
-    ><AppIcon name="arrow" class="rotate-arrow" />我的作品与邀请</UiLink
+  <PageArtwork :src="detail?.coverUrl" mode="cover" />
+  <UiLink class="btn btn-ghost private-back" layout-class="private-back" to="/my-charts"
+    ><AppIcon name="arrow" class="rotate-arrow" />{{ tr('我的作品与邀请') }}</UiLink
   >
   <section v-if="!account.session.value?.user" v-glass-panel class="private-panel">
-    <h1>登录后查看作品</h1>
-    <p>私有作品仅向上传者、已接受的共同作者和管理员开放。</p>
+    <h1>{{ tr('登录后查看作品') }}</h1>
+    <p>{{ tr('私有作品仅向上传者、已接受的共同作者和管理员开放。') }}</p>
     <UiLink
       class="btn btn-primary"
       :to="{ path: '/login', query: { return: `/my-chart?id=${id}` } }"
-      >登录社区</UiLink
+      >{{ tr('登录社区') }}</UiLink
     >
   </section>
-  <p v-if="resource.pending.value" role="status">正在验证作品权限…</p>
+  <p v-if="resource.pending.value" role="status">{{ tr('正在验证作品权限…') }}</p>
   <p v-if="resource.error.value" role="alert" class="account-error">{{ resource.error.value }}</p>
   <template v-if="detail">
-    <section v-glass-panel class="private-panel private-hero">
-      <img v-if="detail.coverUrl" :src="detail.coverUrl" alt="歌曲封面" />
-      <div>
+    <SongHeader
+      :key="detail.chartId"
+      :title="detail.title"
+      :subtitle="detail.scoreTitle"
+      :cover="detail.coverUrl"
+      :difficulty="detail.difficulty"
+      :level="levelLabel(detail)"
+      :zone="detail.zone"
+      :credits="detail.credits"
+    >
+      <div class="private-byline">
         <span class="private-state"
           ><AppIcon :name="detail.status === 'draft' ? 'lock' : 'eye'" :size="16" />{{
-            detail.status === 'draft' ? '仅自己及已接受的共同作者可见' : '公开作品'
+            detail.status === 'draft' ? tr('仅自己及已接受的共同作者可见') : tr('公开作品')
           }}</span
         >
-        <h1>{{ detail.title }}</h1>
-        <p>{{ detail.scoreTitle }}</p>
-        <p>
-          {{ detail.difficulty.toUpperCase() }} · {{ detail.playLevel || '—' }} ·
-          {{
-            detail.zone === 'quality' ? '上架' : detail.zone === 'abstract' ? '抽象区' : '未上架'
-          }}
-        </p>
-        <p>
-          上传者 {{ detail.owner.username
-          }}<span v-if="detail.cocreators.length">
-            · 与 {{ detail.cocreators.map((v) => v.username).join('、') }} 共创</span
-          >
-        </p>
-        <small>发布于 {{ detail.createdAt }} · 第 {{ detail.revision }} 版</small>
-        <div class="private-actions">
+        <span
+          >{{ tr('上传者') }} <b>{{ detail.owner.username }}</b
+          ><template v-if="detail.cocreators.length">
+            {{ tr('· 与') }} {{ detail.cocreators.map((v) => v.username).join('、') }}
+            {{ tr('共创') }}</template
+          ></span
+        >
+        <span
+          >{{ tr('发布于') }} {{ detail.createdAt }} {{ tr('· 第') }} {{ detail.revision }}
+          {{ tr('版') }}</span
+        >
+      </div>
+      <template #actions>
+        <div class="private-actions work-commands">
           <PreviewButton v-if="audio" :track="audio" />
           <UiLink
             v-if="detail.canManage"
             class="btn btn-outline"
             :to="`/my-charts?chart=${detail.chartId}`"
-            ><AppIcon name="users" />管理作品</UiLink
+            ><AppIcon name="users" />{{ tr('管理作品') }}</UiLink
           ><RevisionLinks v-if="canReplace" :id="detail.chartId" />
           <UiLink
             v-if="detail.status === 'published'"
             class="btn btn-ghost"
             :to="`/chart?id=${detail.chartId}`"
-            >公开详情与评论</UiLink
+            >{{ tr('公开详情与评论') }}</UiLink
           >
         </div>
-      </div>
-    </section>
-    <section v-glass-panel class="private-panel">
-      <h2>下载与预览</h2>
-      <p>资源访问会重新核对当前权限。私有作品不会出现在广场、公开 RSS 或谱师主页。</p>
-      <div class="private-actions">
-        <UiButton class="btn btn-primary" :disabled="resource.busy.value" @click="grant(false)">
-          <AppIcon name="download" />准备下载</UiButton
-        ><UiButton class="btn btn-outline" :disabled="resource.busy.value" @click="grant(true)">
-          <AppIcon name="play" />准备在线预览
-        </UiButton>
-      </div>
-      <p v-if="download">
-        <UiLink
-          class="btn btn-primary"
-          :href="download"
-          referrerpolicy="no-referrer"
-          rel="noreferrer"
-          >下载谱面（链接短时有效）</UiLink
-        >
-      </p>
-      <p v-if="preview">
-        在线预览由外部 WebSekai 提供，打开后它将获得本作品的短时资源地址。<UiLink
-          class="btn btn-outline"
-          :href="preview"
-          target="_blank"
-          rel="noopener noreferrer"
-          referrerpolicy="no-referrer"
-          >前往在线预览<AppIcon name="external" :size="16"
-        /></UiLink>
-      </p>
-    </section>
-    <section v-glass-panel class="private-panel">
-      <h2>谱面信息</h2>
-      <p v-if="detail.originalTitle">原曲名：{{ detail.originalTitle }}</p>
-      <p v-if="detail.translatedTitle">中文译名：{{ detail.translatedTitle }}</p>
-      <p class="private-description">{{ detail.description || '暂无简介' }}</p>
-      <dl class="private-credits">
-        <template v-for="(value, key) in detail.credits" :key="key"
-          ><dt>
-            {{
-              {
-                charter: '谱师署名',
-                composer: '作曲',
-                lyricist: '作词',
-                arranger: '编曲',
-                singer: '演唱',
-              }[key]
+      </template>
+    </SongHeader>
+    <div class="work-body">
+      <div class="work-grid">
+        <section v-glass-panel class="private-panel">
+          <h2><AppIcon name="download" />{{ tr('下载与预览') }}</h2>
+          <p>
+            {{ tr('资源访问会重新核对当前权限。私有作品不会出现在广场、公开 RSS 或谱师主页。') }}
+          </p>
+          <div class="private-actions">
+            <UiButton class="btn btn-primary" :disabled="resource.busy.value" @click="grant(false)">
+              <AppIcon name="download" />{{ tr('准备下载') }}</UiButton
+            ><UiButton class="btn btn-outline" :disabled="resource.busy.value" @click="grant(true)">
+              <AppIcon name="play" />{{ tr('准备在线预览') }}
+            </UiButton>
+          </div>
+          <p v-if="download">
+            <UiLink
+              class="btn btn-primary"
+              :href="download"
+              referrerpolicy="no-referrer"
+              rel="noreferrer"
+              >{{ tr('下载谱面（链接短时有效）') }}</UiLink
+            >
+          </p>
+          <p v-if="preview">
+            {{ tr('在线预览由外部 WebSekai 提供，打开后它将获得本作品的短时资源地址。')
+            }}<UiLink
+              class="btn btn-outline"
+              :href="preview"
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerpolicy="no-referrer"
+              >{{ tr('前往在线预览') }}<AppIcon name="external" :size="16"
+            /></UiLink>
+          </p>
+        </section>
+        <div v-if="detail.imageUrl || detail.videoUrl" class="work-media">
+          <section v-if="detail.imageUrl" v-glass-panel class="private-panel">
+            <div class="private-image-heading">
+              <h2><AppIcon name="waveform" />{{ tr('谱面确认图') }}</h2>
+              <UiButton
+                v-if="!confirmation?.failed"
+                class="btn btn-ghost"
+                type="button"
+                @click="confirmation?.enlarge()"
+              >
+                <AppIcon name="expand" :size="17" />{{ tr('放大查看') }}
+              </UiButton>
+            </div>
+            <ConfirmationImage
+              ref="confirmation"
+              embedded
+              :src="detail.imageUrl"
+              :title="detail.title"
+            />
+          </section>
+          <section v-if="detail.videoUrl" v-glass-panel class="private-panel">
+            <h2><AppIcon name="play" />{{ tr('歌曲视频') }}</h2>
+            <video
+              ref="video"
+              @play="videoFocus.claim"
+              @pause="videoFocus.release"
+              :key="`${detail.chartId}-${detail.revision}`"
+              :src="detail.videoUrl"
+              controls
+              playsinline
+              preload="none"
+              style="width: 100%; max-height: 65vh; border-radius: 12px"
+              @error="videoError = true"
+            />
+            <p v-if="videoError" role="status">
+              {{ tr('视频暂时无法播放，请检查资源或稍后重试。') }}
+            </p>
+          </section>
+        </div>
+        <section v-glass-panel class="private-panel">
+          <h2><AppIcon name="info" />{{ tr('谱面信息') }}</h2>
+          <p v-if="detail.originalTitle">{{ tr('原曲名：') }}{{ detail.originalTitle }}</p>
+          <p v-if="detail.translatedTitle">{{ tr('中文译名：') }}{{ detail.translatedTitle }}</p>
+          <p class="private-description">{{ detail.description || tr('暂无简介') }}</p>
+          <p>
+            {{ tr('谱师署名：')
+            }}{{
+              [
+                ...new Set([
+                  detail.credits.charter || detail.owner.username,
+                  ...detail.cocreators.map((person) => person.username),
+                ]),
+              ].join('、')
             }}
-          </dt>
-          <dd>{{ value || '—' }}</dd></template
-        >
-      </dl>
-    </section>
-    <section v-if="detail.imageUrl" v-glass-panel class="private-panel">
-      <h2>谱面确认图</h2>
-      <ConfirmationImage :src="detail.imageUrl" :title="detail.title" />
-    </section>
-    <section v-if="detail.videoUrl" v-glass-panel class="private-panel">
-      <h2>歌曲视频</h2>
-      <video
-        ref="video"
-        @play="videoFocus.claim"
-        @pause="videoFocus.release"
-        :key="`${detail.chartId}-${detail.revision}`"
-        :src="detail.videoUrl"
-        controls
-        playsinline
-        preload="none"
-        style="width: 100%; max-height: 65vh; border-radius: 12px"
-        @error="videoError = true"
-      />
-      <p v-if="videoError" role="status">视频暂时无法播放，请检查资源或稍后重试。</p>
-    </section>
+          </p>
+        </section>
+      </div>
+    </div>
   </template>
 </template>
 <style scoped>
+.work-body {
+  container: work / inline-size;
+  margin-top: clamp(24px, 2.8vw, 38px);
+}
+.work-grid,
+.work-media {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(14px, 1.5vw, 22px);
+  align-items: start;
+  min-width: 0;
+}
+.work-grid .private-panel {
+  margin: 0;
+  padding: clamp(14px, 1.6cqi, 22px);
+  box-shadow: var(--surface-shadow);
+  border: none;
+}
+@container work (min-width: 860px) {
+  .work-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .work-grid:has(.work-media) {
+    grid-template-columns: minmax(0, 1fr) clamp(350px, 33%, 410px);
+    grid-template-rows: auto 1fr;
+  }
+  .work-media {
+    grid-area: 1/1/3/2;
+  }
+}
 .private-panel {
   padding: 26px;
   margin: 18px 0;
@@ -203,50 +267,85 @@ async function grant(isPreview: boolean) {
   overflow-wrap: anywhere;
 }
 .private-panel h2 {
-  font-size: 1.375rem;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(1.05rem, 1.5cqi, 1.24rem);
   margin-bottom: 14px;
 }
+.private-panel h2 .app-icon {
+  color: var(--color-primary);
+}
 .private-panel p {
+  overflow-wrap: anywhere;
   line-height: 1.8;
   margin: 10px 0;
 }
-.private-hero {
-  display: flex;
-  gap: 26px;
-  align-items: center;
-}
-.private-hero > img {
-  width: 180px;
-  height: 180px;
-  object-fit: cover;
-  border-radius: 18px;
-}
-.private-hero > div {
-  min-width: 0;
-}
-.private-state,
-.private-actions {
+.private-image-heading {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--surface-border);
+  padding-bottom: 12px;
+}
+.private-image-heading h2 {
+  margin: 0;
+}
+.private-image-heading .btn {
+  padding-inline: 8px;
+  min-height: 38px;
+}
+.private-back {
+  margin: -12px 0 16px;
+}
+.private-byline,
+.private-actions,
+.private-state {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
   flex-wrap: wrap;
 }
+.private-byline {
+  color: var(--song-muted);
+  font-size: 0.875rem;
+}
 .private-state {
-  font-size: 0.8125rem;
-  color: var(--color-primary);
-  margin-bottom: 10px;
+  color: var(--color-base-content);
+  font-weight: 650;
+  gap: 6px;
 }
 .private-actions {
-  margin-top: 18px;
-}
-.private-credits {
-  display: grid;
-  grid-template-columns: 100px 1fr;
   gap: 8px;
-  margin-top: 20px;
 }
-.private-credits dt {
-  opacity: 0.6;
+.work-commands :deep(.btn) {
+  border-radius: 100px;
+}
+@container song (max-width: 680px) {
+  .work-commands > :deep(*) {
+    flex: 1 1 6.25rem;
+    min-width: min-content;
+  }
+  .work-commands :deep(.btn),
+  .work-commands :deep(.ui-action button),
+  .work-commands :deep(.ui-link .lg-glass) {
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 8px;
+    font-size: 0.8125rem;
+  }
+  .work-commands :deep(.ui-link .lg-glass) {
+    display: grid;
+    align-items: center;
+  }
+  .work-commands :deep(.ui-link-content) {
+    white-space: nowrap;
+  }
+}
+.private-panel .private-actions {
+  margin-top: 18px;
 }
 .private-description {
   white-space: pre-wrap;
@@ -256,16 +355,10 @@ async function grant(isPreview: boolean) {
   .private-panel {
     padding: 20px;
   }
-  .private-hero {
-    align-items: start;
-    gap: 16px;
-    flex-direction: column;
+  .private-byline {
+    font-size: 0.8125rem;
   }
-  .private-hero > img {
-    width: 100px;
-    height: 100px;
-  }
-  .private-actions .btn {
+  .private-actions :deep(.btn) {
     min-height: 44px;
   }
 }

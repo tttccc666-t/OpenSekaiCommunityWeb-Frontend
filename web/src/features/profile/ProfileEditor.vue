@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 
@@ -11,6 +13,8 @@ import { useProfile } from './useProfile';
 
 const account = useAccount(),
   profile = useProfile();
+// The page header follows confirmed server data, never a pending local file.
+defineExpose({ savedBanner: computed(() => profile.data.value?.bannerUrl) });
 const username = ref(''),
   bio = ref(''),
   notice = ref(''),
@@ -75,7 +79,7 @@ async function save() {
     /[\u0000-\u001f\u007f]/.test(username.value) ||
     Array.from(bio.value).length > 2000
   ) {
-    localError.value = '昵称需为 1–32 个字符且不能换行，简介最多 2000 字。';
+    localError.value = tr('昵称需为 1–32 个字符且不能换行，简介最多 2000 字。');
     return;
   }
   if (await profile.save(username.value.trim(), bio.value.trim())) {
@@ -85,7 +89,7 @@ async function save() {
       username.value = profile.data.value.username;
       bio.value = profile.data.value.bio;
     }
-    notice.value = '个人资料已保存。';
+    notice.value = tr('个人资料已保存。');
   }
 }
 async function upload(kind: ProfileMedia) {
@@ -95,7 +99,7 @@ async function upload(kind: ProfileMedia) {
   notice.value = '';
   if (await profile.upload(kind, file)) {
     clearMedia(kind);
-    notice.value = kind === 'avatar' ? '头像已保存到云端。' : '头图已保存到云端。';
+    notice.value = kind === 'avatar' ? tr('头像已保存到云端。') : tr('头图已保存到云端。');
   }
 }
 onBeforeUnmount(() => {
@@ -107,11 +111,11 @@ onBeforeUnmount(() => {
   <section v-glass-panel class="profile-editor" aria-labelledby="profile-editor-heading">
     <header class="profile-editor-header">
       <div>
-        <h2 id="profile-editor-heading"><AppIcon name="users" :size="21" />个人资料</h2>
-        <p>用一个熟悉的头像，让更多人认识你的创作。</p>
+        <h2 id="profile-editor-heading"><AppIcon name="users" :size="21" />{{ tr('个人资料') }}</h2>
+        <p>{{ tr('用一个熟悉的头像，让更多人认识你的创作。') }}</p>
       </div>
       <UiButton type="button" class="btn btn-ghost btn-sm" :disabled="locked" @click="profile.load">
-        重新加载
+        {{ tr('重新加载') }}
       </UiButton>
     </header>
     <p v-if="notice" class="profile-message profile-success" role="status">
@@ -121,7 +125,7 @@ onBeforeUnmount(() => {
       {{ localError || profile.error.value }}
     </p>
     <p v-if="profile.pending.value && !profile.data.value" class="profile-message" role="status">
-      <span class="loading loading-spinner loading-sm" />正在加载个人资料…
+      <span class="loading loading-spinner loading-sm" />{{ tr('正在加载个人资料…') }}
     </p>
     <template v-if="profile.data.value">
       <div class="profile-media-grid">
@@ -134,20 +138,20 @@ onBeforeUnmount(() => {
             />
           </div>
           <div class="profile-media-copy">
-            <h3>社区头像</h3>
-            <p>JPG、PNG、WebP · 最大 10MB</p>
+            <h3>{{ tr('社区头像') }}</h3>
+            <p>{{ tr('JPG、PNG、WebP · 最大 10MB') }}</p>
             <UiButton
               type="button"
               class="btn btn-secondary btn-sm"
               :disabled="locked"
               @click="avatarPicker?.click()"
-              ><AppIcon name="plus" :size="16" />选择图片</UiButton
+              ><AppIcon name="plus" :size="16" />{{ tr('选择图片') }}</UiButton
             >
             <input
               ref="avatarPicker"
               type="file"
               hidden
-              aria-label="选择头像图片"
+              :aria-label="tr('选择头像图片')"
               accept="image/jpeg,image/png,image/webp"
               :disabled="locked"
               @change="choose($event, 'avatar')"
@@ -162,14 +166,14 @@ onBeforeUnmount(() => {
               :disabled="locked"
               @click="upload('avatar')"
             >
-              <AppIcon name="upload" :size="16" />上传头像</UiButton
+              <AppIcon name="upload" :size="16" />{{ tr('上传头像') }}</UiButton
             ><UiButton
               type="button"
               class="btn btn-ghost btn-sm"
               :disabled="locked"
               @click="clearMedia('avatar')"
             >
-              取消
+              {{ tr('取消') }}
             </UiButton>
           </div>
         </section>
@@ -178,27 +182,29 @@ onBeforeUnmount(() => {
             <img
               v-if="previews.banner || profile.data.value.bannerUrl"
               :src="previews.banner || profile.data.value.bannerUrl || ''"
-              alt="谱师主页头图预览"
+              :alt="tr('谱师主页头图预览')"
             />
-            <div v-else><AppIcon name="music" :size="28" /><span>你的创作空间</span></div>
+            <div v-else>
+              <AppIcon name="music" :size="28" /><span>{{ tr('你的创作空间') }}</span>
+            </div>
           </div>
           <div class="profile-banner-bottom">
             <div>
-              <h3>谱师主页头图</h3>
-              <p>最大 40MB，横向图片展示效果更好</p>
+              <h3>{{ tr('谱师主页头图') }}</h3>
+              <p>{{ tr('最大 40MB，横向图片展示效果更好') }}</p>
             </div>
             <UiButton
               type="button"
               class="btn btn-secondary btn-sm"
               :disabled="locked"
               @click="bannerPicker?.click()"
-              ><AppIcon name="plus" :size="16" />选择头图</UiButton
+              ><AppIcon name="plus" :size="16" />{{ tr('选择头图') }}</UiButton
             >
             <input
               ref="bannerPicker"
               type="file"
               hidden
-              aria-label="选择谱师主页头图"
+              :aria-label="tr('选择谱师主页头图')"
               accept="image/jpeg,image/png,image/webp"
               :disabled="locked"
               @change="choose($event, 'banner')"
@@ -213,32 +219,32 @@ onBeforeUnmount(() => {
               :disabled="locked"
               @click="upload('banner')"
             >
-              <AppIcon name="upload" :size="16" />上传头图</UiButton
+              <AppIcon name="upload" :size="16" />{{ tr('上传头图') }}</UiButton
             ><UiButton
               type="button"
               class="btn btn-ghost btn-sm"
               :disabled="locked"
               @click="clearMedia('banner')"
             >
-              取消
+              {{ tr('取消') }}
             </UiButton>
           </div>
         </section>
       </div>
       <div v-if="profile.busy.value" class="profile-progress" role="status" aria-live="polite">
-        <span>{{ profile.stage.value }}</span
+        <span>{{ tr(profile.stage.value) }}</span
         ><progress
           v-if="profile.stage.value !== '正在保存资料'"
           class="progress progress-primary"
           :value="profile.progress.value"
           max="100"
-        /><small v-if="profile.stage.value === '正在验证并保存到云端'"
-          >文件已传输完成，正在检查云端文件。请稍候。</small
-        >
+        /><small v-if="profile.stage.value === '正在验证并保存到云端'">{{
+          tr('文件已传输完成，正在检查云端文件。请稍候。')
+        }}</small>
       </div>
       <form class="profile-text-form" @submit.prevent="save">
         <label
-          >昵称
+          >{{ tr('昵称') }}
           <div class="profile-label-count">{{ Array.from(username).length }} / 32</div>
           <input
             v-model="username"
@@ -248,20 +254,24 @@ onBeforeUnmount(() => {
             :disabled="locked"
             autocomplete="nickname" /></label
         ><label
-          >个人简介<span class="profile-label-count">{{ Array.from(bio).length }} / 2000</span
+          >{{ tr('个人简介')
+          }}<span class="profile-label-count">{{ Array.from(bio).length }} / 2000</span
           ><textarea
             v-model="bio"
             class="textarea"
             rows="5"
             maxlength="4000"
             :disabled="locked"
-            placeholder="介绍一下你的创作风格、喜欢的曲风，或想对玩家说的话。"
+            :placeholder="tr('介绍一下你的创作风格、喜欢的曲风，或想对玩家说的话。')"
           />
         </label>
         <footer>
           <p>
-            头像和头图会公开展示，请勿上传敏感图片。图片直接存储在私有
-            OSS，不占用本站持久化文件空间。
+            {{
+              tr(
+                '头像和头图会公开展示，请勿上传敏感图片。图片直接存储在私有 OSS，不占用本站持久化文件空间。',
+              )
+            }}
           </p>
           <UiButton
             variant="filled"
@@ -269,7 +279,9 @@ onBeforeUnmount(() => {
             class="btn btn-primary"
             :disabled="locked || !dirty"
           >
-            <AppIcon name="check" :size="18" />{{ profile.busy.value ? '正在处理…' : '保存资料' }}
+            <AppIcon name="check" :size="18" />{{
+              profile.busy.value ? tr('正在处理…') : tr('保存资料')
+            }}
           </UiButton>
         </footer>
       </form>

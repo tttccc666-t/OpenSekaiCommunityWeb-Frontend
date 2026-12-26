@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, useId } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import { cssBytes, cssLimit, parseCampaignCss } from '../community/campaignCss';
@@ -23,19 +25,25 @@ const sample = `.section-1 {
   <details class="sheet">
     <summary>
       <span class="row">
-        <AppIcon name="layers" :size="17" />自定义 CSS
+        <AppIcon name="layers" :size="17" />{{ tr('自定义 CSS') }}
         <small :class="{ error: sheet.error }">
           {{
-            sheet.error ? '待修正' : sheet.rules.length ? sheet.rules.length + ' 条规则' : '可选'
+            sheet.error
+              ? tr('待修正')
+              : sheet.rules.length
+                ? sheet.rules.length + ' ' + tr('条规则')
+                : tr('可选')
           }}
         </small>
       </span>
     </summary>
     <div class="workspace">
-      <p>样式表优先于基础排版。修改后可在下方预览，清空即可恢复。</p>
+      <p>{{ tr('样式表优先于基础排版。修改后可在下方预览，清空即可恢复。') }}</p>
       <div class="row">
-        <label :for="id">宣传页样式表</label>
-        <button v-if="!value?.trim()" type="button" @click="value = sample">填入示例</button>
+        <label :for="id">{{ tr('宣传页样式表') }}</label>
+        <button v-if="!value?.trim()" type="button" @click="value = sample">
+          {{ tr('填入示例') }}
+        </button>
         <small>{{ size }} / {{ cssLimit }} B</small>
       </div>
       <textarea
@@ -54,13 +62,14 @@ const sample = `.section-1 {
       />
       <p v-if="sheet.error" class="error" role="alert">{{ sheet.error }}</p>
       <p :id="id + '-help'">
-        首屏 <code>.hero</code>、文字标题 <code>.title</code>、宣传语 <code>.tagline</code>、段落
-        <code>.section</code>。用 <code>.section-2 .heading</code> 指定第 2 段标题，正文用
-        <code>.body</code>，插图用 <code>.illustration</code>。
+        {{ tr('首屏') }} <code>.hero</code>{{ tr('、文字标题') }} <code>.title</code
+        >{{ tr('、宣传语') }} <code>.tagline</code>{{ tr('、段落') }} <code>.section</code
+        >{{ tr('。用') }} <code>.section-2 .heading</code> {{ tr('指定第 2 段标题，正文用') }}
+        <code>.body</code>{{ tr('，插图用') }} <code>.illustration</code>。
       </p>
       <p>
-        支持配色、渐变、字体、边框、阴影、内边距和
-        <code>@media (max-width: 640px)</code>。不支持外链、定位和脚本。
+        {{ tr('支持配色、渐变、字体、边框、阴影、内边距和') }}
+        <code>@media (max-width: 640px)</code>{{ tr('。不支持外链、定位和脚本。') }}
       </p>
     </div>
   </details>

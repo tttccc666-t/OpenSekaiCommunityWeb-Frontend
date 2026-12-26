@@ -19,7 +19,7 @@ import {
   Slider,
   Switch,
 } from 'glisse';
-import { iconPaths } from '../../components/iconPaths';
+import { iconPathProps } from '../../components/iconPaths';
 import {
   safeGlisseAttributes,
   type GlisseControlController,
@@ -43,7 +43,7 @@ function icon(name: string | undefined): ReactNode {
       strokeLinejoin: 'round',
       'aria-hidden': true,
     },
-    createElement('path', { d: iconPaths[name] ?? iconPaths.info }),
+    createElement('path', iconPathProps(name)),
   );
 }
 

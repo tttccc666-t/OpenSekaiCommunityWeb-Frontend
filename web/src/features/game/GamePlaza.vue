@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
+import { levelLabel } from '../catalog/types';
 import { vGlassPanel } from '../glass/glassPanel';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -175,14 +178,29 @@ const songs = computed(
 const quickDifficulty = computed(() =>
   filter.difficulty_mode === 'type'
     ? filter.difficulty
-    : filter.difficulty_mode === 'level'
+    : filter.difficulty_mode === 'level' || filter.difficulty_mode === 'estimate'
       ? 'level'
       : '',
 );
 const difficultyOptions = computed(() => [
-  { value: '', label: '全部难度' },
-  ...(filter.difficulty_mode === 'level'
-    ? [{ value: 'level', label: `定数 ${filter.level_min}–${filter.level_max}`, disabled: true }]
+  {
+    value: '',
+    get label() {
+      return tr('全部难度');
+    },
+  },
+  ...(filter.difficulty_mode === 'level' || filter.difficulty_mode === 'estimate'
+    ? [
+        {
+          value: 'level',
+          label: tr(
+            filter.difficulty_mode === 'estimate' ? '估计难度 {0}–{1}' : '定数 {0}–{1}',
+            filter.level_min,
+            filter.level_max,
+          ),
+          disabled: true,
+        },
+      ]
     : []),
   ...difficulties.map((value) => ({ value, label: value.toUpperCase() })),
 ]);
@@ -203,14 +221,14 @@ async function load() {
 function apply() {
   validation.value = '';
   if (
-    filter.difficulty_mode === 'level' &&
+    (filter.difficulty_mode === 'level' || filter.difficulty_mode === 'estimate') &&
     (!Number.isInteger(filter.level_min) ||
       !Number.isInteger(filter.level_max) ||
       filter.level_min < 1 ||
       filter.level_max > MAX_CHART_LEVEL ||
       filter.level_min > filter.level_max)
   ) {
-    validation.value = '请输入有效的整数定数区间，最低值不能大于最高值。';
+    validation.value = tr('请输入有效的整数定数区间，最低值不能大于最高值。');
     return;
   }
   const query = filterQuery(filter);
@@ -312,27 +330,27 @@ onBeforeUnmount(() => {
   <section
     class="game-plaza"
     :class="{ 'is-glass': surfaceStyle === 'glass' }"
-    aria-label="游戏风格谱面广场"
+    :aria-label="tr('游戏风格谱面广场')"
     :data-palette="palette"
   >
     <header class="game-plaza-heading">
-      <h1 class="sr-only">谱面广场</h1>
+      <h1 class="sr-only">{{ tr('谱面广场') }}</h1>
       <GlisseControl
         v-if="surfaceStyle === 'glass'"
         kind="segmented"
-        label="谱面浏览方式"
+        :label="tr('谱面浏览方式')"
         :model-value="random ? 'random' : 'all'"
         :items="[
-          { value: 'all', label: '全部谱面' },
-          { value: 'random', label: '随机推荐' },
+          { value: 'all', label: tr('全部谱面') },
+          { value: 'random', label: tr('随机推荐') },
         ]"
         @update:model-value="(value) => (random = value === 'random')"
       />
-      <div v-else class="game-mode-tabs" role="group" aria-label="谱面浏览方式">
+      <div v-else class="game-mode-tabs" role="group" :aria-label="tr('谱面浏览方式')">
         <button :aria-pressed="!random" :class="{ active: !random }" @click="random = false">
-          全部谱面</button
+          {{ tr('全部谱面') }}</button
         ><button :aria-pressed="random" :class="{ active: random }" @click="random = true">
-          <AppIcon name="shuffle" :size="16" />随机推荐
+          <AppIcon name="shuffle" :size="16" />{{ tr('随机推荐') }}
         </button>
       </div>
       <div class="game-toolbar">
@@ -346,11 +364,11 @@ onBeforeUnmount(() => {
             id="catalog-search"
             v-model="filter.q"
             kind="search"
-            label="搜索曲名、谱师或标签"
+            :label="tr('搜索曲名、谱师或标签')"
             :max-length="100"
-            placeholder="曲名、谱师或 #标签"
+            :placeholder="tr('曲名、谱师或 #标签')"
           />
-          <GlisseControl kind="button" label="搜索" type="submit" variant="filled" />
+          <GlisseControl kind="button" :label="tr('搜索')" type="submit" variant="filled" />
         </form>
         <form v-else class="game-search" role="search" @submit.prevent="apply">
           <AppIcon name="search" /><input
@@ -358,9 +376,9 @@ onBeforeUnmount(() => {
             v-model="filter.q"
             type="search"
             maxlength="100"
-            placeholder="曲名、谱师或 #标签"
-            aria-label="搜索曲名、谱师或标签"
-          /><button class="game-submit" type="submit" aria-label="搜索">
+            :placeholder="tr('曲名、谱师或 #标签')"
+            :aria-label="tr('搜索曲名、谱师或标签')"
+          /><button class="game-submit" type="submit" :aria-label="tr('搜索')">
             <AppIcon name="arrow" :size="18" />
           </button>
         </form>
@@ -368,7 +386,7 @@ onBeforeUnmount(() => {
           v-if="surfaceStyle === 'glass'"
           class="game-glass-difficulty"
           kind="select"
-          label="难度快捷筛选"
+          :label="tr('难度快捷筛选')"
           :model-value="quickDifficulty"
           :items="difficultyOptions"
           @update:model-value="difficulty"
@@ -376,7 +394,7 @@ onBeforeUnmount(() => {
         <GlisseControl
           v-if="surfaceStyle === 'glass'"
           kind="button"
-          label="筛选与排序"
+          :label="tr('筛选与排序')"
           icon="filter"
           aria-haspopup="dialog"
           :aria-expanded="filtersOpen"
@@ -390,13 +408,15 @@ onBeforeUnmount(() => {
           @keydown.esc.prevent="cancelFilters"
         >
           <summary
-            aria-label="筛选与排序"
-            title="筛选与排序"
+            :aria-label="tr('筛选与排序')"
+            :title="tr('筛选与排序')"
             :class="{
               filtered:
                 filter.zone !== 'all' ||
                 filter.sort !== 'new' ||
-                filter.difficulty_mode === 'level',
+                filter.difficulty_mode === 'level' ||
+                filter.difficulty_mode === 'estimate' ||
+                !!filter.trait,
             }"
           >
             <AppIcon name="filter" :size="22" />
@@ -408,19 +428,23 @@ onBeforeUnmount(() => {
         v-if="surfaceStyle === 'glass'"
         v-model:open="filtersOpen"
         :kind="mobile ? 'sheet' : 'modal'"
-        title="筛选与排序"
+        :title="tr('筛选与排序')"
         class="game-glass-filter-overlay"
       >
         <GameFilterFields v-model="draft" :validation="validation" @apply="applyDraft" />
       </GlisseSurface>
 
-      <div v-if="surfaceStyle !== 'glass'" class="game-difficulty-tabs" aria-label="难度快捷筛选">
+      <div
+        v-if="surfaceStyle !== 'glass'"
+        class="game-difficulty-tabs"
+        :aria-label="tr('难度快捷筛选')"
+      >
         <button
           :aria-pressed="filter.difficulty_mode === 'none'"
           :class="{ active: filter.difficulty_mode === 'none' }"
           @click="difficulty('')"
         >
-          全部</button
+          {{ tr('全部') }}</button
         ><button
           v-for="item in difficulties"
           :key="item"
@@ -443,7 +467,7 @@ onBeforeUnmount(() => {
           v-if="surfaceStyle === 'glass'"
           v-model="allRandomZones"
           kind="switch"
-          label="包含全部分区"
+          :label="tr('包含全部分区')"
           @update:model-value="load"
         /><input
           v-else
@@ -451,28 +475,28 @@ onBeforeUnmount(() => {
           type="checkbox"
           class="checkbox checkbox-sm"
           @change="load"
-        />包含全部分区</label
-      ><span>默认从上架区抽取最多 5 首不重复谱面</span
+        />{{ tr('包含全部分区') }}</label
+      ><span>{{ tr('默认从上架区抽取最多 5 首不重复谱面') }}</span
       ><UiButton
         class="btn btn-sm"
         :disabled="catalog.pending.value"
         :loading="catalog.pending.value"
         @click="load"
       >
-        <AppIcon name="shuffle" />重新抽取
+        <AppIcon name="shuffle" />{{ tr('重新抽取') }}
       </UiButton>
     </div>
     <div class="game-selector">
       <section
         ref="songList"
         class="game-song-list"
-        aria-label="谱面列表"
+        :aria-label="tr('谱面列表')"
         :aria-busy="catalog.pending.value"
       >
         <div v-if="catalog.error.value" class="game-list-state" role="alert">
           <AppIcon name="info" :size="28" />
           <p>{{ catalog.error.value }}</p>
-          <UiButton class="btn" @click="load">重新加载</UiButton>
+          <UiButton class="btn" @click="load">{{ tr('重新加载') }}</UiButton>
         </div>
         <template v-else-if="songs.length"
           ><article
@@ -491,12 +515,12 @@ onBeforeUnmount(() => {
             <button
               class="game-song-select"
               :aria-pressed="selected?.id === row.id"
-              :aria-label="`选择 ${primary}`"
+              :aria-label="tr('选择 {0}', primary)"
               @click="choose(row)"
               @keydown.up.prevent="moveSelection(index - 1)"
               @keydown.down.prevent="moveSelection(index + 1)"
               :title="[primary, secondary, subtitle].filter(Boolean).join(' · ')"
-              :aria-description="row.difficulty.toUpperCase() + ' · ' + row.playLevel"
+              :aria-description="row.difficulty.toUpperCase() + ' · ' + levelLabel(row)"
             ></button>
             <div class="game-song-layout">
               <div class="game-jacket-stack">
@@ -504,7 +528,7 @@ onBeforeUnmount(() => {
                   ><small>{{
                     row.difficulty === 'append' ? 'APD' : row.difficulty.toUpperCase().slice(0, 3)
                   }}</small
-                  >{{ row.playLevel }}</span
+                  >{{ levelLabel(row) }}</span
                 ><span class="game-song-jacket" aria-hidden="true">
                   <CoverImage :src="row.coverUrl">
                     <AppIcon name="music" :size="24" />
@@ -524,8 +548,8 @@ onBeforeUnmount(() => {
                   :title="row.eventGroup.title"
                   ><AppIcon name="trophy" :size="14" />{{
                     row.eventGroup.count > 1
-                      ? '同曲合集 · ' + row.eventGroup.count + ' 谱'
-                      : '查看活动'
+                      ? tr('同曲合集 ·') + ' ' + row.eventGroup.count + ' ' + tr('谱')
+                      : tr('查看活动')
                   }}<AppIcon name="arrow" :size="14" /></RouterLink
                 ><span class="game-song-subtitle" v-else-if="subtitle">{{ subtitle }}</span
                 ><span class="game-song-meta"
@@ -533,7 +557,7 @@ onBeforeUnmount(() => {
                   ><span><AppIcon name="heart" :size="14" />{{ row.likes }}</span
                   ><span
                     ><AppIcon name="star" :size="14" />{{
-                      row.ratingAverage?.toFixed(1) ?? '暂无'
+                      row.ratingAverage?.toFixed(1) ?? tr('暂无')
                     }}</span
                   >
                   <RouterLink class="game-song-author" :to="`/artist?id=${row.author.id}`"
@@ -542,17 +566,21 @@ onBeforeUnmount(() => {
                       :name="row.author.username"
                       :verification="row.author.verificationType"
                       :size="20"
-                    /><span>{{ row.author.username }}</span></RouterLink
+                    /><span
+                      :title="[row.author, ...row.cocreators].map((p) => p.username).join('、')"
+                      >{{ row.author.username
+                      }}{{ row.cocreators.length ? ' +' + row.cocreators.length : '' }}</span
+                    ></RouterLink
                   >
                 </span>
                 <button
                   v-if="selected?.id === row.id"
                   type="button"
                   class="game-pane-jump"
-                  aria-label="跳到所选谱面预览"
+                  :aria-label="tr('跳到所选谱面预览')"
                   @click="jumpBetweenPanes(true)"
                 >
-                  <AppIcon name="play" :size="14" /> 预览
+                  <AppIcon name="play" :size="14" /> {{ tr('预览') }}
                 </button>
               </div>
             </div>
@@ -561,14 +589,16 @@ onBeforeUnmount(() => {
         <div v-else class="game-list-state" role="status">
           <AppIcon name="music" :size="32" />
           <p>
-            {{ catalog.pending.value ? '正在加载谱面…' : '没有符合条件的谱面，试试放宽筛选。' }}
+            {{
+              catalog.pending.value ? tr('正在加载谱面…') : tr('没有符合条件的谱面，试试放宽筛选。')
+            }}
           </p>
         </div>
         <div v-if="!random && catalog.result.value && pages > 1" class="game-pagination">
           <UiButton
             class="btn btn-circle"
             :disabled="page <= 1 || catalog.pending.value"
-            aria-label="上一页"
+            :aria-label="tr('上一页')"
             @click="go(page - 1)"
           >
             <AppIcon name="arrow" class="rotate-arrow" /></UiButton
@@ -576,20 +606,20 @@ onBeforeUnmount(() => {
           ><UiButton
             class="btn btn-circle"
             :disabled="page >= pages || catalog.pending.value"
-            aria-label="下一页"
+            :aria-label="tr('下一页')"
             @click="go(page + 1)"
           >
             <AppIcon name="arrow" />
           </UiButton>
           <form @submit.prevent="go(jump)">
-            <label for="game-jump">跳至</label
+            <label for="game-jump">{{ tr('跳至') }}</label
             ><GlisseControl
               v-if="surfaceStyle === 'glass'"
               id="game-jump"
               v-model="jump"
               kind="input"
               type="number"
-              label="跳转页码"
+              :label="tr('跳转页码')"
               :min="1"
               :max="pages"
               required
@@ -603,18 +633,18 @@ onBeforeUnmount(() => {
               min="1"
               :max="pages"
               required
-            /><UiButton class="btn btn-sm" type="submit">前往</UiButton>
+            /><UiButton class="btn btn-sm" type="submit">{{ tr('前往') }}</UiButton>
           </form>
         </div>
       </section>
-      <aside ref="previewPanel" tabindex="-1" class="game-deck" aria-label="所选谱面预览">
+      <aside ref="previewPanel" tabindex="-1" class="game-deck" :aria-label="tr('所选谱面预览')">
         <div v-glass-panel class="game-chart-panel">
           <header>
             <button
               v-if="selected"
               type="button"
               class="game-pane-back"
-              aria-label="返回所选曲目"
+              :aria-label="tr('返回所选曲目')"
               @click="jumpBetweenPanes(false)"
             >
               <AppIcon name="chevron-left" />
@@ -625,10 +655,10 @@ onBeforeUnmount(() => {
                 [selectedTitles?.primary, selectedTitles?.secondary].filter(Boolean).join(' · ')
               "
             >
-              {{ selectedTitles?.primary ?? '谱面预览' }}
+              {{ selectedTitles?.primary ?? tr('谱面预览') }}
             </h2>
             <span v-if="selected"
-              >{{ selected.difficulty.toUpperCase() }} · {{ selected.playLevel }}</span
+              >{{ selected.difficulty.toUpperCase() }} · {{ levelLabel(selected) }}</span
             >
           </header>
           <template v-if="selectedDetail">
@@ -638,9 +668,9 @@ onBeforeUnmount(() => {
               :time="previewTime"
               @seek="seekPreview"
             />
-            <p v-if="!song" class="game-panel-note">此谱面暂时没有可试听的音频。</p>
+            <p v-if="!song" class="game-panel-note">{{ tr('此谱面暂时没有可试听的音频。') }}</p>
             <UiButton v-else-if="!preview.smooth.value" class="btn" @click="preview.toggle(song)">
-              <AppIcon name="music" :size="18" />试听所选谱面
+              <AppIcon name="music" :size="18" />{{ tr('试听所选谱面') }}
             </UiButton>
           </template>
           <div v-else class="game-list-state" role="status">
@@ -648,8 +678,8 @@ onBeforeUnmount(() => {
             <p>
               {{
                 detail.pending.value
-                  ? '正在读取所选谱面…'
-                  : detail.error.value || '选择一首谱面开始预览'
+                  ? tr('正在读取所选谱面…')
+                  : detail.error.value || tr('选择一首谱面开始预览')
               }}
             </p>
             <UiButton
@@ -657,29 +687,29 @@ onBeforeUnmount(() => {
               class="btn"
               @click="detail.load(selected.id)"
             >
-              重新读取
+              {{ tr('重新读取') }}
             </UiButton>
           </div>
         </div>
         <template v-if="selectedDetail">
           <div class="game-chart-actions">
             <UiLink class="btn btn-outline" :to="`/chart?id=${selectedDetail.chart.id}`"
-              ><AppIcon name="music" />谱面详情</UiLink
+              ><AppIcon name="music" />{{ tr('谱面详情') }}</UiLink
             ><UiLink
               class="btn btn-primary"
               variant="filled"
               :to="`/preview?id=${selectedDetail.chart.id}`"
               target="_blank"
               rel="noopener noreferrer"
-              title="在新标签页打开 WebSekai"
-              ><AppIcon name="play" />3D 预览</UiLink
+              :title="tr('在新标签页打开 WebSekai')"
+              ><AppIcon name="play" />{{ tr('3D 预览') }}</UiLink
             ><UiButton
               class="btn btn-outline"
               :disabled="download.pending.value"
               :loading="download.pending.value"
               @click="download.prepare(selectedDetail.chart.id)"
             >
-              <AppIcon name="download" />准备下载
+              <AppIcon name="download" />{{ tr('准备下载') }}
             </UiButton>
           </div>
           <p v-if="download.error.value" class="inline-error" role="alert">
@@ -693,13 +723,13 @@ onBeforeUnmount(() => {
             :href="download.result.value.url"
             rel="noreferrer"
             referrerpolicy="no-referrer"
-            >下载谱面 ZIP（链接短期有效）</UiLink
+            >{{ tr('下载谱面 ZIP（链接短期有效）') }}</UiLink
           >
         </template>
         <footer class="game-panel-note">
-          {{
-            autoplayPreview ? '点击歌曲后从中段试听；' : '选择谱面后可手动试听；'
-          }}拖动纵向谱面可跳转。<a :href="sourceUrl" download>前端源码 ZIP · AGPL-3.0</a>
+          {{ autoplayPreview ? tr('点击歌曲后从中段试听；') : tr('选择谱面后可手动试听；')
+          }}{{ tr('拖动纵向谱面可跳转。')
+          }}<a :href="sourceUrl" download>{{ tr('前端源码 ZIP · AGPL-3.0') }}</a>
         </footer>
       </aside>
     </div>

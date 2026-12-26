@@ -1,8 +1,10 @@
+import { tr } from '../../i18n';
 import { usePlaybackFocus } from '../../lib/playbackFocus';
 import { ref, computed, onBeforeUnmount, watch, type Ref } from 'vue';
 import { meterGrid, type Clock, type Meter } from './engine/timing';
 import type { HitCue, sustainIndex } from './editor/audition';
-import { playHit, prepareHits, sustainVoices } from './editor/hitAudio';
+import type { SkinId } from './editor/noteSkins';
+import { playHit, prepareHits, sustainVoices, primeBank, warmHits } from './editor/hitAudio';
 
 interface Loop {
   start: number;
@@ -15,6 +17,7 @@ export interface Audition {
   scoreLength?: Ref<number>;
   music: Ref<number>;
   effects: Ref<number>;
+  skin?: Ref<SkinId>;
   cues: Ref<(from: number, until: number) => HitCue[]>;
   sustain: Ref<ReturnType<typeof sustainIndex>>;
 }
@@ -93,7 +96,20 @@ export function useTransport(
     bus: GainNode | undefined,
     hitBus: GainNode | undefined,
     sustained: ReturnType<typeof sustainVoices> | undefined;
+  let sustainedSkin: SkinId | undefined;
   if (audition) {
+    if (audition.skin)
+      watch(
+        [audition.skin, audition.effects],
+        ([skin, level]) => {
+          if (level) void warmHits(skin);
+          if (sustained && (!level || sustainedSkin !== skin)) {
+            sustained.stop();
+            sustained = undefined;
+          }
+        },
+        { immediate: true },
+      );
     watch(audition.music, (level) => {
       if (musicBus && context)
         musicBus.gain.setTargetAtTime(level / 100, context.currentTime, 0.012);
@@ -113,7 +129,7 @@ export function useTransport(
   async function auditionHit(cue: HitCue) {
     if (!audition?.effects.value || !cue.gain || playing.value) return;
     if (typeof AudioContext === 'undefined') {
-      playError.value = '当前浏览器没有 Web Audio，编辑和静音预览仍可使用。';
+      playError.value = tr('当前浏览器没有 Web Audio，编辑和静音预览仍可使用。');
       return;
     }
     const id = serial;
@@ -121,10 +137,10 @@ export function useTransport(
       const ctx = (context ??= new AudioContext({ latencyHint: 'interactive' }));
       if (ctx.state !== 'running') await ctx.resume();
       if (id !== serial || playing.value || !audition.effects.value) return;
-      playHit(ctx, hitOutput(ctx), cue, ctx.currentTime);
+      playHit(ctx, hitOutput(ctx), cue, ctx.currentTime, audition.skin?.value);
     } catch {
       // A blocked audio context must not prevent editing.
-      if (id === serial) playError.value = '打击音效不可用，请检查浏览器音频权限。';
+      if (id === serial) playError.value = tr('打击音效不可用，请检查浏览器音频权限。');
     }
   }
   let start = 0,
@@ -198,8 +214,10 @@ export function useTransport(
     const end = cursor.value + 0.16 * rate;
     if (context && audition && audition.effects.value > 0) {
       const level = audition.sustain.value(cursor.value);
-      if (!sustained && (level?.gold || level?.normal))
-        sustained = sustainVoices(context, hitOutput(context));
+      if (!sustained && (level?.gold || level?.normal)) {
+        sustainedSkin = audition.skin?.value;
+        sustained = sustainVoices(context, hitOutput(context), sustainedSkin);
+      }
       sustained?.mix(level?.normal ?? 0, level?.gold ?? 0);
       const to = loop ? Math.min(end, loop.end) : end;
       const hits = audition.cues.value(scheduledUntil, to);
@@ -214,7 +232,13 @@ export function useTransport(
         if (at >= cursor.value - 0.02 && at < duration.value) {
           for (let k = i; k < last; k++) {
             const cue = hits[k];
-            playHit(context, hitOutput(context), { ...cue, gain: cue.gain * scale }, when);
+            playHit(
+              context,
+              hitOutput(context),
+              { ...cue, gain: cue.gain * scale },
+              when,
+              audition.skin?.value,
+            );
           }
         }
         i = last;
@@ -255,7 +279,7 @@ export function useTransport(
       if (typeof AudioContext === 'undefined' && audition && !audio.value) {
         start = performance.now() / 1000 - cursor.value / rate;
         playing.value = true;
-        playError.value = '当前浏览器没有 Web Audio，正在静音预览。';
+        playError.value = tr('当前浏览器没有 Web Audio，正在静音预览。');
         draw();
         return;
       }
@@ -266,7 +290,9 @@ export function useTransport(
         const initialHits = audition.cues.value(cursor.value, cursor.value + 0.16 * rate);
         if (audition.effects.value) {
           audition.sustain.value(cursor.value);
-          prepareHits(ctx, initialHits);
+          if (audition.skin) await primeBank(audition.skin.value);
+          if (id !== serial || !(duration.value > 0)) return;
+          prepareHits(ctx, initialHits, audition.skin?.value);
         }
       }
       bus = ctx.createGain();
@@ -299,7 +325,7 @@ export function useTransport(
     } catch {
       if (id === serial) {
         pause();
-        playError.value = '无法播放，请检查浏览器音频权限。';
+        playError.value = tr('无法播放，请检查浏览器音频权限。');
       }
     }
   }

@@ -1,13 +1,24 @@
+import { tr } from '../../i18n';
 import { parseDownloadGrant, parsePreviewGrant } from '../charts/distribution';
-export type WorkspaceView = 'mine' | 'invitations' | 'members' | 'users';
+export type WorkspaceView = 'mine' | 'invitations' | 'members' | 'users' | 'candidates';
 export type MemberStatus = 'pending' | 'accepted' | 'declined' | 'left' | 'removed';
 export type WorkspaceAction = 'visibility' | 'invite' | 'remove' | 'respond' | 'leave';
 export const memberLabels: Record<MemberStatus, string> = {
-  pending: '待接受',
-  accepted: '已接受',
-  declined: '已拒绝',
-  left: '已退出',
-  removed: '已撤销',
+  get pending() {
+    return tr('待接受');
+  },
+  get accepted() {
+    return tr('已接受');
+  },
+  get declined() {
+    return tr('已拒绝');
+  },
+  get left() {
+    return tr('已退出');
+  },
+  get removed() {
+    return tr('已撤销');
+  },
 };
 export interface WorkspaceChart {
   id: number;
@@ -16,6 +27,7 @@ export interface WorkspaceChart {
   description: string;
   difficulty: string;
   playLevel: number;
+  isPlus?: boolean;
   status: 'published' | 'draft';
   zone: string;
   revision: number;
@@ -78,6 +90,7 @@ export interface WorkspaceDetail {
   description: string;
   difficulty: string;
   playLevel: number;
+  isPlus?: boolean;
   zone: string;
   status: 'published' | 'draft';
   owner: WorkspaceUser;
@@ -109,7 +122,7 @@ const token = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{6
 const memberStatus = (v: unknown): v is MemberStatus =>
   typeof v === 'string' && Object.hasOwn(memberLabels, v);
 function invalid(): never {
-  throw new Error('作品管理数据格式异常，请重新加载。');
+  throw new Error(tr('作品管理数据格式异常，请重新加载。'));
 }
 function detailLink(v: unknown, id: number, nullable = false) {
   return (nullable && v === null) || v === `/next/my-chart?id=${id}`;
@@ -198,7 +211,8 @@ export function parseWorkspace<V extends WorkspaceView>(
     !(value.chart === null || chart(value.chart))
   )
     invalid();
-  if ((view === 'mine' || view === 'invitations') && value.chart !== null) invalid();
+  if ((view === 'mine' || view === 'invitations' || view === 'candidates') && value.chart !== null)
+    invalid();
   if (
     (view === 'members' || view === 'users') &&
     (!chart(value.chart) || value.chart.id !== chartId)

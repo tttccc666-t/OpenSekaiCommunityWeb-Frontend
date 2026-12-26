@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export interface DownloadGrant {
   chartId: number;
   url: string;
@@ -45,7 +46,7 @@ function destination(value: string): URL | null {
 /** Signatures are ephemeral capability URLs. Only the exact reviewed private
  * bucket and the current chart's ZIP grant may become a download navigation. */
 export function parseDownloadGrant(value: unknown, id: number): DownloadGrant {
-  const invalid = () => new Error('下载链接格式异常，请稍后重试。');
+  const invalid = () => new Error(tr('下载链接格式异常，请稍后重试。'));
   if (!base(value, id)) throw invalid();
   const url = destination(value.url);
   if (
@@ -65,7 +66,7 @@ export function parseDownloadGrant(value: unknown, id: number): DownloadGrant {
 
 /** Only a server-issued WebSekai URL may become the new tab's destination. */
 export function parsePreviewGrant(value: unknown, id: number): PreviewGrant {
-  const invalid = () => new Error('预览链接格式异常，请稍后重试。');
+  const invalid = () => new Error(tr('预览链接格式异常，请稍后重试。'));
   if (
     !base(value, id) ||
     !number(value.offsetMs) ||

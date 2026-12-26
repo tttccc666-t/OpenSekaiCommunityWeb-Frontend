@@ -1,11 +1,47 @@
+import { tr } from '../i18n';
 export const accentPresets = [
-  { label: '默认主题色', value: '' },
-  { label: '晴空蓝', value: '#73B1FF' },
-  { label: '冰川青', value: '#71DDEE' },
-  { label: '薄荷绿', value: '#82E5B9' },
-  { label: '琥珀黄', value: '#F8C869' },
-  { label: '樱花粉', value: '#F29CCC' },
-  { label: '鸢尾蓝', value: '#8D9CFF' },
+  {
+    get label() {
+      return tr('默认主题色');
+    },
+    value: '',
+  },
+  {
+    get label() {
+      return tr('晴空蓝');
+    },
+    value: '#73B1FF',
+  },
+  {
+    get label() {
+      return tr('冰川青');
+    },
+    value: '#71DDEE',
+  },
+  {
+    get label() {
+      return tr('薄荷绿');
+    },
+    value: '#82E5B9',
+  },
+  {
+    get label() {
+      return tr('琥珀黄');
+    },
+    value: '#F8C869',
+  },
+  {
+    get label() {
+      return tr('樱花粉');
+    },
+    value: '#F29CCC',
+  },
+  {
+    get label() {
+      return tr('鸢尾蓝');
+    },
+    value: '#8D9CFF',
+  },
 ] as const;
 
 export function parseAccent(value: unknown): string {

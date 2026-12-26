@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { parseCampaignCss } from '../community/campaignCss';
 import { isEventDesign, type EventDesign } from '../community/eventDesign';
 import { reactive, ref, onScopeDispose } from 'vue';
@@ -16,7 +17,7 @@ type MediaKind = 'banner' | 'title';
 function artwork(kind: MediaKind, reference = '', url = '') {
   return {
     kind,
-    label: kind === 'banner' ? '活动头图' : '标题图片',
+    label: kind === 'banner' ? tr('活动头图') : tr('标题图片'),
     reference,
     url,
     error: '',
@@ -53,7 +54,7 @@ export function stageArt(art: Artwork, file: File) {
     file.size === 0 ||
     file.size > 10485760
   ) {
-    art.error = art.label + '未更换，请选择 10 MiB 内的 PNG、WebP 或 JPEG 图片。';
+    art.error = art.label + tr('未更换，请选择 10 MiB 内的 PNG、WebP 或 JPEG 图片。');
     return;
   }
   clearArt(art);
@@ -82,7 +83,7 @@ export type EventDraft = ReturnType<typeof eventDraft>;
 async function upload(art: Artwork, csrf: string, signal: AbortSignal) {
   const file = art.file;
   if (!file) return;
-  if (!crypto.subtle) throw Error('图片上传需要 HTTPS 安全环境。');
+  if (!crypto.subtle) throw Error(tr('图片上传需要 HTTPS 安全环境。'));
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
   if (signal.aborted) return;
   const data = await requestJson<{ reference: string; url: string }>(
@@ -106,7 +107,7 @@ async function upload(art: Artwork, csrf: string, signal: AbortSignal) {
     !validRef(data.reference, art.kind) ||
     !data.reference.startsWith('event:')
   )
-    throw new Error('图片上传响应异常，请重试。');
+    throw new Error(tr('图片上传响应异常，请重试。'));
   clearArt(art);
   art.reference = data.reference;
   art.url = data.url;
@@ -131,7 +132,7 @@ export function useEventDraft() {
     controller.abort();
     controller = undefined;
     uploading.value = false;
-    mediaError.value = '已停止上传，活动尚未保存。已传成功的图片可继续使用。';
+    mediaError.value = tr('已停止上传，活动尚未保存。已传成功的图片可继续使用。');
   }
   function serializeLayout() {
     const { campaign, titlePlacement, logo } = settings;
@@ -155,7 +156,7 @@ export function useEventDraft() {
       !isTitleSlots(settings.titleSlots) ||
       (settings.titlePlacement && !isTitlePlacement(settings.titlePlacement))
     ) {
-      mediaError.value = '请检查标题图的位置和大小。';
+      mediaError.value = tr('请检查标题图的位置和大小。');
       return false;
     }
     if (settings.campaign) {
@@ -166,19 +167,19 @@ export function useEventDraft() {
         new TextEncoder().encode(serializeLayout()).length > 16384
       ) {
         mediaError.value = issue
-          ? '宣传页 CSS：' + issue
-          : '请检查宣传页文案和排版，总大小不超过 16 KiB。';
+          ? tr('宣传页 CSS：') + issue
+          : tr('请检查宣传页文案和排版，总大小不超过 16 KiB。');
         return false;
       }
     }
     const images = [settings.banner, settings.logo];
     if (images.some((art) => !validRef(art.reference, art.kind))) {
-      mediaError.value = '请使用有效的 HTTPS 图片直链。';
+      mediaError.value = tr('请使用有效的 HTTPS 图片直链。');
       return false;
     }
     if (!images.some((art) => art.file)) return true;
     if (!csrf) {
-      mediaError.value = '登录状态已失效，请重新登录。';
+      mediaError.value = tr('登录状态已失效，请重新登录。');
       return false;
     }
     const request = new AbortController();
@@ -194,12 +195,12 @@ export function useEventDraft() {
         mediaError.value =
           reason instanceof RequestError || reason instanceof Error
             ? reason.message
-            : '活动图片上传失败。';
+            : tr('活动图片上传失败。');
       return false;
     } finally {
       clearTimeout(timer);
       if (controller === request) {
-        if (signal.aborted) mediaError.value = '上传超时，活动尚未保存。请检查网络后重试。';
+        if (signal.aborted) mediaError.value = tr('上传超时，活动尚未保存。请检查网络后重试。');
         uploading.value = false;
         controller = undefined;
       }

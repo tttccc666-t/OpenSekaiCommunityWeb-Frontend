@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import { blankChart, meterGrid, type Chart } from '../engine/timing.js';
 
@@ -49,7 +50,7 @@ const points = (note: Note): Point[] =>
   note.type === 'hold' ? [note, ...note.steps, note.end] : [note];
 
 function integer(value: number) {
-  if (!Number.isSafeInteger(value)) throw Error('音符位置和宽度必须为整数。');
+  if (!Number.isSafeInteger(value)) throw Error(tr('音符位置和宽度必须为整数。'));
   return value;
 }
 
@@ -58,17 +59,17 @@ function validTick(tick: number) {
 }
 
 function checkPoint(p: Point) {
-  if (!p || !validTick(p.tick)) throw Error('音符时间超出范围。');
+  if (!p || !validTick(p.tick)) throw Error(tr('音符时间超出范围。'));
   if (integer(p.lane) < 0 || integer(p.width) < 1 || p.lane + p.width > LANES)
-    throw Error('音符超出了 12 条轨道的范围。');
-  if (!Number.isFinite(p.speed) || p.speed === 0) throw Error('音符流速必须为非零数值。');
+    throw Error(tr('音符超出了 12 条轨道的范围。'));
+  if (!Number.isFinite(p.speed) || p.speed === 0) throw Error(tr('音符流速必须为非零数值。'));
   if (
     typeof p.critical !== 'boolean' ||
     typeof p.friction !== 'boolean' ||
     !['none', 'up', 'left', 'right'].includes(p.flick) ||
     (p.ease !== undefined && !['linear', 'in', 'out'].includes(p.ease))
   )
-    throw Error('音符的方向、缓动或属性无效。');
+    throw Error(tr('音符的方向、缓动或属性无效。'));
 }
 
 export function checkNote(note: Note) {
@@ -83,7 +84,7 @@ export function checkNote(note: Note) {
       !Array.isArray(note.steps) ||
       note.end.tick <= note.tick
     )
-      throw Error('滑条的起点或终点无效。');
+      throw Error(tr('滑条的起点或终点无效。'));
     let previous = note.tick;
     for (const step of note.steps) {
       checkPoint(step);
@@ -93,28 +94,29 @@ export function checkNote(note: Note) {
         step.tick < previous ||
         step.tick > note.end.tick
       )
-        throw Error('滑条节点的顺序、类型或时间无效。');
+        throw Error(tr('滑条节点的顺序、类型或时间无效。'));
       previous = step.tick;
     }
   } else if (note.type !== 'tap' && note.type !== 'flick') {
-    throw Error('无法编辑此音符类型。');
+    throw Error(tr('无法编辑此音符类型。'));
   }
   return note;
 }
 
 function checkCapacity(notes: Note[]) {
-  if (!Array.isArray(notes)) throw Error('缺少音符列表。');
+  if (!Array.isArray(notes)) throw Error(tr('缺少音符列表。'));
   let count = notes.length;
   for (const note of notes) {
-    if (!note) throw Error('音符数据无效。');
+    if (!note) throw Error(tr('音符数据无效。'));
     if (note.type === 'hold') count += 1 + (note.steps?.length ?? 0);
-    if (count > MAX_POINTS) throw Error('制谱器最多支持 50,000 个音符节点。');
+    if (count > MAX_POINTS) throw Error(tr('制谱器最多支持 50,000 个音符节点。'));
   }
 }
 
-// Editing identifiers never leave the browser. LAN previews may lack randomUUID().
-let sequence = 0;
-const newId = () => crypto.randomUUID?.() ?? 'local-' + ++sequence;
+// Room-local stable identity, including browsers without randomUUID on a LAN.
+const newId = () =>
+  crypto.randomUUID?.() ??
+  'local-' + Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
 
 export function asEditorChart(chart: Chart): EditorChart {
   if (
@@ -122,12 +124,12 @@ export function asEditorChart(chart: Chart): EditorChart {
       (s) => typeof s !== 'string',
     )
   )
-    throw Error('谱面标题、谱师和曲师必须是文字。');
+    throw Error(tr('谱面标题、谱师和曲师必须是文字。'));
   if (
     !Number.isFinite(chart?.metadata?.offset_ms) ||
     !Number.isSafeInteger(chart.metadata.music_id)
   )
-    throw Error('谱面偏移或乐曲编号无效。');
+    throw Error(tr('谱面偏移或乐曲编号无效。'));
   if (
     !Array.isArray(chart.bpms) ||
     chart.bpms[0]?.tick !== 0 ||
@@ -140,7 +142,7 @@ export function asEditorChart(chart: Chart): EditorChart {
         (i > 0 && b.tick <= chart.bpms[i - 1].tick),
     )
   )
-    throw Error('变速事件或 BPM 无效。');
+    throw Error(tr('变速事件或 BPM 无效。'));
   if (
     !Array.isArray(chart.meters) ||
     chart.meters[0]?.measure !== 0 ||
@@ -155,7 +157,7 @@ export function asEditorChart(chart: Chart): EditorChart {
         (i > 0 && m.measure <= chart.meters[i - 1].measure),
     )
   )
-    throw Error('拍号或小节顺序无效。');
+    throw Error(tr('拍号或小节顺序无效。'));
   meterGrid(chart.meters);
   const source = chart.notes as Note[];
   checkCapacity(source);
@@ -180,7 +182,7 @@ export function makeNote(
   endLane = lane,
 ): Note {
   if (!['tap', 'hold', 'trace', 'flick', 'guide', 'critical'].includes(tool))
-    throw Error('请选择放置音符的工具。');
+    throw Error(tr('请选择放置音符的工具。'));
   width = clamp(integer(width), 1, LANES);
   const point: Point = {
     tick: clamp(integer(tick), 0, MAX_TICK),
@@ -199,7 +201,7 @@ export function makeNote(
     tick: clamp(integer(endTick), 0, MAX_TICK),
     lane: clamp(integer(endLane), 0, LANES - width),
   };
-  if (end.tick <= point.tick) throw Error('滑条终点必须晚于起点。');
+  if (end.tick <= point.tick) throw Error(tr('滑条终点必须晚于起点。'));
   return {
     ...point,
     id,
@@ -249,7 +251,7 @@ export function updateNote(note: Note, patch: Partial<Point>): Note {
   // Both serializers encode flick direction only at the tail of a hold.
   if (patch.flick !== undefined) {
     if (patch.flick !== 'none' && head.end.type !== 'normal')
-      throw Error('隐藏或引导滑条的终点不能添加方向。');
+      throw Error(tr('隐藏或引导滑条的终点不能添加方向。'));
     head.flick = 'none';
     head.end.flick = patch.flick;
   }
@@ -284,14 +286,14 @@ export function withNotes(chart: EditorChart, notes: Note[]): EditorChart {
         continue;
       const mask = ((1 << p.width) - 1) << p.lane;
       const used = occupied.get(p.tick) ?? 0;
-      if (check && used & mask) throw Error('此处已有音符，请换一个位置。');
+      if (check && used & mask) throw Error(tr('此处已有音符，请换一个位置。'));
       occupied.set(p.tick, used | mask);
     }
   }
   for (const note of notes) {
     checkNote(note);
     if (typeof note.id !== 'string' || !note.id || ids.has(note.id))
-      throw Error('音符编号缺失或重复。');
+      throw Error(tr('音符编号缺失或重复。'));
     ids.add(note.id);
     if (note.type === 'hold' && note.start_type === 'guide') continue;
     // Imported charts can already have stacked notes. Only reject new conflicts.
@@ -305,7 +307,8 @@ export function withNotes(chart: EditorChart, notes: Note[]): EditorChart {
 // Middle nodes are independent breakpoints in the hold. Keep them strictly within
 // the two ends for new edits while allowing legacy stacked nodes on import.
 export function putStep(hold: HoldNote, tick: number, lane: number, width: number): HoldNote {
-  if (tick <= hold.tick || tick >= hold.end.tick) throw Error('中继点必须位于长按起点和终点之间。');
+  if (tick <= hold.tick || tick >= hold.end.tick)
+    throw Error(tr('中继点必须位于长按起点和终点之间。'));
   const found = hold.steps.find((p) => p.tick === tick);
   if (found) {
     const types = ['normal', 'hidden', 'skip'] as const;
@@ -344,8 +347,8 @@ export function setGuide(note: HoldNote, on: boolean): HoldNote {
 export function splitHold(hold: HoldNote, index: number): [HoldNote, HoldNote] {
   const pivot = hold.steps[index];
   if (!pivot || pivot.tick <= hold.tick || pivot.tick >= hold.end.tick)
-    throw Error('选择长按内部的中继点进行分割。');
-  if (pivot.type === 'skip') throw Error('跳过节点并不决定曲线，请先改为普通或隐藏节点。');
+    throw Error(tr('选择长按内部的中继点进行分割。'));
+  if (pivot.type === 'skip') throw Error(tr('跳过节点并不决定曲线，请先改为普通或隐藏节点。'));
   const guide = hold.start_type === 'guide';
   // The second head is hidden at a shared joint: one key, not two simultaneous hits.
   const left: HoldNote = {
@@ -368,17 +371,17 @@ export function splitHold(hold: HoldNote, index: number): [HoldNote, HoldNote] {
 }
 
 export function joinHolds(selected: Note[]): HoldNote {
-  if (selected.length !== 2) throw Error('请先选择两条长按。');
+  if (selected.length !== 2) throw Error(tr('请先选择两条长按。'));
   const [a, b] = [...selected].sort(byPosition);
-  if (a.type !== 'hold' || b.type !== 'hold') throw Error('请先选择两条长按。');
-  if (a.end.tick > b.tick) throw Error('两条长按的时间范围不能重叠。');
+  if (a.type !== 'hold' || b.type !== 'hold') throw Error(tr('请先选择两条长按。'));
+  if (a.end.tick > b.tick) throw Error(tr('两条长按的时间范围不能重叠。'));
   const guide = a.start_type === 'guide';
-  if (guide !== (b.start_type === 'guide')) throw Error('引导线只能与另一条引导线连接。');
+  if (guide !== (b.start_type === 'guide')) throw Error(tr('引导线只能与另一条引导线连接。'));
   if (a.end.flick !== 'none' || a.end.friction || b.friction)
-    throw Error('请先清除连接处的滑键或描点属性。');
+    throw Error(tr('请先清除连接处的滑键或描点属性。'));
   const joint = a.end.tick === b.tick;
   if (joint && (a.end.lane !== b.lane || a.end.width !== b.width))
-    throw Error('同一时刻的连接点需对齐轨道和宽度。');
+    throw Error(tr('同一时刻的连接点需对齐轨道和宽度。'));
   const steps: HoldNote['steps'] = [...a.steps];
   if (!joint)
     steps.push({

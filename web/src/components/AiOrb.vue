@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../i18n';
+
 import { nextTick, ref, useId, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 
@@ -74,7 +76,7 @@ defineExpose({ collapse });
           <AppIcon :name="open ? 'close' : ready ? 'check' : 'sparkles'" :size="21" />
         </span>
         <span v-if="pending || ready || failed" :id="id + '-status'" class="sr-only">{{
-          pending ? '正在生成' : ready ? '有待确认的草稿' : '生成失败'
+          pending ? tr('正在生成') : ready ? tr('有待确认的草稿') : tr('生成失败')
         }}</span>
       </button>
     </div>

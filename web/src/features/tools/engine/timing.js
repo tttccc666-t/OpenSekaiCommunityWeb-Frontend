@@ -672,14 +672,18 @@ function readMaker(raw) {
           : [3, 4].includes(base) || [3, 8].includes(category)
             ? 'up'
             : 'none';
+    // --combo JSON may contain generated half-beat checkpoints. They
+    // connect the chain but are neither editable relay notes nor its shape.
+    const checkpoint = base === 7;
     records.set(id, {
       id,
+      checkpoint,
       previous: int(row.previousConnectionId ?? -1, '连接 ID', -MAX_TICK),
       next: int(row.nextConnectionId ?? -1, '连接 ID', -MAX_TICK),
       point: point(
         int(row.ticks ?? 0, '音符 Tick'),
-        +row.laneStart,
-        +row.laneEnd - +row.laneStart + 1,
+        checkpoint ? 0 : +row.laneStart,
+        checkpoint ? 1 : +row.laneEnd - +row.laneStart + 1,
         {
           critical: !!+row.type,
           friction: [4, 8, 11].includes(base) || [4, 6, 8].includes(category),
@@ -709,6 +713,7 @@ function readMaker(raw) {
   for (const row of records.values()) {
     if (row.previous !== -1 || visited.has(row.id)) continue;
     visited.add(row.id);
+    if (row.checkpoint) throw Error('连击判定点必须位于长条内部。');
     if (row.next === -1) {
       if (!row.hidden)
         chart.notes.push({
@@ -729,6 +734,7 @@ function readMaker(raw) {
     }
     const last = chain.at(-1),
       guide = chain.some((node) => node.guide);
+    if (last.checkpoint) throw Error('长条不能以连击判定点结束。');
     chart.notes.push({
       ...row.point,
       id: row.id,
@@ -738,12 +744,39 @@ function readMaker(raw) {
       end: { ...last.point, type: guide ? 'guide' : last.hidden ? 'hidden' : 'normal' },
       steps: chain
         .slice(1, -1)
+        .filter((node) => !node.checkpoint)
         .map((node) => ({ ...node.point, type: node.step, ease: node.ease })),
     });
   }
   if (visited.size !== records.size) throw Error('Maker JSON 中存在脱离滑条起点的连接。');
   return normalizeChart(chart);
 }
+export function analysisScore(chart) {
+  // Only send timing, connections and geometry. Neither project metadata nor
+  // free-form fields such as guideColor are inputs to the rating model.
+  const score = makerData(chart, true);
+  return {
+    MusicScoreEventDataList: score.MusicScoreEventDataList.filter(
+      ({ eventType }) => eventType === 0 || eventType === 1,
+    ).map(({ eventType, ticks, changeValue }) => ({ eventType, ticks, changeValue })),
+    NoteList: score.NoteList.map((p) => ({
+      id: p.id,
+      ticks: p.ticks,
+      laneStart: p.laneStart,
+      laneEnd: p.laneEnd,
+      noteBaseType: p.noteBaseType,
+      type: p.type,
+      direction: p.direction,
+      noteLineType: p.noteLineType,
+      speedRatio: p.speedRatio,
+      isSkip: p.isSkip,
+      isDecoration: p.isDecoration,
+      previousConnectionId: p.previousConnectionId,
+      nextConnectionId: p.nextConnectionId,
+    })),
+  };
+}
+
 function makerData(chart, community = false) {
   const events = [],
     notes = [];
@@ -1104,6 +1137,7 @@ function archiveManifest(v, p, id) {
     userName: v.user,
     musicDifficultyType: v.difficulty,
     playLevel: level,
+    ...(v.isPlus === true ? { isPlus: true } : {}),
   };
 }
 

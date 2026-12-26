@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import { ref, watch } from 'vue';
 import PublicAvatar from '../../components/PublicAvatar.vue';
@@ -17,7 +19,7 @@ watch(
     <RouterLink
       :to="{ path: '/artist', query: { id: String(artist.id) } }"
       class="artist-card-link"
-      :aria-label="`查看谱师 ${artist.username} 的主页`"
+      :aria-label="tr('查看谱师 {0} 的主页', artist.username)"
     >
       <div
         class="artist-card-banner"
@@ -43,10 +45,10 @@ watch(
             <h3 :title="artist.username">{{ artist.username }}</h3>
           </div>
         </div>
-        <p class="artist-card-bio">{{ artist.bio || '这位谱师还没有填写简介。' }}</p>
+        <p class="artist-card-bio">{{ artist.bio || tr('这位谱师还没有填写简介。') }}</p>
         <div class="artist-card-stats">
-          <span>{{ artist.chartCount }} 个公开谱面</span
-          ><span>{{ artist.followersCount }} 位关注者</span>
+          <span>{{ artist.chartCount }} {{ tr('个公开谱面') }}</span
+          ><span>{{ artist.followersCount }} {{ tr('位关注者') }}</span>
         </div>
       </div>
     </RouterLink>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import AccountInput from './AccountInput.vue';
@@ -17,6 +19,7 @@ import {
 import { postJson, RequestError } from '../../lib/http';
 import { mailboxProblem, useEmailProof } from './emailFlow';
 import { useAccount } from './useAccount';
+import SonolusAccount from '../sonolus/SonolusAccount.vue';
 import TurnstileChallenge from './TurnstileChallenge.vue';
 type Mode = 'password' | 'code' | 'register' | 'reset';
 const account = useAccount();
@@ -54,10 +57,10 @@ let owner = new AbortController(),
   disposed = false;
 const destination = computed(() => accountDestination(route.query.return));
 const title = computed(() => {
-  if (mode.value === 'password') return '邮箱密码登录';
-  if (mode.value === 'code') return '邮箱验证码登录';
-  if (mode.value === 'register') return '创建社区账号';
-  return '重置或设置密码';
+  if (mode.value === 'password') return tr('邮箱密码登录');
+  if (mode.value === 'code') return tr('邮箱验证码登录');
+  if (mode.value === 'register') return tr('创建社区账号');
+  return tr('重置或设置密码');
 });
 const passwordAutocomplete = computed(() => {
   if (mode.value === 'password') return 'current-password';
@@ -152,11 +155,11 @@ async function githubLogin() {
   } catch (reason) {
     if (disposed || generation !== own) return;
     localError.value = signal.aborted
-      ? 'GitHub 登录请求超时，请重新发起登录。'
+      ? tr('GitHub 登录请求超时，请重新发起登录。')
       : reason instanceof RequestError ||
           (reason instanceof Error && /格式异常/.test(reason.message))
         ? reason.message
-        : 'GitHub 登录暂时无法连接，请稍后重试。';
+        : tr('GitHub 登录暂时无法连接，请稍后重试。');
     if (reason instanceof RequestError && [401, 419].includes(reason.status))
       await account.refresh();
   } finally {
@@ -189,31 +192,31 @@ async function submit() {
   localError.value = '';
   if (mode.value === 'password') {
     if (!email.value.trim() || !password.value) {
-      localError.value = '请填写邮箱和密码。';
+      localError.value = tr('请填写邮箱和密码。');
       return;
     }
   } else {
     localError.value = mailboxProblem(email.value, purpose.value);
     if (localError.value) return;
     if (!mail.proof.value || !mail.valid.value || !/^\d{6}$/.test(code.value)) {
-      localError.value = '请先申请并填写有效的 6 位邮箱验证码。';
+      localError.value = tr('请先申请并填写有效的 6 位邮箱验证码。');
       return;
     }
     if (
       mode.value === 'register' &&
       (!username.value.trim() || Array.from(username.value.trim()).length > 32)
     ) {
-      localError.value = '昵称应为 1–32 个字符。';
+      localError.value = tr('昵称应为 1–32 个字符。');
       return;
     }
     if (mode.value === 'register' || mode.value === 'reset') {
       const size = new TextEncoder().encode(password.value).length;
       if (size < 8 || size > 72) {
-        localError.value = '新密码长度应为 8–72 字节，建议使用较长且不重复的密码。';
+        localError.value = tr('新密码长度应为 8–72 字节，建议使用较长且不重复的密码。');
         return;
       }
       if (password.value !== confirmation.value) {
-        localError.value = '两次输入的密码不一致。';
+        localError.value = tr('两次输入的密码不一致。');
         return;
       }
     }
@@ -281,13 +284,15 @@ onBeforeUnmount(() => {
   <div class="account-layout">
     <section class="account-intro">
       <span class="account-eyebrow"><AppIcon name="music" :size="16" />YOUR COMMUNITY</span>
-      <h1>找回你的身份，<br />继续相遇好谱。</h1>
-      <p>使用邮箱登录、验证注册或设置密码。已有账号、谱面和创作记录仍然保留。</p>
+      <h1>{{ tr('找回你的身份，') }}<br />{{ tr('继续相遇好谱。') }}</h1>
+      <p>{{ tr('使用邮箱登录、验证注册或设置密码。已有账号、谱面和创作记录仍然保留。') }}</p>
       <div class="account-intro-note">
-        <AppIcon name="shield" /><span>验证码只用于本次账号操作。请勿把密码或验证码交给他人。</span>
+        <AppIcon name="shield" /><span>{{
+          tr('验证码只用于本次账号操作。请勿把密码或验证码交给他人。')
+        }}</span>
       </div>
       <RouterLink class="account-text-button" to="/"
-        ><AppIcon name="music" :size="17" />先逛逛谱面广场</RouterLink
+        ><AppIcon name="music" :size="17" />{{ tr('先逛逛谱面广场') }}</RouterLink
       >
     </section>
     <section v-glass-panel class="account-panel" aria-labelledby="login-heading">
@@ -297,10 +302,10 @@ onBeforeUnmount(() => {
           :size="26"
         />
       </div>
-      <h2 id="login-heading">{{ resetComplete ? '密码已更新' : title }}</h2>
+      <h2 id="login-heading">{{ resetComplete ? tr('密码已更新') : title }}</h2>
       <template v-if="resetComplete"
         ><p class="account-status" role="status">
-          密码已更新，旧登录会话将失效。请使用新密码重新登录。
+          {{ tr('密码已更新，旧登录会话将失效。请使用新密码重新登录。') }}
         </p>
         <UiButton
           variant="filled"
@@ -308,7 +313,7 @@ onBeforeUnmount(() => {
           type="button"
           @click="chooseMode('password')"
         >
-          <AppIcon name="login" />返回登录
+          <AppIcon name="login" />{{ tr('返回登录') }}
         </UiButton></template
       >
       <template v-else>
@@ -319,10 +324,10 @@ onBeforeUnmount(() => {
           class="account-mode-picker"
           :model-value="mode"
           kind="segmented"
-          label="登录方式"
+          :label="tr('登录方式')"
           :items="[
-            { value: 'password', label: '密码登录' },
-            { value: 'code', label: '邮箱验证码' },
+            { value: 'password', label: tr('密码登录') },
+            { value: 'code', label: tr('邮箱验证码') },
           ]"
           :disabled="modeLocked"
           @update:model-value="(value) => chooseMode(value === 'code' ? 'code' : 'password')"
@@ -331,7 +336,7 @@ onBeforeUnmount(() => {
           v-else-if="mode === 'password' || mode === 'code'"
           class="account-login-modes"
           role="tablist"
-          aria-label="登录方式"
+          :aria-label="tr('登录方式')"
         >
           <UiButton
             type="button"
@@ -341,7 +346,7 @@ onBeforeUnmount(() => {
             :disabled="modeLocked"
             @click="chooseMode('password')"
           >
-            <AppIcon name="lock" :size="16" />密码登录</UiButton
+            <AppIcon name="lock" :size="16" />{{ tr('密码登录') }}</UiButton
           ><UiButton
             type="button"
             role="tab"
@@ -350,7 +355,7 @@ onBeforeUnmount(() => {
             :disabled="modeLocked || !emailCodeEnabled"
             @click="chooseMode('code')"
           >
-            <AppIcon name="mail" :size="16" />邮箱验证码
+            <AppIcon name="mail" :size="16" />{{ tr('邮箱验证码') }}
           </UiButton>
         </div>
         <UiButton
@@ -361,9 +366,9 @@ onBeforeUnmount(() => {
           :disabled="busy"
           @click="chooseMode('password')"
         >
-          <AppIcon name="chevron-left" :size="15" />返回登录
+          <AppIcon name="chevron-left" :size="15" />{{ tr('返回登录') }}
         </UiButton>
-        <p v-if="pending" role="status" class="account-status">正在检查登录状态…</p>
+        <p v-if="pending" role="status" class="account-status">{{ tr('正在检查登录状态…') }}</p>
         <p v-if="localError || error || githubMessage" role="alert" class="account-error">
           {{ localError || error || githubMessage }}
         </p>
@@ -374,16 +379,16 @@ onBeforeUnmount(() => {
           :disabled="busy"
           @click="account.refresh"
         >
-          重新检查登录状态
+          {{ tr('重新检查登录状态') }}
         </UiButton>
         <p v-if="session && !available" class="account-status" role="status">
-          此通道暂未开放，请使用密码登录或稍后重试。
+          {{ tr('此通道暂未开放，请使用密码登录或稍后重试。') }}
         </p>
         <form class="account-form" :aria-busy="busy" @submit.prevent="submit">
-          <label for="account-email">邮箱</label>
+          <label for="account-email">{{ tr('邮箱') }}</label>
           <AccountInput
             icon="mail"
-            label="邮箱"
+            :label="tr('邮箱')"
             id="account-email"
             v-model="email"
             type="email"
@@ -391,33 +396,37 @@ onBeforeUnmount(() => {
             autocomplete="username"
             :max-length="254"
             :disabled="busy"
-            placeholder="账号已绑定的可收件邮箱"
+            :placeholder="tr('账号已绑定的可收件邮箱')"
           />
           <p v-if="mode === 'register'" class="account-mail-hint">
-            注册暂不支持 Gmail（含 googlemail.com）；QQ 邮箱通常收件更快。注册必须验证邮箱。
+            {{
+              tr('注册暂不支持 Gmail（含 googlemail.com）；QQ 邮箱通常收件更快。注册必须验证邮箱。')
+            }}
           </p>
           <p v-else-if="mode !== 'password'" class="account-mail-hint">
-            QQ 邮箱通常收件更快，也请检查垃圾邮件。旧 Gmail 账号仍可尝试登录或找回密码。
+            {{ tr('QQ 邮箱通常收件更快，也请检查垃圾邮件。旧 Gmail 账号仍可尝试登录或找回密码。') }}
           </p>
           <template v-if="mode === 'register'"
             ><label for="account-username"
-              >昵称 <small>{{ Array.from(username).length }} / 32</small></label
+              >{{ tr('昵称') }} <small>{{ Array.from(username).length }} / 32</small></label
             >
             <AccountInput
               icon="users"
-              label="昵称"
+              :label="tr('昵称')"
               id="account-username"
               v-model="username"
               autocomplete="nickname"
               :max-length="64"
               :disabled="busy"
-              placeholder="社区里大家如何称呼你"
+              :placeholder="tr('社区里大家如何称呼你')"
           /></template>
           <template v-if="mode !== 'code'"
-            ><label for="account-password">{{ mode === 'password' ? '密码' : '新密码' }}</label>
+            ><label for="account-password">{{
+              mode === 'password' ? tr('密码') : tr('新密码')
+            }}</label>
             <AccountInput
               icon="lock"
-              :label="mode === 'password' ? '密码' : '新密码'"
+              :label="mode === 'password' ? tr('密码') : tr('新密码')"
               id="account-password"
               v-model="password"
               :type="visible ? 'text' : 'password'"
@@ -425,35 +434,37 @@ onBeforeUnmount(() => {
               :autocomplete="passwordAutocomplete"
               :max-length="mode === 'password' ? 1024 : 72"
               :disabled="busy"
-              :placeholder="mode === 'password' ? '输入账号密码' : '设置足够长且不重复的密码'"
+              :placeholder="
+                mode === 'password' ? tr('输入账号密码') : tr('设置足够长且不重复的密码')
+              "
               ><UiButton
                 class="account-eye"
                 type="button"
-                :aria-label="visible ? '隐藏密码' : '显示密码'"
+                :aria-label="visible ? tr('隐藏密码') : tr('显示密码')"
                 :aria-pressed="visible"
                 @click="visible = !visible"
               >
                 <AppIcon :name="visible ? 'eye-off' : 'eye'" /> </UiButton></AccountInput
           ></template>
           <template v-if="mode === 'register' || mode === 'reset'"
-            ><label for="account-confirm">确认新密码</label>
+            ><label for="account-confirm">{{ tr('确认新密码') }}</label>
             <AccountInput
               icon="lock"
-              label="确认新密码"
+              :label="tr('确认新密码')"
               id="account-confirm"
               v-model="confirmation"
               :type="visible ? 'text' : 'password'"
               autocomplete="new-password"
               :max-length="72"
               :disabled="busy"
-              placeholder="再次输入新密码"
+              :placeholder="tr('再次输入新密码')"
           /></template>
           <template v-if="mode !== 'password'"
-            ><label for="account-code">邮箱验证码</label>
+            ><label for="account-code">{{ tr('邮箱验证码') }}</label>
             <div class="account-code-row">
               <AccountInput
                 icon="mail"
-                label="邮箱验证码"
+                :label="tr('邮箱验证码')"
                 id="account-code"
                 v-model="code"
                 type="text"
@@ -462,7 +473,7 @@ onBeforeUnmount(() => {
                 pattern="[0-9]{6}"
                 :max-length="6"
                 :disabled="busy"
-                placeholder="6 位数字"
+                :placeholder="tr('6 位数字')"
               />
               <UiButton
                 class="btn btn-secondary"
@@ -473,20 +484,21 @@ onBeforeUnmount(() => {
               >
                 {{
                   sending
-                    ? '正在申请…'
+                    ? tr('正在申请…')
                     : mail.remaining.value
-                      ? `${mail.remaining.value} 秒后重发`
-                      : '发送验证码'
+                      ? tr('{0} 秒后重发', mail.remaining.value)
+                      : tr('发送验证码')
                 }}
               </UiButton>
             </div>
             <p class="account-mail-hint">
-              先完成人机验证再发送验证码；发送成功后需重新验证，再提交{{
-                mode === 'register' ? '注册' : mode === 'reset' ? '新密码' : '登录'
+              {{ tr('先完成人机验证再发送验证码；发送成功后需重新验证，再提交')
+              }}{{
+                mode === 'register' ? tr('注册') : mode === 'reset' ? tr('新密码') : tr('登录')
               }}。
             </p>
             <p v-if="mail.proof.value" class="account-status" role="status">
-              {{ mail.valid.value ? mail.proof.value.message : '验证码已过期，请重新申请。' }}
+              {{ mail.valid.value ? mail.proof.value.message : tr('验证码已过期，请重新申请。') }}
             </p></template
           >
           <TurnstileChallenge
@@ -510,12 +522,12 @@ onBeforeUnmount(() => {
               aria-hidden="true"
             /><AppIcon v-else-if="!submitting" :name="mode === 'reset' ? 'lock' : 'login'" />{{
               submitting
-                ? '正在提交…'
+                ? tr('正在提交…')
                 : mode === 'register'
-                  ? '验证邮箱并注册'
+                  ? tr('验证邮箱并注册')
                   : mode === 'reset'
-                    ? '验证并更新密码'
-                    : '登录社区'
+                    ? tr('验证并更新密码')
+                    : tr('登录社区')
             }}
           </UiButton>
         </form>
@@ -546,8 +558,13 @@ onBeforeUnmount(() => {
               d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.62 1.22 3.26.93.1-.72.39-1.22.71-1.5-2.5-.28-5.12-1.25-5.12-5.57 0-1.23.44-2.24 1.16-3.03-.12-.29-.5-1.43.11-2.98 0 0 .95-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.13-1.44 3.08-1.15 3.08-1.15.61 1.55.23 2.7.11 2.98.72.79 1.16 1.8 1.16 3.03 0 4.33-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"
             />
           </svg>
-          {{ githubPending ? '正在前往 GitHub…' : '使用 GitHub 继续' }}
+          {{ githubPending ? tr('正在前往 GitHub…') : tr('使用 GitHub 继续') }}
         </UiButton>
+        <SonolusAccount
+          v-if="session?.capabilities.sonolus && (mode === 'password' || mode === 'code')"
+          login
+          :disabled="modeLocked || pending"
+        />
         <div class="account-entry-options">
           <UiButton
             type="button"
@@ -555,26 +572,32 @@ onBeforeUnmount(() => {
             :disabled="modeLocked || session?.capabilities.registration === false"
             @click="chooseMode('register')"
           >
-            <AppIcon name="users" :size="15" />注册新账号</UiButton
+            <AppIcon name="users" :size="15" />{{ tr('注册新账号') }}</UiButton
           ><UiButton
             type="button"
             class="account-text-button"
             :disabled="modeLocked || session?.capabilities.passwordReset === false"
             @click="chooseMode('reset')"
           >
-            <AppIcon name="lock" :size="15" />忘记 / 未设置密码
+            <AppIcon name="lock" :size="15" />{{ tr('忘记 / 未设置密码') }}
           </UiButton>
         </div>
         <div class="account-availability">
           <AppIcon name="info" :size="17" />
           <p>
-            使用 GitHub 登录会读取账号身份与已验证邮箱，不读取代码仓库。已有 GitHub
-            账号也可通过邮箱验证码登录或设置密码，无需重新注册。
+            {{
+              tr(
+                '使用 GitHub 登录会读取账号身份与已验证邮箱，不读取代码仓库。已有 GitHub 账号也可通过邮箱验证码登录或设置密码，无需重新注册。',
+              )
+            }}
           </p>
         </div>
         <p class="account-fineprint">
-          登录成功后保留 30
-          天会话。公共设备使用后请退出登录；密码、验证码及验证令牌不会写入浏览器存储。
+          {{
+            tr(
+              '登录成功后保留 30 天会话。公共设备使用后请退出登录；密码、验证码及验证令牌不会写入浏览器存储。',
+            )
+          }}
         </p>
       </template>
     </section>

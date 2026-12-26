@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
@@ -77,11 +78,11 @@ export function useChartRender() {
     } catch (reason) {
       if (!disposed && own === generation && marker === identity()) {
         error.value = request.signal.aborted
-          ? '请求中断，后台任务可能已提交。请刷新状态确认，不要反复提交。'
+          ? tr('请求中断，后台任务可能已提交。请刷新状态确认，不要反复提交。')
           : reason instanceof RequestError ||
               (reason instanceof Error && /格式异常/.test(reason.message))
             ? reason.message
-            : '确认图服务暂不可用，请稍后刷新状态。';
+            : tr('确认图服务暂不可用，请稍后刷新状态。');
         if (reason instanceof RequestError && [401, 403, 419].includes(reason.status))
           void account.refresh();
       }

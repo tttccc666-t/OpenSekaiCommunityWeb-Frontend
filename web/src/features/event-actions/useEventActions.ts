@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onScopeDispose, readonly, ref, shallowRef, watch } from 'vue';
 import { readJson, postJson } from '../../lib/http';
 import { useSocialOwner } from '../social/useSocial';
@@ -90,9 +91,9 @@ export function useEventActions<V extends EventView>(view: V) {
       notice.value =
         action === 'join'
           ? ack.replayed
-            ? '这首谱面已经报名，无需重复提交。'
-            : '报名成功！可在下方查看自己的参赛记录。'
-          : '评审已保存，参赛者将收到站内消息。';
+            ? tr('这首谱面已经报名，无需重复提交。')
+            : tr('报名成功！可在下方查看自己的参赛记录。')
+          : tr('评审已保存，参赛者将收到站内消息。');
     return ack;
   }
   return {

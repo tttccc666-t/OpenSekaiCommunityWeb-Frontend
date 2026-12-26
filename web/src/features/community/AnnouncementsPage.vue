@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiLink from '../../components/UiLink.vue';
 
@@ -13,11 +15,11 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('a
 <template>
   <header class="page-heading">
     <div>
-      <h1>站点公告</h1>
-      <p class="community-subtitle">社区动态、更新与重要说明。</p>
+      <h1>{{ tr('站点公告') }}</h1>
+      <p class="community-subtitle">{{ tr('社区动态、更新与重要说明。') }}</p>
     </div>
     <span v-if="content.result.value" class="result-count"
-      >{{ content.result.value.total }} 篇公告</span
+      >{{ content.result.value.total }} {{ tr('篇公告') }}</span
     >
   </header>
   <CommunitySearch
@@ -30,8 +32,8 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('a
     :pending="content.pending.value"
     :error="content.error.value"
     :empty="!content.result.value?.items.length"
-    empty-title="暂无符合条件的公告"
-    empty-description="可更换搜索关键词，或稍后回来看看。"
+    :empty-title="tr('暂无符合条件的公告')"
+    :empty-description="tr('可更换搜索关键词，或稍后回来看看。')"
     icon="bell"
     @retry="refresh"
   >
@@ -60,7 +62,7 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('a
         <UiLink
           class="btn btn-ghost btn-square"
           :to="{ path: '/announcement', query: { id: item.id } }"
-          :aria-label="`阅读公告：${item.title}`"
+          :aria-label="tr('阅读公告：{0}', item.title)"
           ><AppIcon name="arrow"
         /></UiLink>
       </article>
@@ -71,7 +73,7 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('a
     :page="page"
     :pages="pages"
     :pending="content.pending.value"
-    label="公告分页"
+    :label="tr('公告分页')"
     @navigate="go"
   />
 </template>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiLink from '../../components/UiLink.vue';
 
@@ -19,16 +21,18 @@ function chooseMode(mode?: EventMode) {
 <template>
   <header class="page-heading">
     <div>
-      <h1>社区活动</h1>
-      <p class="community-subtitle">选择活动，查看参赛作品与报名规则。</p>
+      <h1>{{ tr('社区活动') }}</h1>
+      <p class="community-subtitle">{{ tr('选择活动，查看参赛作品与报名规则。') }}</p>
     </div>
     <span v-if="content.result.value" class="result-count"
-      >{{ content.result.value.total }} 个活动</span
+      >{{ content.result.value.total }} {{ tr('个活动') }}</span
     >
   </header>
   <CommunitySearch v-model="filter" kind="events" :pending="content.pending.value" @apply="apply" />
-  <div class="event-modes" role="group" aria-label="活动类型">
-    <button type="button" :aria-pressed="!filter.mode" @click="chooseMode()">全部</button>
+  <div class="event-modes" role="group" :aria-label="tr('活动类型')">
+    <button type="button" :aria-pressed="!filter.mode" @click="chooseMode()">
+      {{ tr('全部') }}
+    </button>
     <button
       v-for="(label, mode) in modeLabels"
       :key="mode"
@@ -43,8 +47,8 @@ function chooseMode(mode?: EventMode) {
     :pending="content.pending.value"
     :error="content.error.value"
     :empty="!content.result.value?.items.length"
-    empty-title="暂无符合条件的活动"
-    empty-description="试试其他关键词或活动状态。"
+    :empty-title="tr('暂无符合条件的活动')"
+    :empty-description="tr('试试其他关键词或活动状态。')"
     icon="trophy"
     @retry="refresh"
   >
@@ -58,7 +62,7 @@ function chooseMode(mode?: EventMode) {
         <RouterLink
           class="event-card-banner"
           :to="{ path: '/event', query: { id: item.id } }"
-          :aria-label="'打开活动：' + item.title"
+          :aria-label="tr('打开活动：') + item.title"
           tabindex="-1"
         >
           <EventBanner
@@ -84,7 +88,7 @@ function chooseMode(mode?: EventMode) {
             item.profile?.theme ||
             item.profile?.songs.join(' / ') ||
             item.summary ||
-            '暂未提供活动简介。'
+            tr('暂未提供活动简介。')
           }}
         </p>
         <p class="event-dates">
@@ -92,9 +96,9 @@ function chooseMode(mode?: EventMode) {
           {{ dateText(item.endsAt) }}
         </p>
         <div class="event-card-bottom">
-          <span class="community-muted">{{ item.entryCount }} 个公开参赛谱面</span
+          <span class="community-muted">{{ item.entryCount }} {{ tr('个公开参赛谱面') }}</span
           ><UiLink class="btn btn-ghost btn-sm" :to="{ path: '/event', query: { id: item.id } }"
-            >查看活动<AppIcon name="arrow" :size="16"
+            >{{ tr('查看活动') }}<AppIcon name="arrow" :size="16"
           /></UiLink>
         </div>
       </article>
@@ -105,7 +109,7 @@ function chooseMode(mode?: EventMode) {
     :page="page"
     :pages="pages"
     :pending="content.pending.value"
-    label="活动分页"
+    :label="tr('活动分页')"
     @navigate="go"
   />
 </template>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, onMounted, ref } from 'vue';
 import { timecode } from '../analysis';
@@ -105,14 +107,16 @@ onMounted(() => {
       tabindex="-1"
       role="dialog"
       aria-modal="true"
-      aria-label="自动踩音"
+      :aria-label="tr('自动踩音')"
       class="release-dialog timing-dialog"
     >
       <header>
         <Icon name="timing" />
-        <h2>自动踩音</h2>
+        <h2>{{ tr('自动踩音') }}</h2>
         <small :title="name">{{ name }}</small>
-        <button aria-label="关闭自动踩音" @click="emit('close')"><Icon name="close" /></button>
+        <button :aria-label="tr('关闭自动踩音')" @click="emit('close')">
+          <Icon name="close" />
+        </button>
       </header>
       <div class="release-tabs">
         <button
@@ -121,14 +125,14 @@ onMounted(() => {
           :disabled="!!task"
           @click="mode(true)"
         >
-          校准偏移
+          {{ tr('校准偏移') }}
         </button>
         <button
           :aria-pressed="!offsetOnly && !live.enabled.value"
           :disabled="!!task"
           @click="mode(false)"
         >
-          {{ hasNotes ? '重新识别 BPM' : '常规踩音' }}
+          {{ hasNotes ? tr('重新识别 BPM') : tr('常规踩音') }}
         </button>
         <button
           :aria-pressed="live.enabled.value"
@@ -138,12 +142,14 @@ onMounted(() => {
             zoom = 4;
           "
         >
-          实录曲
+          {{ tr('实录曲') }}
         </button>
       </div>
-      <p v-if="offsetOnly && !live.enabled.value">根据现有音符校准偏移，保留全部 BPM 和变速点。</p>
+      <p v-if="offsetOnly && !live.enabled.value">
+        {{ tr('根据现有音符校准偏移，保留全部 BPM 和变速点。') }}
+      </p>
       <p v-else-if="hasNotes || props.chart.bpms.length > 1" class="release-warning">
-        应用后将替换 BPM 和变速点。音符位置不变，实际播放时间会改变。
+        {{ tr('应用后将替换 BPM 和变速点。音符位置不变，实际播放时间会改变。') }}
       </p>
       <WaveTimeline
         :audio
@@ -159,10 +165,10 @@ onMounted(() => {
         beats
         @seek="seek"
       />
-      <fieldset :disabled="!!task" aria-label="试听和校准">
+      <fieldset :disabled="!!task" :aria-label="tr('试听和校准')">
         <div class="listening">
           <button
-            :aria-label="playing ? '暂停试听' : '试听踩音'"
+            :aria-label="playing ? tr('暂停试听') : tr('试听踩音')"
             @click="toggle"
             class="pulse-primary"
           >
@@ -170,11 +176,11 @@ onMounted(() => {
           </button>
           <time>{{ timecode(cursor, true) }}</time>
           <button :aria-pressed="metro" @click="metro = !metro">
-            <i aria-hidden="true" :style="{ opacity: 0.32 + pulse * 0.68 }"></i>节拍器
+            <i aria-hidden="true" :style="{ opacity: 0.32 + pulse * 0.68 }"></i>{{ tr('节拍器') }}
           </button>
-          <select v-model="zoom" aria-label="波形范围">
-            <option :value="0">全曲</option>
-            <option v-for="n in [16, 8, 4, 2]" :key="n" :value="n">{{ n }} 秒</option>
+          <select v-model="zoom" :aria-label="tr('波形范围')">
+            <option :value="0">{{ tr('全曲') }}</option>
+            <option v-for="n in [16, 8, 4, 2]" :key="n" :value="n">{{ n }} {{ tr('秒') }}</option>
           </select>
         </div>
         <LiveControls
@@ -188,7 +194,7 @@ onMounted(() => {
         />
         <div v-else class="timing-fields">
           <label
-            >当前 BPM
+            >{{ tr('当前 BPM') }}
             <input
               type="number"
               step="any"
@@ -198,7 +204,7 @@ onMounted(() => {
             />
           </label>
           <label
-            >偏移 (ms)
+            >{{ tr('偏移 (ms)') }}
             <input
               type="number"
               step="any"
@@ -207,21 +213,25 @@ onMounted(() => {
             />
           </label>
           <div v-if="!offsetOnly" class="timing-row">
-            <button :aria-pressed="fixed" @click="setTempoMode(!fixed)">固定 BPM</button>
-            <button @click="tap">跟拍</button>
+            <button :aria-pressed="fixed" @click="setTempoMode(!fixed)">
+              {{ tr('固定 BPM') }}
+            </button>
+            <button @click="tap">{{ tr('跟拍') }}</button>
           </div>
           <div class="timing-row" :class="{ full: offsetOnly }">
-            <button v-if="!offsetOnly" title="小节线提前一拍" @click="shiftBar(-1)">
-              前移一拍
+            <button v-if="!offsetOnly" :title="tr('小节线提前一拍')" @click="shiftBar(-1)">
+              {{ tr('前移一拍') }}
             </button>
-            <button v-if="!offsetOnly" title="小节线推迟一拍" @click="shiftBar(1)">后移一拍</button>
+            <button v-if="!offsetOnly" :title="tr('小节线推迟一拍')" @click="shiftBar(1)">
+              {{ tr('后移一拍') }}
+            </button>
             <button
               @click="
                 pause();
                 setValue('offset', -cursor * 1000);
               "
             >
-              此处为首拍
+              {{ tr('此处为首拍') }}
             </button>
           </div>
         </div>
@@ -235,14 +245,15 @@ onMounted(() => {
       <p v-else-if="notice" role="status">{{ notice }}</p>
       <p v-else class="summary" role="status">
         <template v-if="!offsetOnly && !live.enabled.value"
-          >{{ trial.bpms.length - 1 }} 个变速点 · </template
-        >偏移 {{ short(props.chart.metadata.offset_ms) }} → {{ short(trial.metadata.offset_ms) }} ms
+          >{{ trial.bpms.length - 1 }} {{ tr('个变速点 ·') }} </template
+        >{{ tr('偏移') }} {{ short(props.chart.metadata.offset_ms) }} →
+        {{ short(trial.metadata.offset_ms) }} ms
       </p>
       <footer>
-        <button @click="emit('close')">取消</button>
-        <button :disabled="!!task" @click="scan">重新分析</button>
+        <button @click="emit('close')">{{ tr('取消') }}</button>
+        <button :disabled="!!task" @click="scan">{{ tr('重新分析') }}</button>
         <button class="release-primary" :disabled="!!task || !!error || !proposed" @click="apply">
-          <Icon name="check" />应用踩音
+          <Icon name="check" />{{ tr('应用踩音') }}
         </button>
       </footer>
     </section>

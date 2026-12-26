@@ -90,9 +90,12 @@ const PREVIEW_BASE = [
     ['longNoteLine', 'touchLine_eff'].map((name) => 'notes/' + n + '/' + name),
   ),
 ];
+PREVIEW_BASE.push('editor/timeline_tools','effect/0/tex_note_common_all_v2');
 export const PREVIEW_TEXTURES = PREVIEW_BASE.map((name) => EDITOR + 'chartmaker/' + name + '.png');
+export const PREVIEW_SOUNDS = ['01','02'].flatMap(n => ['perfect','critical','flick','flick_critical','connect','connect_critical','long','long_critical','trace','trace_critical'].map(voice=>EDITOR + 'chartmaker/sound/'+n+'/se_live_'+voice+'.mp3'));
 const EDITOR_ASSETS = new Set([
   ...PREVIEW_TEXTURES,
+  ...PREVIEW_SOUNDS,
   ...[...RENDERER_SKINS].map((name) => EDITOR + name.replace('custom01/', 'custom02/')),
 ]);
 const INTEGRITY_PATHS = new Set([

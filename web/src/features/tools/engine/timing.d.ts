@@ -22,6 +22,8 @@ export interface Chart {
   hi_speeds?: { tick: number; speed: number }[];
   se_volumes?: { tick: number; volume: number }[];
   meters: Meter[];
+  skills?: number[];
+  fever?: { start: number | null; end: number | null };
   notes: { tick: number }[];
 }
 export interface ChartFile {
@@ -39,6 +41,7 @@ export function chartPoints(chart: Chart): number[];
 export function gridClock(bpms: Tempo[], offset: number): Clock;
 export function readChart(file: File): Promise<ChartFile>;
 export function writeSus(chart: Chart): string;
+export function analysisScore(chart: Chart): unknown;
 export function writeMaker(chart: Chart): string;
 export function withPreroll(chart: Chart, padding: number): { chart: Chart; shift: number };
 export function silenceAtStart(audio: AudioBuffer): number;
@@ -50,6 +53,7 @@ export interface ArchiveFields {
   composer: string;
   difficulty: string;
   level: number;
+  isPlus?: boolean;
 }
 interface Plan {
   firstSec: number | null;

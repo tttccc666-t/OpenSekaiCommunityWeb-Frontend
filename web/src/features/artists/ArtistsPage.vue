@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 
 import { computed, reactive, watch } from 'vue';
@@ -50,8 +52,8 @@ watch(
 <template>
   <header class="page-heading">
     <div>
-      <h1>社区谱师</h1>
-      <p class="artists-introduction">认识创作者，发现更多好谱面。</p>
+      <h1>{{ tr('社区谱师') }}</h1>
+      <p class="artists-introduction">{{ tr('认识创作者，发现更多好谱面。') }}</p>
     </div>
   </header>
   <section class="artists-directory" aria-labelledby="artists-title">
@@ -61,8 +63,8 @@ watch(
         v-model="filter.q"
         kind="search"
         class="artists-glass-search"
-        label="搜索谱师昵称或简介"
-        placeholder="搜索谱师昵称或简介"
+        :label="tr('搜索谱师昵称或简介')"
+        :placeholder="tr('搜索谱师昵称或简介')"
         :max-length="100"
       />
       <label v-else class="search-field input"
@@ -70,25 +72,25 @@ watch(
           v-model="filter.q"
           type="search"
           maxlength="100"
-          placeholder="搜索谱师昵称或简介"
-          aria-label="搜索谱师昵称或简介"
+          :placeholder="tr('搜索谱师昵称或简介')"
+          :aria-label="tr('搜索谱师昵称或简介')"
       /></label>
       <label class="filter-field"
-        ><span>排序</span
+        ><span>{{ tr('排序') }}</span
         ><GlisseControl
           v-if="surfaceStyle === 'glass'"
           v-model="filter.sort"
           kind="select"
-          label="谱师排序"
+          :label="tr('谱师排序')"
           :items="[
-            { value: 'charts', label: '公开谱面最多' },
-            { value: 'new', label: '最近加入' },
-            { value: 'name', label: '昵称排序' },
+            { value: 'charts', label: tr('公开谱面最多') },
+            { value: 'new', label: tr('最近加入') },
+            { value: 'name', label: tr('昵称排序') },
           ]"
         /><select v-else v-model="filter.sort" class="select">
-          <option value="charts">公开谱面最多</option>
-          <option value="new">最近加入</option>
-          <option value="name">昵称排序</option>
+          <option value="charts">{{ tr('公开谱面最多') }}</option>
+          <option value="new">{{ tr('最近加入') }}</option>
+          <option value="name">{{ tr('昵称排序') }}</option>
         </select></label
       >
       <label class="artists-verified-filter"
@@ -96,33 +98,35 @@ watch(
           v-if="surfaceStyle === 'glass'"
           v-model="filter.yellow_only"
           kind="switch"
-          label="仅黄 V 认证"
+          :label="tr('仅黄 V 认证')"
         /><input
           v-else
           v-model="filter.yellow_only"
           class="checkbox checkbox-sm"
           type="checkbox"
-        /><span>仅黄 V 认证</span></label
+        /><span>{{ tr('仅黄 V 认证') }}</span></label
       >
       <UiButton variant="filled" class="btn btn-primary" type="submit"
-        ><AppIcon name="search" />搜索谱师</UiButton
+        ><AppIcon name="search" />{{ tr('搜索谱师') }}</UiButton
       >
     </form>
     <div class="section-heading">
-      <h2 id="artists-title">{{ parseArtistsFilter(route.query).q ? '搜索结果' : '发现谱师' }}</h2>
+      <h2 id="artists-title">
+        {{ parseArtistsFilter(route.query).q ? tr('搜索结果') : tr('发现谱师') }}
+      </h2>
       <span v-if="artists.result.value" class="result-count" role="status"
-        >{{ artists.result.value.total }} 位谱师</span
+        >{{ artists.result.value.total }} {{ tr('位谱师') }}</span
       >
     </div>
     <div class="artists-results" :aria-busy="artists.pending.value">
       <div v-if="artists.error.value" class="error-state" role="alert">
         <AppIcon name="info" :size="30" />
-        <h3>暂时没有加载成功</h3>
+        <h3>{{ tr('暂时没有加载成功') }}</h3>
         <p>{{ artists.error.value }}</p>
-        <UiButton class="btn btn-outline" @click="refresh">重新加载</UiButton>
+        <UiButton class="btn btn-outline" @click="refresh">{{ tr('重新加载') }}</UiButton>
       </div>
       <div v-else-if="artists.pending.value" class="loading-row" role="status">
-        <span class="loading loading-spinner" />正在加载谱师…
+        <span class="loading loading-spinner" />{{ tr('正在加载谱师…') }}
       </div>
       <div v-else-if="artists.result.value?.items.length" class="artists-grid">
         <ArtistCard
@@ -133,8 +137,8 @@ watch(
       </div>
       <div v-else class="empty-state">
         <AppIcon name="users" :size="32" />
-        <h3>没有找到符合条件的谱师</h3>
-        <p>试试其他昵称或简介关键词，或取消认证筛选。</p>
+        <h3>{{ tr('没有找到符合条件的谱师') }}</h3>
+        <p>{{ tr('试试其他昵称或简介关键词，或取消认证筛选。') }}</p>
       </div>
     </div>
     <ArtistPagination
@@ -142,7 +146,7 @@ watch(
       :page="page"
       :pages="pages"
       :pending="artists.pending.value"
-      label="谱师分页"
+      :label="tr('谱师分页')"
       @navigate="go"
     />
   </section>

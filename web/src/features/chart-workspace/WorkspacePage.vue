@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
+import { levelLabel } from '../catalog/types';
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
@@ -23,11 +26,26 @@ const members = useWorkspace('members'),
 const tab = ref<'mine' | 'invitations'>('mine');
 const glass = computed(() => surfaceStyle.value === 'glass');
 const statuses = computed(() => [
-  { value: 'all', label: '全部状态' },
+  {
+    value: 'all',
+    get label() {
+      return tr('全部状态');
+    },
+  },
   ...(tab.value === 'mine'
     ? [
-        { value: 'published', label: '公开' },
-        { value: 'draft', label: '私有作品' },
+        {
+          value: 'published',
+          get label() {
+            return tr('公开');
+          },
+        },
+        {
+          value: 'draft',
+          get label() {
+            return tr('私有作品');
+          },
+        },
       ]
     : Object.entries(memberLabels).map(([value, label]) => ({ value, label }))),
 ]);
@@ -42,12 +60,12 @@ const confirm = ref<WorkspaceChart | null>(null),
   notice = ref('');
 const dialog = ref<HTMLDialogElement>();
 const confirmTitle = computed(() =>
-  confirm.value?.status === 'published' ? '将作品设为私有作品？' : '公开这份作品？',
+  confirm.value?.status === 'published' ? tr('将作品设为私有作品？') : tr('公开这份作品？'),
 );
 const confirmDescription = computed(() =>
   confirm.value?.status === 'published'
-    ? '作品将从广场、搜索、RSS 和谱师主页隐藏；上传者、已接受的共同作者和管理员仍可查看。'
-    : '公开后所有访客均可查看、试听与下载。未上架分区同样是公开分区。',
+    ? tr('作品将从广场、搜索、RSS 和谱师主页隐藏；上传者、已接受的共同作者和管理员仍可查看。')
+    : tr('公开后所有访客均可查看、试听与下载。未上架分区同样是公开分区。'),
 );
 watch([confirm, glass], async () => {
   await nextTick();
@@ -101,7 +119,7 @@ async function visibility() {
   });
   if (ack) {
     confirm.value = null;
-    notice.value = '可见性已更新，分区与投稿次数保持不变。';
+    notice.value = tr('可见性已更新，分区与投稿次数保持不变。');
     await load();
   }
 }
@@ -109,7 +127,7 @@ async function invite(userId: number) {
   const chart = members.data.value?.chart;
   if (!chart) return;
   if (await members.mutate('invite', chart.id, chart.version, { userId })) {
-    notice.value = '共创邀请已发送，对方接受后才会获得协作权限。';
+    notice.value = tr('共创邀请已发送，对方接受后才会获得协作权限。');
     await manage(chart.id);
     await load();
   }
@@ -118,7 +136,7 @@ async function remove(userId: number) {
   const chart = members.data.value?.chart;
   if (!chart) return;
   if (await members.mutate('remove', chart.id, chart.version, { userId })) {
-    notice.value = '邀请或共创署名已撤销。';
+    notice.value = tr('邀请或共创署名已撤销。');
     await manage(chart.id);
     await load();
   }
@@ -129,7 +147,7 @@ async function respond(row: WorkspaceInvitation, decision: 'accepted' | 'decline
       ? await invites.mutate('leave', row.chartId, row.version)
       : await invites.mutate('respond', row.chartId, row.version, { decision });
   if (ack) {
-    notice.value = '共创状态已保存。';
+    notice.value = tr('共创状态已保存。');
     await load();
   }
 }
@@ -161,27 +179,29 @@ onMounted(() => void account.refresh());
 <template>
   <header class="page-heading">
     <div>
-      <h1>我的作品</h1>
-      <p class="section-hint">管理作品可见性与共同创作，公开分区和私有状态互不混淆。</p>
+      <h1>{{ tr('我的作品') }}</h1>
+      <p class="section-hint">{{ tr('管理作品可见性与共同创作，公开分区和私有状态互不混淆。') }}</p>
     </div>
-    <UiLink class="btn btn-primary" to="/upload"><AppIcon name="upload" />发布谱面</UiLink>
+    <UiLink class="btn btn-primary" to="/upload"
+      ><AppIcon name="upload" />{{ tr('发布谱面') }}</UiLink
+    >
   </header>
   <section v-if="!account.session.value?.user" v-glass-panel class="workspace-panel">
-    <h2>登录后管理作品</h2>
-    <UiLink class="btn btn-primary" :to="{ path: '/login', query: { return: '/my-charts' } }"
-      >登录社区</UiLink
-    >
+    <h2>{{ tr('登录后管理作品') }}</h2>
+    <UiLink class="btn btn-primary" :to="{ path: '/login', query: { return: '/my-charts' } }">{{
+      tr('登录社区')
+    }}</UiLink>
   </section>
   <template v-else>
-    <nav class="workspace-tabs" aria-label="作品管理类型">
+    <nav class="workspace-tabs" :aria-label="tr('作品管理类型')">
       <GlisseControl
         v-if="glass"
         kind="segmented"
-        label="作品管理类型"
+        :label="tr('作品管理类型')"
         :model-value="tab"
         :items="[
-          { value: 'mine', label: '我上传的作品' },
-          { value: 'invitations', label: '共创邀请与参与' },
+          { value: 'mine', label: tr('我上传的作品') },
+          { value: 'invitations', label: tr('共创邀请与参与') },
         ]"
         :disabled="busy"
         @update:model-value="changeTab"
@@ -194,7 +214,7 @@ onMounted(() => void account.refresh());
           :disabled="busy"
           @click="changeTab('mine')"
         >
-          <AppIcon name="music" />我上传的作品</UiButton
+          <AppIcon name="music" />{{ tr('我上传的作品') }}</UiButton
         ><UiButton
           type="button"
           class="btn"
@@ -202,29 +222,31 @@ onMounted(() => void account.refresh());
           :disabled="busy"
           @click="changeTab('invitations')"
         >
-          <AppIcon name="users" />共创邀请与参与
+          <AppIcon name="users" />{{ tr('共创邀请与参与') }}
         </UiButton>
       </template>
     </nav>
     <form class="workspace-search" role="search" @submit.prevent="filter">
       <label
-        >搜索作品<GlisseControl
+        >{{ tr('搜索作品')
+        }}<GlisseControl
           v-if="glass"
           v-model="search"
           kind="search"
-          label="搜索作品"
+          :label="tr('搜索作品')"
           :max-length="100"
-          placeholder="曲名或谱面标题" /><input
+          :placeholder="tr('曲名或谱面标题')" /><input
           v-else
           v-model="search"
           class="input"
           maxlength="100"
-          placeholder="曲名或谱面标题" /></label
+          :placeholder="tr('曲名或谱面标题')" /></label
       ><label
-        >状态<GlisseControl
+        >{{ tr('状态')
+        }}<GlisseControl
           v-if="glass"
           kind="select"
-          label="状态"
+          :label="tr('状态')"
           :model-value="status"
           :items="statuses"
           @update:model-value="changeStatus"
@@ -234,20 +256,20 @@ onMounted(() => void account.refresh());
           </option>
         </select></label
       ><UiButton type="submit" class="btn btn-primary" :disabled="busy || current.pending.value">
-        <AppIcon name="search" />搜索</UiButton
+        <AppIcon name="search" />{{ tr('搜索') }}</UiButton
       ><UiButton
         type="button"
         class="btn btn-ghost"
         :disabled="busy || current.pending.value"
         @click="load"
       >
-        <AppIcon name="refresh" />刷新
+        <AppIcon name="refresh" />{{ tr('刷新') }}
       </UiButton>
     </form>
     <p v-if="notice" role="status" class="workspace-notice">{{ notice }}</p>
     <p v-if="current.error.value" role="alert" class="account-error">{{ current.error.value }}</p>
-    <p v-if="current.pending.value" role="status">正在读取作品…</p>
-    <section v-if="tab === 'mine'" class="workspace-list" aria-label="本人上传的作品">
+    <p v-if="current.pending.value" role="status">{{ tr('正在读取作品…') }}</p>
+    <section v-if="tab === 'mine'" class="workspace-list" :aria-label="tr('本人上传的作品')">
       <article
         v-for="row in mine.data.value?.items"
         :key="row.id"
@@ -262,36 +284,40 @@ onMounted(() => void account.refresh());
           <p>{{ row.scoreTitle }}</p>
           <div class="workspace-badges">
             <span class="difficulty-pill" :data-difficulty="row.difficulty"
-              >{{ row.difficulty.toUpperCase() }} · {{ row.playLevel || '—' }}</span
+              >{{ row.difficulty.toUpperCase() }} · {{ levelLabel(row) }}</span
             ><span>{{
-              row.zone === 'quality' ? '上架' : row.zone === 'abstract' ? '抽象区' : '未上架'
+              row.zone === 'quality'
+                ? tr('上架')
+                : row.zone === 'abstract'
+                  ? tr('抽象区')
+                  : tr('未上架')
             }}</span
             ><span
               ><AppIcon :name="row.status === 'published' ? 'eye' : 'lock'" :size="14" />{{
-                row.status === 'published' ? '公开' : '私有作品'
+                row.status === 'published' ? tr('公开') : tr('私有作品')
               }}</span
             >
           </div>
           <p v-if="row.statusLocked" class="section-hint">
-            <AppIcon name="lock" :size="14" />管理员已锁定可见性：{{ row.lockReason }}
+            <AppIcon name="lock" :size="14" />{{ tr('管理员已锁定可见性：') }}{{ row.lockReason }}
           </p>
         </div>
         <div class="workspace-actions">
           <RevisionLinks :id="row.id" />
           <UiButton type="button" class="btn btn-outline" :disabled="busy" @click="manage(row.id)">
-            <AppIcon name="users" :size="16" />共创管理</UiButton
+            <AppIcon name="users" :size="16" />{{ tr('共创管理') }}</UiButton
           ><UiButton
             type="button"
             class="btn btn-ghost"
             :disabled="busy || row.statusLocked || (row.status === 'draft' && !row.canPublish)"
             @click="confirm = row"
           >
-            {{ row.status === 'published' ? '设为私有' : '公开作品' }}
+            {{ row.status === 'published' ? tr('设为私有') : tr('公开作品') }}
           </UiButton>
         </div>
       </article>
     </section>
-    <section v-else class="workspace-list" aria-label="共创邀请">
+    <section v-else class="workspace-list" :aria-label="tr('共创邀请')">
       <article
         v-for="row in invites.data.value?.items"
         :key="row.chartId"
@@ -302,9 +328,9 @@ onMounted(() => void account.refresh());
           <RouterLink v-if="row.detailUrl" :to="`/my-chart?id=${row.chartId}`">{{
             row.title
           }}</RouterLink
-          ><span v-else>{{ row.title ?? '私有或已不可用的作品' }}</span>
+          ><span v-else>{{ row.title ?? tr('私有或已不可用的作品') }}</span>
         </h2>
-        <p>{{ row.owner.username ?? '上传者不可用' }} · {{ memberLabels[row.status] }}</p>
+        <p>{{ row.owner.username ?? tr('上传者不可用') }} · {{ memberLabels[row.status] }}</p>
         <small>{{ row.updatedAt }}</small>
         <div class="workspace-actions">
           <UiButton
@@ -314,7 +340,7 @@ onMounted(() => void account.refresh());
             :disabled="busy"
             @click="respond(row, 'accepted')"
           >
-            接受邀请</UiButton
+            {{ tr('接受邀请') }}</UiButton
           ><UiButton
             v-if="row.canRespond"
             type="button"
@@ -322,7 +348,7 @@ onMounted(() => void account.refresh());
             :disabled="busy"
             @click="respond(row, 'declined')"
           >
-            拒绝邀请</UiButton
+            {{ tr('拒绝邀请') }}</UiButton
           ><UiButton
             v-if="row.canLeave && row.status === 'accepted'"
             type="button"
@@ -330,7 +356,7 @@ onMounted(() => void account.refresh());
             :disabled="busy"
             @click="respond(row, 'left')"
           >
-            退出共创
+            {{ tr('退出共创') }}
           </UiButton>
         </div>
       </article>
@@ -340,14 +366,14 @@ onMounted(() => void account.refresh());
       v-glass-panel
       class="workspace-panel"
     >
-      暂无符合条件的作品或邀请。
+      {{ tr('暂无符合条件的作品或邀请。') }}
     </p>
     <ArtistPagination
       v-if="current.data.value"
       :page="current.data.value.page"
       :pages="current.data.value.pages"
       :pending="current.pending.value || busy"
-      label="作品管理翻页"
+      :label="tr('作品管理翻页')"
       @navigate="
         page = $event;
         load();
@@ -362,16 +388,16 @@ onMounted(() => void account.refresh());
       <header class="workspace-heading">
         <div>
           <h2 id="workspace-members-heading">
-            共创管理 · {{ members.data.value?.chart?.title ?? '正在读取' }}
+            {{ tr('共创管理 ·') }} {{ members.data.value?.chart?.title ?? tr('正在读取') }}
           </h2>
           <p class="section-hint">
-            只有上传者可管理邀请。接受共创不会转移作者身份、上传额度或删除权限。
+            {{ tr('只有上传者可管理邀请。接受共创不会转移作者身份、上传额度或删除权限。') }}
           </p>
         </div>
         <UiButton
           type="button"
           class="btn btn-ghost"
-          aria-label="关闭共创管理"
+          :aria-label="tr('关闭共创管理')"
           @click="
             selected = 0;
             members.reset();
@@ -393,7 +419,7 @@ onMounted(() => void account.refresh());
             :disabled="busy"
             @click="remove(member.userId)"
           >
-            撤销
+            {{ tr('撤销') }}
           </UiButton>
         </li>
       </ul>
@@ -402,29 +428,30 @@ onMounted(() => void account.refresh());
         :page="members.data.value.page"
         :pages="members.data.value.pages"
         :pending="members.pending.value || busy"
-        label="共创成员翻页"
+        :label="tr('共创成员翻页')"
         @navigate="members.load('', $event, 'all', selected)"
       />
       <form class="workspace-search" @submit.prevent="users.load(userSearch, 1, 'all', selected)">
         <label
-          >搜索社区成员<GlisseControl
+          >{{ tr('搜索社区成员')
+          }}<GlisseControl
             v-if="glass"
             v-model="userSearch"
             kind="search"
-            label="搜索社区成员"
+            :label="tr('搜索社区成员')"
             :max-length="100"
-            placeholder="输入用户名，不按邮箱搜索" /><input
+            :placeholder="tr('输入用户名，不按邮箱搜索')" /><input
             v-else
             v-model="userSearch"
             class="input"
             maxlength="100"
-            placeholder="输入用户名，不按邮箱搜索" /></label
+            :placeholder="tr('输入用户名，不按邮箱搜索')" /></label
         ><UiButton
           type="submit"
           class="btn btn-outline"
           :disabled="busy || users.pending.value || !userSearch.trim()"
         >
-          <AppIcon name="search" />查找成员
+          <AppIcon name="search" />{{ tr('查找成员') }}
         </UiButton>
       </form>
       <p v-if="users.error.value" class="account-error" role="alert">{{ users.error.value }}</p>
@@ -437,7 +464,7 @@ onMounted(() => void account.refresh());
             :disabled="busy"
             @click="invite(candidate.id)"
           >
-            邀请共创
+            {{ tr('邀请共创') }}
           </UiButton>
         </li>
       </ul>
@@ -446,7 +473,7 @@ onMounted(() => void account.refresh());
         :page="users.data.value.page"
         :pages="users.data.value.pages"
         :pending="busy || users.pending.value"
-        label="成员搜索翻页"
+        :label="tr('成员搜索翻页')"
         @navigate="users.load(userSearch, $event, 'all', selected)"
       />
     </section>
@@ -467,10 +494,10 @@ onMounted(() => void account.refresh());
       }
     "
   >
-    <UiButton type="button" :disabled="busy" @click="confirm = null">取消</UiButton>
-    <UiButton type="button" variant="filled" :disabled="busy" :loading="busy" @click="visibility"
-      >确认更改</UiButton
-    >
+    <UiButton type="button" :disabled="busy" @click="confirm = null">{{ tr('取消') }}</UiButton>
+    <UiButton type="button" variant="filled" :disabled="busy" :loading="busy" @click="visibility">{{
+      tr('确认更改')
+    }}</UiButton>
   </GlisseSurface>
   <dialog
     v-else
@@ -486,11 +513,12 @@ onMounted(() => void account.refresh());
       <p>{{ confirmDescription }}</p>
       <p v-if="mine.error.value" role="alert" class="account-error">{{ mine.error.value }}</p>
       <div class="workspace-actions">
-        <UiButton type="button" class="btn btn-ghost" :disabled="busy" @click="confirm = null"
-          >取消</UiButton
-        ><UiButton type="button" class="btn btn-primary" :disabled="busy" @click="visibility"
-          >确认更改</UiButton
-        >
+        <UiButton type="button" class="btn btn-ghost" :disabled="busy" @click="confirm = null">{{
+          tr('取消')
+        }}</UiButton
+        ><UiButton type="button" class="btn btn-primary" :disabled="busy" @click="visibility">{{
+          tr('确认更改')
+        }}</UiButton>
       </div></template
     >
   </dialog>

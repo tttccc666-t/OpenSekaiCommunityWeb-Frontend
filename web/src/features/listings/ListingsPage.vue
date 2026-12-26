@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
@@ -9,6 +11,9 @@ import AppIcon from '../../components/AppIcon.vue';
 import ArtistPagination from '../artists/ArtistPagination.vue';
 import { useAccount } from '../account/useAccount';
 import ConfirmationImage from '../charts/ConfirmationImage.vue';
+import ListingDiff from './ListingDiff.vue';
+import PublishedRating from '../rating/PublishedRating.vue';
+import { levelLabel } from '../catalog/types';
 import { useListingReview, useListings, type ListingItem } from './useListings';
 const route = useRoute();
 const reviewId = computed(() => {
@@ -21,7 +26,8 @@ const reviewId = computed(() => {
 const account = useAccount(),
   charts = useListings('charts'),
   requests = useListings('requests');
-const { review, reviewPending, reviewError, retryReview } = useListingReview(reviewId);
+const { review, reviewPending, reviewError, retryReview, resolving, resolveProposal } =
+  useListingReview(reviewId);
 const records = computed(() => {
   if (reviewId.value === null) return requests.result.value?.items;
   return review.value ? [review.value] : [];
@@ -48,14 +54,14 @@ async function submit() {
   if (!selected.value || locked.value) return;
   localError.value = '';
   if (!statement.value.trim() || Array.from(statement.value).length > 2000) {
-    localError.value = '请填写 1–2000 字的上架申请说明。';
+    localError.value = tr('请填写 1–2000 字的上架申请说明。');
     return;
   }
   const ack = await charts.submit(selected.value.id, statement.value.trim(), requestKey.value);
   if (ack) {
     submissionNotice.value = ack.replayed
-      ? '该谱面已有上架申请，可在记录中查看。'
-      : '上架申请已提交，审核结果会通过站内消息通知。';
+      ? tr('该谱面已有上架申请，可在记录中查看。')
+      : tr('上架申请已提交，审核结果会通过站内消息通知。');
     selected.value = null;
     statement.value = '';
     requestKey.value = '';
@@ -64,15 +70,17 @@ async function submit() {
   }
 }
 function status(value?: string) {
+  if (value === 'confirming') return tr('待你确认');
+  if (value === 'expired') return tr('谱面已更新 · 提议已失效');
   return value === 'approved'
-    ? '已通过'
+    ? tr('已通过')
     : value === 'rejected'
-      ? '未通过'
+      ? tr('未通过')
       : value === 'pending'
-        ? '等待审核'
+        ? tr('等待审核')
         : value === 'cancelled'
-          ? '已取消'
-          : value || '已处理';
+          ? tr('已取消')
+          : value || tr('已处理');
 }
 watch(
   () => [selected.value?.id, statement.value],
@@ -108,18 +116,22 @@ if (!account.session.value && !account.pending.value) void account.refresh();
       <div>
         <h1 id="listing-heading">
           <AppIcon name="shield" :size="26" />{{
-            reviewId === null ? '谱面上架申请' : '上架审核结果'
+            reviewId === null ? tr('谱面上架申请') : tr('上架审核结果')
           }}
         </h1>
-        <p v-if="reviewId === null">分享创作思路，让作品获得更多看见。</p>
+        <p v-if="reviewId === null">{{ tr('分享创作思路，让作品获得更多看见。') }}</p>
       </div>
-      <UiLink class="btn btn-ghost" to="/inbox"><AppIcon name="bell" :size="17" />审核消息</UiLink>
+      <UiLink class="btn btn-ghost" to="/inbox"
+        ><AppIcon name="bell" :size="17" />{{ tr('审核消息') }}</UiLink
+      >
     </header>
-    <div v-if="account.pending.value" class="listing-empty" role="status">正在确认登录状态…</div>
+    <div v-if="account.pending.value" class="listing-empty" role="status">
+      {{ tr('正在确认登录状态…') }}
+    </div>
     <div v-else-if="!account.session.value?.user" v-glass-panel class="listing-empty">
       <AppIcon name="lock" :size="35" />
-      <h2>{{ reviewId === null ? '登录后提交上架申请' : '登录后查看审核结果' }}</h2>
-      <p v-if="reviewId === null">未上架谱面已经公开展示，申请通过后会进入上架区。</p>
+      <h2>{{ reviewId === null ? tr('登录后提交上架申请') : tr('登录后查看审核结果') }}</h2>
+      <p v-if="reviewId === null">{{ tr('未上架谱面已经公开展示，申请通过后会进入上架区。') }}</p>
       <UiLink
         variant="filled"
         class="btn btn-primary"
@@ -127,7 +139,7 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           path: '/login',
           query: { return: reviewId ? `/listings?id=${reviewId}` : '/listings' },
         }"
-        >登录社区</UiLink
+        >{{ tr('登录社区') }}</UiLink
       >
     </div>
     <div v-else :class="{ 'listing-layout': reviewId === null }">
@@ -137,26 +149,28 @@ if (!account.session.value && !account.pending.value) void account.refresh();
         class="listing-panel"
         aria-labelledby="listing-form-title"
       >
-        <h2 id="listing-form-title">选择你上传的谱面</h2>
+        <h2 id="listing-form-title">{{ tr('选择你上传的谱面') }}</h2>
         <p class="listing-muted">
-          未上架和抽象区谱面可申请。每首谱面只能保留一份待处理申请，不消耗上传次数。
+          {{ tr('未上架和抽象区谱面可申请。每首谱面只能保留一份待处理申请，不消耗上传次数。') }}
         </p>
         <form class="listing-search" @submit.prevent="charts.load(1, search.trim())">
           <input
             v-model="search"
             class="input"
             maxlength="100"
-            placeholder="搜索曲名或谱面标题…"
-            aria-label="搜索自己的谱面"
+            :placeholder="tr('搜索曲名或谱面标题…')"
+            :aria-label="tr('搜索自己的谱面')"
           /><UiButton class="btn btn-outline" :disabled="locked">
-            <AppIcon name="search" :size="17" />搜索
+            <AppIcon name="search" :size="17" />{{ tr('搜索') }}
           </UiButton>
         </form>
         <p v-if="charts.error.value" role="alert" class="inline-error">{{ charts.error.value }}</p>
         <p v-if="submissionNotice" role="status" class="listing-feedback">{{ submissionNotice }}</p>
-        <div v-if="charts.pending.value" class="listing-muted" role="status">正在查找谱面…</div>
+        <div v-if="charts.pending.value" class="listing-muted" role="status">
+          {{ tr('正在查找谱面…') }}
+        </div>
         <p v-else-if="charts.result.value?.items.length === 0" class="listing-muted">
-          没有找到可申请的谱面。已上架或尚未发布的谱面不会列出。
+          {{ tr('没有找到可申请的谱面。已上架或尚未发布的谱面不会列出。') }}
         </p>
         <div class="listing-choices">
           <UiButton
@@ -172,11 +186,11 @@ if (!account.session.value && !account.pending.value) void account.refresh();
             <div>
               <strong>{{ item.title }}</strong
               ><small
-                >{{ item.difficulty.toUpperCase() }} · {{ item.playLevel }} ·
-                {{ item.zone === 'abstract' ? '抽象区' : '未上架' }}</small
+                >{{ item.difficulty.toUpperCase() }} · {{ levelLabel(item) }} ·
+                {{ item.zone === 'abstract' ? tr('抽象区') : tr('未上架') }}</small
               >
             </div>
-            <span v-if="item.pending" class="listing-pending">审核中</span
+            <span v-if="item.pending" class="listing-pending">{{ tr('审核中') }}</span
             ><AppIcon v-else :name="selected?.id === item.id ? 'check' : 'plus'" :size="18" />
           </UiButton>
         </div>
@@ -185,18 +199,25 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           :page="charts.result.value.page"
           :pages="charts.result.value.pages"
           :pending="locked"
-          label="可申请谱面分页"
+          :label="tr('可申请谱面分页')"
           @navigate="charts.load($event, search.trim())"
         />
         <form v-if="selected" class="listing-form" @submit.prevent="submit">
-          <label for="listing-statement">申请说明 · {{ selected.title }}</label
+          <PublishedRating
+            v-if="selected.analysis"
+            :key="selected.id"
+            :chart-id="selected.id"
+            :summary="selected.analysis"
+            :level="selected.playLevel + (selected.isPlus ? 0.5 : 0)"
+          />
+          <label for="listing-statement">{{ tr('申请说明 ·') }} {{ selected.title }}</label
           ><textarea
             id="listing-statement"
             v-model="statement"
             class="textarea"
             rows="5"
             maxlength="2000"
-            placeholder="介绍谱面的制作思路、特色，以及希望上架的理由…"
+            :placeholder="tr('介绍谱面的制作思路、特色，以及希望上架的理由…')"
             :disabled="charts.busy.value"
             required
           /><small>{{ Array.from(statement).length }} / 2000</small>
@@ -206,7 +227,7 @@ if (!account.session.value && !account.pending.value) void account.refresh();
               v-else
               name="upload"
               :size="17"
-            />提交上架申请
+            />{{ tr('提交上架申请') }}
           </UiButton>
         </form>
       </section>
@@ -216,20 +237,26 @@ if (!account.session.value && !account.pending.value) void account.refresh();
         aria-labelledby="listing-history-title"
       >
         <div class="listing-history-title">
-          <h2 id="listing-history-title">{{ reviewId === null ? '申请记录' : '申请详情' }}</h2>
+          <h2 id="listing-history-title">
+            {{ reviewId === null ? tr('申请记录') : tr('申请详情') }}
+          </h2>
           <UiLink v-if="reviewId !== null" to="/listings" class="btn btn-ghost">
-            <AppIcon name="chevron-left" :size="16" />返回全部申请
+            <AppIcon name="chevron-left" :size="16" />{{ tr('返回全部申请') }}
           </UiLink>
-          <UiButton v-else class="btn btn-ghost" :disabled="locked" @click="requests.load()"
-            >刷新</UiButton
-          >
+          <UiButton v-else class="btn btn-ghost" :disabled="locked" @click="requests.load()">{{
+            tr('刷新')
+          }}</UiButton>
         </div>
-        <p v-if="reviewId === 0" class="inline-error" role="alert">上架申请链接无效。</p>
+        <p v-if="reviewId === 0" class="inline-error" role="alert">
+          {{ tr('上架申请链接无效。') }}
+        </p>
         <div v-else-if="reviewError" class="inline-error" role="alert">
           {{ reviewError }}
-          <UiButton class="btn btn-ghost" @click="retryReview">重新加载</UiButton>
+          <UiButton class="btn btn-ghost" @click="retryReview">{{ tr('重新加载') }}</UiButton>
         </div>
-        <p v-else-if="reviewPending" role="status" class="listing-muted">正在加载审核结果…</p>
+        <p v-else-if="reviewPending" role="status" class="listing-muted">
+          {{ tr('正在加载审核结果…') }}
+        </p>
         <p v-else-if="reviewId === null && requests.error.value" class="inline-error" role="alert">
           {{ requests.error.value }}
         </p>
@@ -238,10 +265,10 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           class="listing-muted"
           role="status"
         >
-          正在加载审核记录…
+          {{ tr('正在加载审核记录…') }}
         </p>
         <p v-else-if="reviewId === null && records?.length === 0" class="listing-muted">
-          暂无上架申请。提交后可在这里随时查看进度。
+          {{ tr('暂无上架申请。提交后可在这里随时查看进度。') }}
         </p>
         <ol class="listing-records">
           <li v-for="item in records" :key="item.id">
@@ -253,33 +280,85 @@ if (!account.session.value && !account.pending.value) void account.refresh();
             </div>
             <p>{{ item.statement }}</p>
             <blockquote v-if="item.reviewNote">
-              <strong>审核备注</strong>{{ item.reviewNote }}
+              <strong>{{ tr('审核备注') }}</strong
+              >{{ item.reviewNote }}
             </blockquote>
+            <section v-if="review?.proposal" class="proposal" :aria-label="tr('上架资料确认')">
+              <h3>{{ tr('上架资料确认 · 第 {0} 版', review.proposal.revision) }}</h3>
+              <ListingDiff :before="review.proposal.before" :after="review.proposal.after" />
+              <template v-if="item.status === 'confirming'">
+                <p v-if="review.proposal.current">
+                  {{
+                    tr('同意后将更新站内资料、写入版本记录并上架。拒绝后保留原资料，可重新申请。')
+                  }}
+                </p>
+                <p v-else role="status">
+                  {{ tr('谱面或审核权限已变更，这份提议不能再应用。请放弃修改后重新申请。') }}
+                </p>
+                <div class="proposal-choices">
+                  <UiButton
+                    v-if="review.proposal.current"
+                    type="button"
+                    class="btn btn-primary"
+                    variant="filled"
+                    :disabled="resolving || reviewPending"
+                    @click="resolveProposal('accept')"
+                  >
+                    <AppIcon name="check" :size="17" />{{ tr('同意修改并上架') }}
+                  </UiButton>
+                  <UiButton
+                    type="button"
+                    class="btn btn-outline"
+                    :disabled="resolving || reviewPending"
+                    @click="resolveProposal('decline')"
+                    >{{ review.proposal.current ? tr('拒绝修改') : tr('放弃本次修改') }}</UiButton
+                  >
+                </div>
+              </template>
+              <p v-else-if="review.proposal.answeredAt" role="status">
+                {{
+                  item.status === 'approved'
+                    ? tr('已同意修改并上架')
+                    : tr('已拒绝修改，原资料未变更')
+                }}
+                ·
+                {{ review.proposal.answeredAt.slice(0, 16) }}
+              </p>
+              <p v-else>{{ tr('此版本已过期，不会应用以上修改。') }}</p>
+            </section>
             <div v-if="review?.annotations.length" class="listing-annotations">
-              <h3>谱面批注 · {{ review.annotations.length }} 处</h3>
+              <h3>{{ tr('谱面批注 ·') }} {{ review.annotations.length }} {{ tr('处') }}</h3>
               <ConfirmationImage
                 v-if="review.imageUrl"
                 :key="review.id"
                 :src="review.imageUrl"
                 :title="review.title"
                 :annotations="review.annotations"
-                auto-open
+                :auto-open="!review.proposal"
               />
-              <p v-else>审核时的确认图暂不可用，仍可查看以下批注。</p>
+              <p v-else>{{ tr('审核时的确认图暂不可用，仍可查看以下批注。') }}</p>
               <ol>
                 <li v-for="(entry, index) in review.annotations" :key="index">{{ entry.text }}</li>
               </ol>
             </div>
             <div class="listing-meta">
-              <time>{{ item.createdAt?.slice(0, 16) }} 提交</time>
-              <time v-if="review?.reviewedAt">{{ review.reviewedAt.slice(0, 16) }} 审核</time>
+              <time>{{ item.createdAt?.slice(0, 16) }} {{ tr('提交') }}</time>
+              <time v-if="review?.reviewedAt"
+                >{{ review.reviewedAt.slice(0, 16) }} {{ tr('审核') }}</time
+              >
               <UiLink
                 v-if="reviewId === null && (item.annotationCount || item.reviewedAt)"
                 :to="{ path: '/listings', query: { id: item.id } }"
                 class="btn btn-outline"
               >
                 <AppIcon :name="item.annotationCount ? 'expand' : 'shield'" :size="16" />
-                {{ item.annotationCount ? `查看 ${item.annotationCount} 处批注` : '查看审核结果' }}
+                {{
+                  item.status === 'confirming'
+                    ? tr('查看并确认修改')
+                    : item.annotationCount
+                      ? tr('查看 {0} 处批注', item.annotationCount)
+                      : tr('查看审核结果')
+                }}
               </UiLink>
             </div>
           </li>
@@ -289,7 +368,7 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           :page="requests.result.value.page"
           :pages="requests.result.value.pages"
           :pending="locked"
-          label="上架申请记录分页"
+          :label="tr('上架申请记录分页')"
           @navigate="requests.load($event)"
         />
       </section>
@@ -466,6 +545,41 @@ if (!account.session.value && !account.pending.value) void account.refresh();
 .listing-status.rejected {
   background: #bc3c3c15;
   color: #c35e5e;
+}
+.listing-status.confirming {
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+.proposal {
+  margin-top: 1.2rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  padding-top: 1.15rem;
+}
+.proposal h3 {
+  font-size: 1rem;
+  font-weight: 750;
+}
+.listing-records .proposal p {
+  font-size: 0.84rem;
+  line-height: 1.7;
+  opacity: 0.87;
+}
+.proposal-choices {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-block: 0.9rem;
+  scroll-margin-block: 6rem 9rem;
+}
+.proposal-choices :deep(button) {
+  min-height: 44px;
+  scroll-margin-block: 6rem 9rem;
+}
+@media (max-width: 32rem) {
+  .proposal-choices :deep(button:first-child) {
+    flex: 1 0 auto;
+  }
 }
 .listing-records p {
   font-size: 0.75rem;

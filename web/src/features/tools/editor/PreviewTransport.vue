@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed } from 'vue';
 import type { PreviewFrame } from './previewScore';
@@ -32,70 +34,74 @@ const interval = (n: number) => Number(n.toFixed(3));
   <div
     class="preview-transport"
     role="group"
-    aria-label="预览逐帧工具栏"
+    :aria-label="tr('预览逐帧工具栏')"
     :style="{ '--offset': offset + 'px' }"
-    :title="frame.label + ' · ' + frame.played + ' / ' + frame.total + ' 键'"
+    :title="frame.label + ' · ' + frame.played + ' / ' + frame.total + ' ' + tr('键')"
   >
     <button
       :disabled="tick >= last + 480"
-      title="下一吸附格"
-      aria-label="下一吸附格"
+      :title="tr('下一吸附格')"
+      :aria-label="tr('下一吸附格')"
       @click="emit('nudge', 1, true)"
     >
       <Icon name="gridUp" />
     </button>
     <button
       :disabled="tick >= last + 480"
-      title="前进 1 tick"
-      aria-label="前进 1 tick"
+      :title="tr('前进 1 tick')"
+      :aria-label="tr('前进 1 tick')"
       @click="emit('nudge', 1, false)"
     >
       <Icon name="tickUp" />
     </button>
-    <button title="停止并回到开头" aria-label="停止并回到开头" @click="emit('stop')">
+    <button :title="tr('停止并回到开头')" :aria-label="tr('停止并回到开头')" @click="emit('stop')">
       <Icon name="stop" />
     </button>
     <button
-      :title="playing ? '暂停' : '播放'"
-      :aria-label="playing ? '预览暂停' : '预览播放'"
+      :title="playing ? tr('暂停') : tr('播放')"
+      :aria-label="playing ? tr('预览暂停') : tr('预览播放')"
       @click="emit('play')"
     >
       <Icon :name="playing ? 'pause' : 'play'" />
     </button>
     <button
       :disabled="tick <= 0"
-      title="后退 1 tick"
-      aria-label="后退 1 tick"
+      :title="tr('后退 1 tick')"
+      :aria-label="tr('后退 1 tick')"
       @click="emit('nudge', -1, false)"
     >
       <Icon name="tickDown" />
     </button>
     <button
       :disabled="tick <= 0"
-      title="上一吸附格"
-      aria-label="上一吸附格"
+      :title="tr('上一吸附格')"
+      :aria-label="tr('上一吸附格')"
       @click="emit('nudge', -1, true)"
     >
       <Icon name="gridDown" />
     </button>
     <button
       class="expand"
-      :title="focus ? '退出专注预览 (Esc)' : '专注预览 (F5)'"
-      :aria-label="focus ? '退出专注预览' : '全屏预览'"
+      :title="focus ? tr('退出专注预览 (Esc)') : tr('专注预览 (F5)')"
+      :aria-label="focus ? tr('退出专注预览') : tr('全屏预览')"
       @click="emit('focusMode')"
     >
       <Icon :name="focus ? 'collapse' : 'expand'" />
     </button>
     <hr />
     <button
-      aria-label="降低播放速度"
+      :aria-label="tr('降低播放速度')"
       :disabled="Number(playback) <= 0.25"
       @click="emit('rate', -0.25)"
     >
       <Icon name="minus" />
     </button>
     <span>{{ Number(playback) * 100 }}%</span>
-    <button aria-label="提高播放速度" :disabled="Number(playback) >= 1" @click="emit('rate', 0.25)">
+    <button
+      :aria-label="tr('提高播放速度')"
+      :disabled="Number(playback) >= 1"
+      @click="emit('rate', 0.25)"
+    >
       <Icon name="plus" />
     </button>
     <hr />
@@ -107,7 +113,7 @@ const interval = (n: number) => Number(n.toFixed(3));
       <span style="color: #d64029">{{ interval(frame.hiSpeed) }}x</span>
       <span style="color: #57c7db">SE {{ interval(frame.volume) }}</span>
     </div>
-    <button v-if="focus" aria-label="全屏预览设置" @click="emit('settings')">
+    <button v-if="focus" :aria-label="tr('全屏预览设置')" @click="emit('settings')">
       <Icon name="sliders" />
     </button>
   </div>

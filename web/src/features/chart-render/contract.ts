@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export type RenderStatus = 'pending' | 'processing' | 'failed' | 'done';
 export interface RenderJob {
   chartId: number;
@@ -29,7 +30,7 @@ export function parseRenderJob(v: unknown, chartId: number): RenderJob {
     !Number.isSafeInteger(v.imageVersion) ||
     Number(v.imageVersion) < 1
   )
-    throw new Error('确认图任务格式异常，请刷新确认状态。');
+    throw new Error(tr('确认图任务格式异常，请刷新确认状态。'));
   return Object.freeze({
     chartId,
     status: v.status,
@@ -43,7 +44,7 @@ export function parseRenderJob(v: unknown, chartId: number): RenderJob {
 }
 export function parseRenderState(v: unknown, userId: number, chartId: number): RenderJob | null {
   if (!object(v) || v.viewerId !== userId || v.chartId !== chartId || !Object.hasOwn(v, 'job'))
-    throw new Error('确认图状态格式异常，请刷新后再试。');
+    throw new Error(tr('确认图状态格式异常，请刷新后再试。'));
   return v.job === null ? null : parseRenderJob(v.job, chartId);
 }
 export function parseRenderAck(
@@ -53,17 +54,26 @@ export function parseRenderAck(
   action: string,
 ): RenderJob {
   if (!object(v) || v.viewerId !== userId || v.action !== action || typeof v.replayed !== 'boolean')
-    throw new Error('确认图回执格式异常，请刷新状态，勿重复提交。');
+    throw new Error(tr('确认图回执格式异常，请刷新状态，勿重复提交。'));
   return parseRenderJob(v.job, chartId);
 }
 export const renderLabels: Record<RenderStatus, string> = {
-  pending: '等待重绘',
-  processing: '正在生成确认图',
-  failed: '重绘未完成',
-  done: '确认图已更新',
+  get pending() {
+    return tr('等待重绘');
+  },
+  get processing() {
+    return tr('正在生成确认图');
+  },
+  get failed() {
+    return tr('重绘未完成');
+  },
+  get done() {
+    return tr('确认图已更新');
+  },
 };
 export function renderProblem(job: RenderJob): string {
-  if (job.errorCode === 'CHART_CHANGED') return '谱面内容或状态已变更，请刷新页面后重新提交。';
-  if (job.errorCode === 'STORAGE_KEYS_UNRESOLVED') return '历史谱面文件的云端映射需要管理员核对。';
-  return '暂时未能完成重绘，原确认图已保留。请稍后查看状态或手动重试。';
+  if (job.errorCode === 'CHART_CHANGED') return tr('谱面内容或状态已变更，请刷新页面后重新提交。');
+  if (job.errorCode === 'STORAGE_KEYS_UNRESOLVED')
+    return tr('历史谱面文件的云端映射需要管理员核对。');
+  return tr('暂时未能完成重绘，原确认图已保留。请稍后查看状态或手动重试。');
 }

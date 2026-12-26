@@ -1,4 +1,4 @@
-/* GPL-3.0. OJSK Website viewport Canvas layer, modified 2026-12-18 (source link label).
+/* GPL-3.0. OJSK Website viewport Canvas layer, modified 2026-12-26 (optional localized controls).
  * Parser and note skins: Uni-PJSK-Viewer-Frontend, supplied OJskImage bundle.
  * Source / notices: ./source/README.md and ./LICENSE.txt. */
 import {createVerticalScoreModel,getVerticalFrame,PREVIEW_LIMITS} from './score-model.js';
@@ -132,42 +132,43 @@ export function writePreviewFlow(speed){
 export function mountVerticalPreview(container,scoreJson,options={}){
  if(!container||typeof container.append!=='function')throw new Error('缺少谱面预览容器');
  if(options.signal?.aborted)throw new DOMException('Preview cancelled','AbortError');
+ const tr=options.translate??((key,value)=>key.replace('{0}',()=>value));
  let model=createVerticalScoreModel(scoreJson);
  const summary={duration:model.duration,noteCount:model.noteCount,warnings:[...model.warnings]},wrapper=document.createElement('div'),surface=document.createElement('div'),canvas=document.createElement('canvas'),footer=document.createElement('div'),status=document.createElement('span');
  wrapper.className='vertical-score-preview';wrapper.style.cssText='height:100%;min-height:160px;display:flex;flex-direction:column;background:#141723;color:#aab9d1;overflow:hidden;';
  surface.style.cssText='position:relative;flex:1;min-height:120px;overflow:hidden;';canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;';
- canvas.tabIndex=0;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','12 道纵向谱面；滚轮或拖动浏览，上下方向键跳转时间');
+ canvas.tabIndex=0;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',tr('12 道纵向谱面；滚轮或拖动浏览，上下方向键跳转时间'));
  footer.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px;padding:3px 7px;font:9px/1.4 system-ui,sans-serif;flex-wrap:wrap;background:#141723;';
  status.setAttribute('role','status');status.textContent=model.warnings.join(' · ');
  const links=document.createElement('span');
  // Vue integration: use the same buildable corresponding-source artifact as the
  // containing page. Never retain the old absent ZIP/README fallback.
- const sourceEntries=[['渲染来源','https://github.com/watagashi-uni/Uni-PJSK-Viewer-Frontend']];
+ const sourceEntries=[[tr('渲染来源'),'https://github.com/watagashi-uni/Uni-PJSK-Viewer-Frontend']];
  if(typeof options.sourceUrl==='string'){
   try{
    const sourceUrl=new URL(options.sourceUrl,document.baseURI);
-   if(sourceUrl.origin===location.origin&&!sourceUrl.search&&!sourceUrl.hash&&!sourceUrl.username&&!sourceUrl.password&&/^\/next\/(?:assets\/frontend-source-[a-f0-9]{12}\.zip|__frontend-source\.zip)$/.test(sourceUrl.pathname))sourceEntries.push(['前端源码 ZIP · AGPL-3.0',sourceUrl.href,'ojsk-website-frontend-source.zip']);
+   if(sourceUrl.origin===location.origin&&!sourceUrl.search&&!sourceUrl.hash&&!sourceUrl.username&&!sourceUrl.password&&/^\/next\/(?:assets\/frontend-source-[a-f0-9]{12}\.zip|__frontend-source\.zip)$/.test(sourceUrl.pathname))sourceEntries.push([tr('前端源码 ZIP · AGPL-3.0'),sourceUrl.href,'ojsk-website-frontend-source.zip']);
   }catch{/* Missing/invalid source is not replaced with a README or guessed path. */}
  }
- const sourceUi=installSourcePopconfirm(links,sourceEntries);
+ const sourceUi=installSourcePopconfirm(links,sourceEntries,tr);
  const flow=document.createElement('div');
  flow.className='chart-flow70';
  flow.setAttribute('role','group');
- flow.setAttribute('aria-label','音符流速。数字越大，音符移动越快、同屏更少。音乐速度和判定时间不变。');
+ flow.setAttribute('aria-label',tr('音符流速。数字越大，音符移动越快、同屏更少。音乐速度和判定时间不变。'));
  flow.style.cssText='display:flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;background:#141723;color:#d7e6f4;flex:none;';
  const slower=document.createElement('button'),faster=document.createElement('button'),reset=document.createElement('button'),flowValue=document.createElement('span');
  for(const button of [slower,faster,reset])button.style.cssText='min-width:44px;min-height:44px;padding:0 10px;border:1px solid #8fa8bc;border-radius:12px;background:#1d2636;color:#f4f8fc;font:600 14px/1 inherit;';
- slower.type='button';slower.textContent='−';slower.setAttribute('aria-label','放慢音符');
- faster.type='button';faster.textContent='+';faster.setAttribute('aria-label','加快音符');
- reset.type='button';reset.textContent='重置';reset.setAttribute('aria-label','恢复默认流速 1 倍');
+ slower.type='button';slower.textContent='−';slower.setAttribute('aria-label',tr('放慢音符'));
+ faster.type='button';faster.textContent='+';faster.setAttribute('aria-label',tr('加快音符'));
+ reset.type='button';reset.textContent=tr('重置');reset.setAttribute('aria-label',tr('恢复默认流速 1 倍'));
  flowValue.style.cssText='flex:1;min-width:0;font:600 13px/1.3 inherit;';
  flow.append(slower,flowValue,faster,reset);
  surface.append(canvas);footer.append(status,links);wrapper.append(surface,flow,footer);container.append(wrapper);
- const ctx=canvas.getContext('2d',{alpha:false});if(!ctx){wrapper.remove();throw new Error('浏览器不支持 Canvas 2D 谱面预览');}
+ const ctx=canvas.getContext('2d',{alpha:false});if(!ctx){wrapper.remove();throw new Error(tr('浏览器不支持 Canvas 2D 谱面预览'));}
  const motionPreference=options.respectReducedMotion!==false&&typeof globalThis.matchMedia==='function'?globalThis.matchMedia('(prefers-reduced-motion: reduce)'):null;
  let flowSpeed=Number.isFinite(options.speed)?nearestFlowStep(options.speed):Number.isFinite(options.secondsAhead)?previewFlowForSeconds(options.secondsAhead):readPreviewFlow();
  let destroyed=false,pending=0,time=0,lastPaintTime=NaN,reducedMotion=!!motionPreference?.matches,secondsAhead=previewSecondsForFlow(flowSpeed),visible=true,skin={},assetFailure=false,width=320,height=350,pointer=null;
- const paintFlow=()=>{flowValue.textContent=`流速 ${flowSpeed.toFixed(2).replace(/0$/,'')}×`;reset.hidden=flowSpeed===1;slower.disabled=flowSpeed<=PREVIEW_FLOW_STEPS[0];faster.disabled=flowSpeed>=PREVIEW_FLOW_STEPS[PREVIEW_FLOW_STEPS.length-1];};
+ const paintFlow=()=>{flowValue.textContent=tr('流速 {0}×',flowSpeed.toFixed(2).replace(/0$/,''));reset.hidden=flowSpeed===1;slower.disabled=flowSpeed<=PREVIEW_FLOW_STEPS[0];faster.disabled=flowSpeed>=PREVIEW_FLOW_STEPS[PREVIEW_FLOW_STEPS.length-1];};
  paintFlow();
  const events=[];
  const listen=(target,type,fn,opts)=>{target.addEventListener(type,fn,opts);events.push(()=>target.removeEventListener(type,fn,opts));};
@@ -179,7 +180,7 @@ export function mountVerticalPreview(container,scoreJson,options={}){
   ctx.setTransform(pw/width,0,0,ph/height,0,0);
   const frame=drawVerticalFrame(ctx,model,time,width,height,secondsAhead,skin);
   lastPaintTime=time;
-  const text=[...model.warnings,...(frame.dense?['此段音符过密，预览已限制绘制数量']:[]),...(assetFailure?['部分贴图不可用，已使用备用符号']:[])].join(' · ');
+  const text=[...model.warnings,...(frame.dense?[tr('此段音符过密，预览已限制绘制数量')]:[]),...(assetFailure?[tr('部分贴图不可用，已使用备用符号')]:[])].join(' · ');
   if(status.textContent!==text)status.textContent=text;
  };
  const schedule=()=>{if(!destroyed&&!pending&&visible)pending=requestAnimationFrame(paint);};
@@ -192,8 +193,8 @@ export function mountVerticalPreview(container,scoreJson,options={}){
  const seek=value=>{
   const next=Math.max(0,Math.min(model.duration,clampTime(value)));time=next;schedule();
   if(typeof options.onSeek==='function'){
-   try{const result=options.onSeek(next);if(result&&typeof result.catch==='function')result.catch(()=>{if(!destroyed)status.textContent='暂时无法跳转，请稍后重试';});}
-   catch{status.textContent='暂时无法跳转，请稍后重试';}
+   try{const result=options.onSeek(next);if(result&&typeof result.catch==='function')result.catch(()=>{if(!destroyed)status.textContent=tr('暂时无法跳转，请稍后重试');});}
+   catch{status.textContent=tr('暂时无法跳转，请稍后重试');}
   }
  };
  listen(canvas,'wheel',event=>{event.preventDefault();seek(time+event.deltaY/Math.max(20,(height-60)/secondsAhead));},{passive:false});
@@ -276,7 +277,7 @@ function safeAreaInsets(){
 }
 
 let sourcePopSerial=0;
-function installSourcePopconfirm(links,entries){
+function installSourcePopconfirm(links,entries,tr){
  const downloadLinks=[];
  for(const [label,url,download] of entries){
   const link=document.createElement('a');link.textContent=label;link.href=url;
@@ -295,11 +296,11 @@ function installSourcePopconfirm(links,entries){
  pop.setAttribute('role','dialog');
  pop.setAttribute('aria-modal','false');
  pop.setAttribute('aria-labelledby',titleId);
- const title=document.createElement('p');title.id=titleId;title.className='source-popconfirm69-title';title.textContent='下载这份源码？';
- const copy=document.createElement('p');copy.className='source-popconfirm69-copy';copy.textContent='只下载当前这一份 GPL 源码 ZIP。取消不会开始下载。';
+ const title=document.createElement('p');title.id=titleId;title.className='source-popconfirm69-title';title.textContent=tr('下载这份源码？');
+ const copy=document.createElement('p');copy.className='source-popconfirm69-copy';copy.textContent=tr('只下载当前这一份 GPL 源码 ZIP。取消不会开始下载。');
  const actions=document.createElement('div');actions.className='source-popconfirm69-actions';
- const cancel=document.createElement('button');cancel.type='button';cancel.className='btn secondary';cancel.textContent='取消';
- const ok=document.createElement('button');ok.type='button';ok.className='btn';ok.textContent='下载';
+ const cancel=document.createElement('button');cancel.type='button';cancel.className='btn secondary';cancel.textContent=tr('取消');
+ const ok=document.createElement('button');ok.type='button';ok.className='btn';ok.textContent=tr('下载');
  const caret=document.createElement('i');caret.className='source-popconfirm69-caret';caret.setAttribute('aria-hidden','true');
  actions.append(cancel,ok);pop.append(caret,title,copy,actions);
  document.body.append(pop);

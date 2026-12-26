@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onScopeDispose, readonly, ref, shallowRef, watch } from 'vue';
 import { readJson, postJson } from '../../lib/http';
 import { useSocialOwner } from '../social/useSocial';
@@ -86,7 +87,7 @@ export function useWorkspace<V extends WorkspaceView>(view: V) {
     );
     if (ack) {
       keys.delete(fingerprint);
-      notice.value = '操作已保存。';
+      notice.value = tr('操作已保存。');
     }
     return ack;
   }

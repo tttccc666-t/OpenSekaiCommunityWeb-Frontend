@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, ref, watch, useId, nextTick } from 'vue';
 import { chooseArt, clearArt, type EventDraft } from './eventDraft';
 import { chapterSlots, modeLabels, type TitleSlot } from '../community/eventProfile';
@@ -15,13 +17,34 @@ const active = ref<Target>();
 const reviewer = ref<Target>();
 const summaryId = useId();
 const titleTargets = computed<{ id: TitleSlot; label: string }[]>(() => [
-  { id: 'hero', label: '首屏' },
+  {
+    id: 'hero',
+    get label() {
+      return tr('首屏');
+    },
+  },
   ...(props.draft.campaign?.sections ?? []).map((part, index) => ({
     id: chapterSlots[index]!,
-    label: '第 ' + (index + 1) + ' 段' + (part.heading.trim() ? ' · ' + part.heading.trim() : ''),
+    label:
+      tr('第') +
+      ' ' +
+      (index + 1) +
+      ' ' +
+      tr('段') +
+      (part.heading.trim() ? ' · ' + part.heading.trim() : ''),
   })),
-  { id: 'overview', label: '报名信息上方' },
-  { id: 'footer', label: '页尾' },
+  {
+    id: 'overview',
+    get label() {
+      return tr('报名信息上方');
+    },
+  },
+  {
+    id: 'footer',
+    get label() {
+      return tr('页尾');
+    },
+  },
 ]);
 const summaryText = computed({
   get: () => props.summary,
@@ -50,7 +73,7 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
 <template>
   <div ref="host" class="event-fields">
     <fieldset class="mode-picker" :disabled="draft.hasEntries">
-      <legend>活动类型</legend>
+      <legend>{{ tr('活动类型') }}</legend>
       <div class="mode-options">
         <label
           v-for="(name, mode) in modeLabels"
@@ -71,19 +94,21 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
         </label>
       </div>
     </fieldset>
-    <small v-if="draft.hasEntries" class="content-muted">已有报名，活动类型及曲目已锁定。</small>
+    <small v-if="draft.hasEntries" class="content-muted">{{
+      tr('已有报名，活动类型及曲目已锁定。')
+    }}</small>
     <label class="event-theme" v-if="draft.mode === 'theme'"
-      >创作主题
+      >{{ tr('创作主题') }}
       <input
         v-model="draft.theme"
         class="input"
         required
         maxlength="120"
-        placeholder="例如：夏日海岸，曲目不限"
+        :placeholder="tr('例如：夏日海岸，曲目不限')"
       />
     </label>
     <label v-if="draft.mode === 'limited'"
-      >指定曲目
+      >{{ tr('指定曲目') }}
       <textarea
         v-model="draft.songs"
         class="textarea"
@@ -91,15 +116,16 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
         rows="3"
         maxlength="2400"
         :readonly="draft.hasEntries"
-        placeholder="每行一首，最多 12 首"
+        :placeholder="tr('每行一首，最多 12 首')"
       />
-      <small class="content-muted"
-        >填写谱面包 manifest.json 的 title，每首最多 128
-        字。广场合并同曲参赛谱面，活动结束后仍保留合集。</small
-      >
+      <small class="content-muted">{{
+        tr(
+          '填写谱面包 manifest.json 的 title，每首最多 128 字。广场合并同曲参赛谱面，活动结束后仍保留合集。',
+        )
+      }}</small>
     </label>
     <div class="event-summary">
-      <label :for="summaryId">活动简介</label>
+      <label :for="summaryId">{{ tr('活动简介') }}</label>
       <EventAssistant
         v-bind="props"
         v-model:active="active"
@@ -113,19 +139,23 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
           class="textarea"
           rows="3"
           maxlength="2000"
-          placeholder="介绍活动，或请 Gemini 起草"
+          :placeholder="tr('介绍活动，或请 Gemini 起草')"
           required
         />
       </EventAssistant>
     </div>
     <div>
-      <b class="visual-title">活动视觉</b>
+      <b class="visual-title">{{ tr('活动视觉') }}</b>
       <p class="content-muted">
-        建议使用 16:9 宣传头图和透明 PNG 标题图。普通横幅会裁切至约 3:1，每张不超过 10 MiB。
+        {{
+          tr('建议使用 16:9 宣传头图和透明 PNG 标题图。普通横幅会裁切至约 3:1，每张不超过 10 MiB。')
+        }}
       </p>
     </div>
     <fieldset class="title-slots" v-if="draft.logo.url">
-      <legend>标题图展示位置 <small class="content-muted">可多选</small></legend>
+      <legend>
+        {{ tr('标题图展示位置') }} <small class="content-muted">{{ tr('可多选') }}</small>
+      </legend>
       <div class="slot-options">
         <label v-for="target in titleTargets" :key="target.id" :title="target.label">
           <input
@@ -141,7 +171,7 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
         v-if="!titleTargets.some((target) => draft.titleSlots.includes(target.id))"
         class="content-muted"
       >
-        未选择位置，标题图只在活动列表显示。
+        {{ tr('未选择位置，标题图只在活动列表显示。') }}
       </p>
     </fieldset>
     <EventAssistant
@@ -163,20 +193,20 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
             class="input"
             :value="art.reference"
             maxlength="2048"
-            placeholder="https://… 或选择图片"
+            :placeholder="tr('https://… 或选择图片')"
             @input="updateUrl(art, $event)"
           />
         </label>
         <div v-else class="image-ready">
           <b>{{ art.label }}</b
-          ><span>{{ art.file?.name || '已保存至云端' }}</span>
+          ><span>{{ art.file?.name || tr('已保存至云端') }}</span>
         </div>
         <label class="pick-file">
-          <AppIcon name="upload" :size="16" />{{ art.url ? '替换' : '选图' }}
+          <AppIcon name="upload" :size="16" />{{ art.url ? tr('替换') : tr('选图') }}
           <input
             type="file"
             class="sr-only"
-            :aria-label="'选择' + art.label"
+            :aria-label="tr('选择') + art.label"
             accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
             @change="select(art, $event)"
           />
@@ -184,7 +214,7 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
         <button
           v-if="art.url"
           type="button"
-          :aria-label="'移除' + art.label"
+          :aria-label="tr('移除') + art.label"
           @click="clearArt(art)"
         >
           <AppIcon name="close" :size="18" />
@@ -195,13 +225,13 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
     <slot />
     <CampaignEditor v-bind="props" v-model:active="active" v-model:reviewer="reviewer" />
     <label
-      >活动规则（可选）
+      >{{ tr('活动规则（可选）') }}
       <textarea
         v-model="draft.rulesMarkdown"
         rows="5"
         class="textarea"
         maxlength="6000"
-        placeholder="可用 Markdown 说明创作要求、评选标准和奖励。"
+        :placeholder="tr('可用 Markdown 说明创作要求、评选标准和奖励。')"
       />
     </label>
     <button
@@ -211,7 +241,7 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
       :aria-expanded="preview"
       @click="preview = !preview"
     >
-      {{ preview ? '收起规则预览' : '预览规则' }}
+      {{ preview ? tr('收起规则预览') : tr('预览规则') }}
     </button>
     <SafeMarkdown v-if="preview && draft.rulesMarkdown" :source="draft.rulesMarkdown" />
   </div>

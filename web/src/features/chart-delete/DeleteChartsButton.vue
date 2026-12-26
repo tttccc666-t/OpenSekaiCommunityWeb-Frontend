@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { surfaceStyle } from '../../lib/preferences';
@@ -14,15 +16,19 @@ const removal = useChartDelete(),
   confirmedIds = ref<number[]>([]);
 const titleId = useId();
 const glass = computed(() => surfaceStyle.value === 'glass');
-const confirmationTitle = computed(
-  () =>
-    `确认删除${confirmedIds.value.length > 1 ? `这 ${confirmedIds.value.length} 个谱面` : '此谱面'}？`,
+const confirmationTitle = computed(() =>
+  tr(
+    '确认删除{0}？',
+    confirmedIds.value.length > 1 ? tr('这 {0} 个谱面', confirmedIds.value.length) : tr('此谱面'),
+  ),
 );
 const confirmationDescription = computed(() =>
   [
     props.title,
-    '谱面会立即从社区移除，云端文件由独立后台任务清理，不能自行恢复。当天提交并发布的谱面会返还对应上传次数，隔天删除不返还。',
-    '共用资源会保留；云端暂时故障不会让已删除的谱面重新出现。',
+    tr(
+      '谱面会立即从社区移除，云端文件由独立后台任务清理，不能自行恢复。当天提交并发布的谱面会返还对应上传次数，隔天删除不返还。',
+    ),
+    tr('共用资源会保留；云端暂时故障不会让已删除的谱面重新出现。'),
     removal.error.value,
   ]
     .filter(Boolean)
@@ -82,7 +88,14 @@ async function submit() {
   requestId = '';
   confirmationOpen.value = false;
   dialog.value?.close();
-  notice.value = `已从社区移除 ${ack.items.length} 个谱面。${ack.refundedCount ? `本次返还 ${ack.refundedCount} 次今日上传次数。` : ''}${ack.items.some((item) => item.status === 'failed') ? '部分历史资源清理需要管理员核对。' : '云端资源将由后台任务清理。'}`;
+  notice.value = tr(
+    '已从社区移除 {0} 个谱面。{1}{2}',
+    ack.items.length,
+    ack.refundedCount ? tr('本次返还 {0} 次今日上传次数。', ack.refundedCount) : '',
+    ack.items.some((item) => item.status === 'failed')
+      ? tr('部分历史资源清理需要管理员核对。')
+      : tr('云端资源将由后台任务清理。'),
+  );
   emit('deleted', selected);
 }
 onBeforeUnmount(() => dialog.value?.close());
@@ -96,7 +109,7 @@ onBeforeUnmount(() => dialog.value?.close());
       @click="open"
     >
       <InteractionIcon name="delete" :size="18" />{{
-        label || (ids.length > 1 ? `删除所选 ${ids.length} 个谱面` : '删除谱面')
+        label || (ids.length > 1 ? tr('删除所选 {0} 个谱面', ids.length) : tr('删除谱面'))
       }}
     </UiButton>
     <p v-if="notice" class="chart-delete-notice" role="status">{{ notice }}</p>
@@ -114,9 +127,9 @@ onBeforeUnmount(() => dialog.value?.close());
         }
       "
     >
-      <UiButton type="button" class="btn btn-ghost" :disabled="removal.busy.value" @click="close"
-        >暂不删除</UiButton
-      >
+      <UiButton type="button" class="btn btn-ghost" :disabled="removal.busy.value" @click="close">{{
+        tr('暂不删除')
+      }}</UiButton>
       <UiButton
         type="button"
         class="btn btn-error"
@@ -124,7 +137,7 @@ onBeforeUnmount(() => dialog.value?.close());
         :loading="removal.busy.value"
         :disabled="removal.busy.value || !confirmedIds.length"
         @click="submit"
-        >{{ removal.busy.value ? '正在移除…' : '确认删除' }}</UiButton
+        >{{ removal.busy.value ? tr('正在移除…') : tr('确认删除') }}</UiButton
       >
     </GlisseSurface>
     <Teleport v-else to="body"
@@ -151,14 +164,21 @@ onBeforeUnmount(() => dialog.value?.close());
             </svg>
           </div>
           <h2 :id="titleId">
-            确认删除{{ confirmedIds.length > 1 ? `这 ${confirmedIds.length} 个谱面` : '此谱面' }}？
+            {{ tr('确认删除')
+            }}{{
+              confirmedIds.length > 1 ? tr('这 {0} 个谱面', confirmedIds.length) : tr('此谱面')
+            }}？
           </h2>
           <p v-if="title" class="chart-delete-chart-title">{{ title }}</p>
           <p>
-            谱面会立即从社区移除，云端文件由独立后台任务清理，不能自行恢复。当天提交并发布的谱面会返还对应上传次数，隔天删除不返还。
+            {{
+              tr(
+                '谱面会立即从社区移除，云端文件由独立后台任务清理，不能自行恢复。当天提交并发布的谱面会返还对应上传次数，隔天删除不返还。',
+              )
+            }}
           </p>
           <p class="chart-delete-subtle">
-            共用资源会保留；云端暂时故障不会让已删除的谱面重新出现。
+            {{ tr('共用资源会保留；云端暂时故障不会让已删除的谱面重新出现。') }}
           </p>
           <p v-if="removal.error.value" class="chart-delete-error" role="alert">
             {{ removal.error.value }}
@@ -170,7 +190,7 @@ onBeforeUnmount(() => dialog.value?.close());
               :disabled="removal.busy.value"
               @click="close"
             >
-              暂不删除</UiButton
+              {{ tr('暂不删除') }}</UiButton
             ><UiButton
               type="button"
               class="btn btn-error"
@@ -179,7 +199,7 @@ onBeforeUnmount(() => dialog.value?.close());
               :disabled="removal.busy.value || !confirmedIds.length"
               @click="submit"
             >
-              {{ removal.busy.value ? '正在移除…' : '确认删除' }}
+              {{ removal.busy.value ? tr('正在移除…') : tr('确认删除') }}
             </UiButton>
           </footer>
         </section>

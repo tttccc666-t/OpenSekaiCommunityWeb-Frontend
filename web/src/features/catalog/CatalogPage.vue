@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 import { computed, nextTick, ref, watch } from 'vue';
@@ -45,11 +47,11 @@ const pageItems = computed(() =>
 const catalogStatus = computed(() =>
   catalog.pending.value
     ? catalog.result.value
-      ? '正在更新谱面，仍可浏览当前结果。'
-      : '正在加载谱面…'
+      ? tr('正在更新谱面，仍可浏览当前结果。')
+      : tr('正在加载谱面…')
     : catalog.error.value
-      ? '谱面加载失败。'
-      : `找到 ${catalog.result.value?.total ?? 0} 项结果。`,
+      ? tr('谱面加载失败。')
+      : tr('找到 {0} 项结果。', catalog.result.value?.total ?? 0),
 );
 function navigate(next: CatalogFilter, targetPage = 1) {
   const query = filterQuery(next, targetPage);
@@ -71,7 +73,7 @@ function go(target: number) {
   if (Number.isInteger(target) && target >= 1 && target <= totalPages.value)
     navigate(applied.value, target);
 }
-function removeFilter(key: 'q' | 'zone' | 'difficulty_mode' | 'sort') {
+function removeFilter(key: 'q' | 'zone' | 'difficulty_mode' | 'sort' | 'trait') {
   navigate({ ...applied.value, [key]: defaultFilter[key] });
 }
 let restoreOnEntry = initialQuery !== route.query;
@@ -108,17 +110,23 @@ watch(
 <template>
   <div class="catalog-page">
     <header class="page-heading">
-      <h1>谱面广场</h1>
+      <h1>{{ tr('谱面广场') }}</h1>
       <CatalogSearch
         v-model="filter.q"
         :expanded="route.hash === '#catalog-search' || !!applied.q"
         @submit="apply"
       />
       <div class="catalog-heading-actions">
-        <UiLink class="btn btn-ghost" href="/web-api/feed.php" aria-label="RSS 订阅上架谱面更新">
+        <UiLink
+          class="btn btn-ghost"
+          href="/web-api/feed.php"
+          :aria-label="tr('RSS 订阅上架谱面更新')"
+        >
           <AppIcon name="rss" />
         </UiLink>
-        <UiLink class="btn btn-primary" to="/upload"><AppIcon name="upload" />上传谱面</UiLink>
+        <UiLink class="btn btn-primary" to="/upload"
+          ><AppIcon name="upload" />{{ tr('上传谱面') }}</UiLink
+        >
       </div>
     </header>
     <RecommendationShelf :applied="applied" />
@@ -128,17 +136,17 @@ watch(
           <h2 id="catalog-title">
             <AppIcon name="grid" />{{
               applied.sort === 'new'
-                ? '最新谱面'
+                ? tr('最新谱面')
                 : applied.sort === 'hot'
-                  ? '热门谱面'
-                  : '按定数排序'
+                  ? tr('热门谱面')
+                  : tr('按定数排序')
             }}
           </h2>
           <span v-if="catalog.result.value" class="result-count"
-            >{{ catalog.result.value.total + (catalog.result.value.merged_count ?? 0) }} 个谱面<span
-              v-if="catalog.result.value.merged_count"
-            >
-              · 同曲合并后 {{ catalog.result.value.total }} 项</span
+            >{{ catalog.result.value.total + (catalog.result.value.merged_count ?? 0) }}
+            {{ tr('个谱面')
+            }}<span v-if="catalog.result.value.merged_count">
+              {{ tr('· 同曲合并后') }} {{ catalog.result.value.total }} {{ tr('项') }}</span
             ></span
           >
         </div>
@@ -155,10 +163,10 @@ watch(
         <div v-if="catalog.error.value" class="catalog-load-error" role="alert">
           <AppIcon name="info" />
           <div>
-            <h3>暂时没有加载成功</h3>
+            <h3>{{ tr('暂时没有加载成功') }}</h3>
             <p>{{ catalog.error.value }}</p>
           </div>
-          <UiButton class="btn btn-outline btn-sm" @click="refresh">重新加载</UiButton>
+          <UiButton class="btn btn-outline btn-sm" @click="refresh">{{ tr('重新加载') }}</UiButton>
         </div>
         <div v-if="catalog.result.value?.items.length" class="chart-grid">
           <ChartCard v-for="chart in catalog.result.value.items" :key="chart.id" :chart="chart" />
@@ -168,16 +176,16 @@ watch(
         </div>
         <div v-else-if="!catalog.error.value" class="empty-state">
           <AppIcon name="search" :size="30" />
-          <h3>没有符合条件的谱面</h3>
-          <p>试试放宽难度或分区，未上架谱面同样可以公开浏览。</p>
+          <h3>{{ tr('没有符合条件的谱面') }}</h3>
+          <p>{{ tr('试试放宽难度或分区，未上架谱面同样可以公开浏览。') }}</p>
         </div>
       </div>
       <div v-if="catalog.result.value && totalPages > 1" class="pagination-row">
-        <nav class="pagination" aria-label="谱面分页">
+        <nav class="pagination" :aria-label="tr('谱面分页')">
           <UiButton
             class="btn btn-square"
             :disabled="page <= 1"
-            aria-label="上一页"
+            :aria-label="tr('上一页')"
             @click="go(page - 1)"
           >
             <AppIcon name="arrow" class="rotate-arrow" />
@@ -198,7 +206,7 @@ watch(
                   : undefined
               "
               :aria-current="item === page ? 'page' : undefined"
-              :aria-label="`第 ${item} 页`"
+              :aria-label="tr('第 {0} 页', item)"
               @click="go(item)"
             >
               {{ item }}
@@ -207,21 +215,21 @@ watch(
           <UiButton
             class="btn btn-square"
             :disabled="page >= totalPages"
-            aria-label="下一页"
+            :aria-label="tr('下一页')"
             @click="go(page + 1)"
           >
             <AppIcon name="arrow" />
           </UiButton>
         </nav>
         <form class="page-jump" @submit.prevent="go(jump)">
-          <label for="page-jump">跳至</label
+          <label for="page-jump">{{ tr('跳至') }}</label
           ><GlisseControl
             v-if="surfaceStyle === 'glass'"
             id="page-jump"
             v-model="jump"
             kind="input"
             type="number"
-            label="目标页码"
+            :label="tr('目标页码')"
             :min="1"
             :max="totalPages"
             :step="1"
@@ -235,8 +243,8 @@ watch(
             min="1"
             :max="totalPages"
             required
-          /><span>/ {{ totalPages }} 页</span
-          ><UiButton class="btn btn-ghost" type="submit">前往</UiButton>
+          /><span>/ {{ totalPages }} {{ tr('页') }}</span
+          ><UiButton class="btn btn-ghost" type="submit">{{ tr('前往') }}</UiButton>
         </form>
       </div>
     </section>

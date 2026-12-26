@@ -1,13 +1,24 @@
+import { tr } from '../../i18n';
 import type { LocationQuery } from 'vue-router';
 import { chartIdFromQuery } from '../charts/query';
 import { validSnapshot, type ScoreSnapshot } from './scoreDiff';
 
 export const sections = {
-  all: '全部',
-  notes: '音符',
-  timing: '时间轴',
-  metadata: '谱面信息',
-  resources: '资源',
+  get all() {
+    return tr('全部');
+  },
+  get notes() {
+    return tr('音符');
+  },
+  get timing() {
+    return tr('时间轴');
+  },
+  get metadata() {
+    return tr('谱面信息');
+  },
+  get resources() {
+    return tr('资源');
+  },
 } as const;
 export type Section = keyof typeof sections;
 export type Group = Exclude<Section, 'all'>;
@@ -17,7 +28,18 @@ export const groupIcons: Record<Group, string> = {
   metadata: 'info',
   resources: 'archive',
 };
-export const roles = { owner: '谱师', admin: '管理员', cocreator: '共同作者', baseline: '' };
+export const roles = {
+  get owner() {
+    return tr('谱师');
+  },
+  get admin() {
+    return tr('管理员');
+  },
+  get cocreator() {
+    return tr('共同作者');
+  },
+  baseline: '',
+};
 export interface Commit {
   revision: number;
   role: keyof typeof roles;
@@ -88,11 +110,13 @@ export function historyRequest(query: LocationQuery) {
 
 export function beat(tick: number) {
   const rem = tick % 480;
-  return '第 ' + (Math.floor(tick / 480) + 1) + ' 拍' + (rem ? ' +' + rem + 't' : '');
+  return (
+    tr('第') + ' ' + (Math.floor(tick / 480) + 1) + ' ' + tr('拍') + (rem ? ' +' + rem + 't' : '')
+  );
 }
 
 export function byline(commit: Commit) {
-  if (commit.role === 'baseline') return commit.revision === 1 ? '首次发布' : '记录起点';
+  if (commit.role === 'baseline') return commit.revision === 1 ? tr('首次发布') : tr('记录起点');
   return roles[commit.role] + ' · ' + commit.actor;
 }
 
@@ -106,7 +130,7 @@ export function parseHistory(
 ): ChartHistory {
   const h = raw as ChartHistory;
   const c = h?.changes;
-  const invalid = () => new Error('版本记录格式异常，请刷新后重试。');
+  const invalid = () => new Error(tr('版本记录格式异常，请刷新后重试。'));
   if (
     !h ||
     h.viewerId !== viewerId ||

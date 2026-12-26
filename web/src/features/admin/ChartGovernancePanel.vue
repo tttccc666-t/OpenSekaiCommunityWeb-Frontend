@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 
 import { computed, nextTick, ref, useId, watch } from 'vue';
@@ -50,7 +52,7 @@ async function open() {
 }
 async function save(action: 'visibility' | 'lock') {
   if (!reason.value.trim() || Array.from(reason.value.trim()).length > 200) {
-    validation.value = '请填写不超过 200 字的操作原因。';
+    validation.value = tr('请填写不超过 200 字的操作原因。');
     return;
   }
   validation.value = '';
@@ -84,7 +86,7 @@ watch(
 </script>
 <template>
   <UiButton v-if="canOpen" class="btn btn-outline" @click="open">
-    <AppIcon name="shield" :size="16" />可见性与锁定
+    <AppIcon name="shield" :size="16" />{{ tr('可见性与锁定') }}
   </UiButton>
   <component
     :is="glass ? GlisseSurface : 'dialog'"
@@ -95,7 +97,7 @@ watch(
         ? {
             kind: 'modal',
             open: glassOpen,
-            title: '管理作品可见性',
+            title: tr('管理作品可见性'),
             closeButton: false,
             dismissible: !api.busy.value,
           }
@@ -107,58 +109,67 @@ watch(
   >
     <header class="governance-heading">
       <div>
-        <h2 v-if="!glass" :id="headingId">管理作品可见性</h2>
-        <p>{{ api.data.value?.title ?? `谱面 #${chartId}` }}</p>
+        <h2 v-if="!glass" :id="headingId">{{ tr('管理作品可见性') }}</h2>
+        <p>{{ api.data.value?.title ?? tr('谱面 #{0}', chartId) }}</p>
       </div>
       <UiButton
         class="btn btn-ghost btn-square"
-        aria-label="关闭可见性管理"
+        :aria-label="tr('关闭可见性管理')"
         :disabled="api.busy.value"
         @click="close"
       >
         <AppIcon name="close" />
       </UiButton>
     </header>
-    <p v-if="api.pending.value" role="status">正在检查最新权限和作品状态…</p>
+    <p v-if="api.pending.value" role="status">{{ tr('正在检查最新权限和作品状态…') }}</p>
     <p v-if="api.error.value" role="alert" class="governance-error">{{ api.error.value }}</p>
     <p v-if="api.notice.value" role="status" class="governance-notice">{{ api.notice.value }}</p>
     <template v-if="api.data.value">
       <p class="governance-status">
-        <AppIcon :name="api.data.value.status === 'draft' ? 'lock' : 'eye'" :size="16" />当前为{{
-          api.data.value.status === 'draft' ? '私有作品' : '公开作品'
-        }}<span>· 可见性{{ api.data.value.statusLocked ? '已锁定' : '未锁定' }}</span>
+        <AppIcon :name="api.data.value.status === 'draft' ? 'lock' : 'eye'" :size="16" />{{
+          tr('当前为')
+        }}{{ api.data.value.status === 'draft' ? tr('私有作品') : tr('公开作品')
+        }}<span
+          >{{ tr('· 可见性') }}{{ api.data.value.statusLocked ? tr('已锁定') : tr('未锁定') }}</span
+        >
       </p>
       <p v-if="api.data.value.statusLocked" class="governance-help">
-        锁定原因：{{ api.data.value.lockReason || '旧记录未填写原因' }}
+        {{ tr('锁定原因：') }}{{ api.data.value.lockReason || tr('旧记录未填写原因') }}
       </p>
       <p v-if="!api.data.value.canManage" class="governance-error" role="alert">
         {{ api.data.value.protectionReason }}
       </p>
       <div v-else class="governance-fields">
         <p class="governance-help">
-          公开/私有与分区独立。私有作品仍向上传者、已接受的共同作者和管理员开放；解锁不会自动公开。已经签出的短时资源链接无法立即撤回。
+          {{
+            tr(
+              '公开/私有与分区独立。私有作品仍向上传者、已接受的共同作者和管理员开放；解锁不会自动公开。已经签出的短时资源链接无法立即撤回。',
+            )
+          }}
         </p>
         <label
-          >操作原因<textarea
+          >{{ tr('操作原因')
+          }}<textarea
             v-model="reason"
             class="textarea"
             rows="3"
             maxlength="200"
             :disabled="api.busy.value || api.pending.value"
-            placeholder="说明本次处理的原因（必填，不超过 200 字）"
+            :placeholder="tr('说明本次处理的原因（必填，不超过 200 字）')"
           />
         </label>
         <p v-if="validation" role="alert" class="governance-error">{{ validation }}</p>
         <label
-          >公开状态<GlisseControl
+          >{{ tr('公开状态')
+          }}<GlisseControl
             v-if="glass"
             v-model="visibility"
             kind="select"
-            label="公开状态"
+            :label="tr('公开状态')"
             :disabled="api.busy.value || api.pending.value"
             :items="[
-              { value: 'published', label: '公开作品', disabled: !api.data.value.canPublish },
-              { value: 'draft', label: '私有作品' },
+              { value: 'published', label: tr('公开作品'), disabled: !api.data.value.canPublish },
+              { value: 'draft', label: tr('私有作品') },
             ]"
           /><select
             v-else
@@ -166,12 +177,14 @@ watch(
             class="select"
             :disabled="api.busy.value || api.pending.value"
           >
-            <option value="published" :disabled="!api.data.value.canPublish">公开作品</option>
-            <option value="draft">私有作品</option>
+            <option value="published" :disabled="!api.data.value.canPublish">
+              {{ tr('公开作品') }}
+            </option>
+            <option value="draft">{{ tr('私有作品') }}</option>
           </select></label
         >
         <p v-if="!api.data.value.canPublish" class="governance-help">
-          当前账号或资源尚不满足公开条件；可设为私有，先通过替换流程修复资源。
+          {{ tr('当前账号或资源尚不满足公开条件；可设为私有，先通过替换流程修复资源。') }}
         </p>
         <div class="governance-actions">
           <UiButton
@@ -184,14 +197,14 @@ watch(
             "
             @click="save('visibility')"
           >
-            <AppIcon name="eye" :size="16" />保存可见性</UiButton
+            <AppIcon name="eye" :size="16" />{{ tr('保存可见性') }}</UiButton
           ><UiButton
             class="btn btn-outline"
             :disabled="api.busy.value || api.pending.value"
             @click="save('lock')"
           >
             <AppIcon name="lock" :size="16" />{{
-              api.data.value.statusLocked ? '解除可见性锁定' : '锁定可见性'
+              api.data.value.statusLocked ? tr('解除可见性锁定') : tr('锁定可见性')
             }}
           </UiButton>
         </div>
@@ -203,7 +216,7 @@ watch(
         :disabled="api.pending.value || api.busy.value"
         @click="api.load(chartId)"
       >
-        <AppIcon name="refresh" :size="16" />刷新最新状态
+        <AppIcon name="refresh" :size="16" />{{ tr('刷新最新状态') }}
       </UiButton>
     </footer>
   </component>

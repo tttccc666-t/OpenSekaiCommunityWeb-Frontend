@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
+import { levelLabel } from '../catalog/types';
 import { computed, nextTick, ref, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
@@ -26,30 +29,46 @@ const form = ref<HTMLFormElement>();
 const choices = computed(() => {
   const r = props.report;
   const items: Record<string, string> = {
-    keep: '驳回举报，维持现状',
-    resolved: '举报成立，已处理',
+    get keep() {
+      return tr('驳回举报，维持现状');
+    },
+    get resolved() {
+      return tr('举报成立，已处理');
+    },
   };
   if (r.status !== 'published' && r.status !== 'draft') return items;
-  if (r.canWarn) items.warn = '通知作者整改';
+  if (r.canWarn) items.warn = tr('通知作者整改');
   if (r.status === 'published') {
     for (const [zone, label] of Object.entries(zoneLabels)) {
-      if (zone !== r.zone) items[zone] = '转到' + label;
+      if (zone !== r.zone) items[zone] = tr('转到') + label;
     }
-    items.private = '转为私有';
-    if (!r.statusLocked) items['private-lock'] = '转为私有并锁定';
+    items.private = tr('转为私有');
+    if (!r.statusLocked) items['private-lock'] = tr('转为私有并锁定');
   }
-  if (r.statusLocked) items.unlock = '解除可见性锁定';
-  else items.lock = '锁定当前可见性';
+  if (r.statusLocked) items.unlock = tr('解除可见性锁定');
+  else items.lock = tr('锁定当前可见性');
   return items;
 });
 const hints: Record<string, string> = {
-  keep: '举报不成立，保留谱面当前状态。',
-  resolved: '问题已解决，只记录举报成立，不再改动谱面。',
-  warn: '向作者发送整改通知，不改变谱面状态。',
-  private: '从公开页面隐藏，保留当前锁定状态。',
-  'private-lock': '从公开页面隐藏，作者不能自行重新公开。',
-  lock: '保持当前公开或私有状态，作者不能自行切换。',
-  unlock: '恢复作者切换权限，不会自动公开作品。',
+  get keep() {
+    return tr('举报不成立，保留谱面当前状态。');
+  },
+  get resolved() {
+    return tr('问题已解决，只记录举报成立，不再改动谱面。');
+  },
+  get warn() {
+    return tr('向作者发送整改通知，不改变谱面状态。');
+  },
+  get private() {
+    return tr('从公开页面隐藏，保留当前锁定状态。');
+  },
+  'private-lock': tr('从公开页面隐藏，作者不能自行重新公开。'),
+  get lock() {
+    return tr('保持当前公开或私有状态，作者不能自行切换。');
+  },
+  get unlock() {
+    return tr('恢复作者切换权限，不会自动公开作品。');
+  },
 };
 const needsReason = computed(() =>
   ['warn', 'private', 'private-lock', 'lock', 'unlock'].includes(decision.value),
@@ -97,7 +116,10 @@ function submit() {
 }
 </script>
 <template>
-  <article class="admin-review admin-record report-review" :aria-label="`谱面举报 #${report.id}`">
+  <article
+    class="admin-review admin-record report-review"
+    :aria-label="tr('谱面举报 #{0}', report.id)"
+  >
     <div class="evidence">
       <div class="track">
         <img v-if="report.coverUrl" :src="report.coverUrl" loading="lazy" alt="" />
@@ -114,7 +136,7 @@ function submit() {
           </h3>
           <p class="admin-muted">
             #{{ report.chartId }} · {{ report.authorName }} · {{ report.difficulty.toUpperCase() }}
-            {{ report.playLevel }}
+            {{ levelLabel(report) }}
           </p>
         </div>
       </div>
@@ -123,16 +145,22 @@ function submit() {
         <span
           ><AppIcon :name="report.status === 'published' ? 'eye' : 'eye-off'" :size="15" />
           {{
-            report.status === 'published' ? '公开' : report.status === 'draft' ? '私有' : '不可用'
+            report.status === 'published'
+              ? tr('公开')
+              : report.status === 'draft'
+                ? tr('私有')
+                : tr('不可用')
           }}
         </span>
-        <span v-if="report.statusLocked"><AppIcon name="lock" :size="14" />可见性已锁定</span>
+        <span v-if="report.statusLocked"
+          ><AppIcon name="lock" :size="14" />{{ tr('可见性已锁定') }}</span
+        >
       </div>
       <div class="report-copy">
         <strong>{{ report.reason }}</strong>
         <p v-if="report.details">{{ report.details }}</p>
         <p class="admin-muted">
-          举报 #{{ report.id }} · {{ report.reporterName }} · {{ report.createdAt }}
+          {{ tr('举报 #') }}{{ report.id }} · {{ report.reporterName }} · {{ report.createdAt }}
         </p>
       </div>
       <div class="evidence-links">
@@ -149,7 +177,7 @@ function submit() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          <AppIcon name="play" :size="16" />在线预览
+          <AppIcon name="play" :size="16" />{{ tr('在线预览') }}
         </UiLink>
         <UiLink
           v-if="report.chartUrl || (report.canReview && report.status === 'draft')"
@@ -157,7 +185,7 @@ function submit() {
           target="_blank"
           rel="noopener noreferrer"
           class="btn btn-ghost"
-          ><AppIcon name="history" :size="16" />版本记录</UiLink
+          ><AppIcon name="history" :size="16" />{{ tr('版本记录') }}</UiLink
         >
         <UiLink
           v-if="report.canReview"
@@ -165,33 +193,33 @@ function submit() {
           class="btn btn-ghost"
           target="_blank"
           rel="noopener noreferrer"
-          ><AppIcon name="settings" :size="16" />谱面管理</UiLink
+          ><AppIcon name="settings" :size="16" />{{ tr('谱面管理') }}</UiLink
         >
       </div>
     </div>
 
     <p v-if="!report.canReview" class="admin-muted protected">
-      <AppIcon name="shield" />管理员作品，仅站长可处理举报。
+      <AppIcon name="shield" />{{ tr('管理员作品，仅站长可处理举报。') }}
     </p>
     <form v-else ref="form" class="admin-review-actions report-actions" @submit.prevent="submit">
       <template v-if="!confirming">
         <label
-          >处理结果
+          >{{ tr('处理结果') }}
           <UiSelect
             v-model="decision"
             :options="choices"
-            label="处理结果"
-            placeholder="请选择处理方式"
+            :label="tr('处理结果')"
+            :placeholder="tr('请选择处理方式')"
             required
             :disabled="busy"
           />
         </label>
         <span v-if="decision" class="hint" role="status">{{
-          hints[decision] ?? '仅调整谱面分区，不改变公开状态。'
+          hints[decision] ?? tr('仅调整谱面分区，不改变公开状态。')
         }}</span>
         <label v-if="needsReason"
-          >{{ decision === 'warn' ? '整改要求' : '处理原因'
-          }}{{ report.ownChart ? '（记录在审核日志）' : '（将发送给作者）' }}
+          >{{ decision === 'warn' ? tr('整改要求') : tr('处理原因')
+          }}{{ report.ownChart ? tr('（记录在审核日志）') : tr('（将发送给作者）') }}
           <textarea
             v-model="reason"
             class="textarea"
@@ -199,7 +227,7 @@ function submit() {
             maxlength="200"
             required
             :disabled="busy"
-            placeholder="必填，请勿包含举报人信息，最多 200 字"
+            :placeholder="tr('必填，请勿包含举报人信息，最多 200 字')"
           />
         </label>
         <label v-if="report.pendingCount > 1" class="scope">
@@ -207,7 +235,7 @@ function submit() {
             v-if="surfaceStyle === 'glass'"
             v-model="group"
             kind="switch"
-            label="合并处理同一谱面的待处理举报"
+            :label="tr('合并处理同一谱面的待处理举报')"
             :disabled="busy"
           />
           <input
@@ -217,34 +245,34 @@ function submit() {
             class="checkbox checkbox-sm"
             :disabled="busy"
           />
-          合并处理该谱面的 {{ report.pendingCount }} 条举报
+          {{ tr('合并处理该谱面的') }} {{ report.pendingCount }} {{ tr('条举报') }}
         </label>
         <div v-if="error" role="alert" class="review-error">
           <span>{{ error }}</span>
-          <UiButton type="button" class="btn btn-ghost" :disabled="busy" @click="emit('refresh')"
-            >刷新记录</UiButton
-          >
+          <UiButton type="button" class="btn btn-ghost" :disabled="busy" @click="emit('refresh')">{{
+            tr('刷新记录')
+          }}</UiButton>
         </div>
       </template>
       <div v-if="confirming" ref="summary" class="confirm" tabindex="-1">
         <strong><AppIcon name="shield" :size="17" />{{ choices[decision] }}</strong>
-        <p>《{{ report.chartTitle }}》 · 将关闭 {{ count }} 条举报</p>
-        <p class="hint">{{ hints[decision] ?? '仅调整谱面分区，不改变公开状态。' }}</p>
+        <p>《{{ report.chartTitle }}{{ tr('》 · 将关闭') }} {{ count }} {{ tr('条举报') }}</p>
+        <p class="hint">{{ hints[decision] ?? tr('仅调整谱面分区，不改变公开状态。') }}</p>
         <p v-if="needsReason" class="message">
-          <b>{{ report.ownChart ? '处理原因' : '发送给作者' }}</b
+          <b>{{ report.ownChart ? tr('处理原因') : tr('发送给作者') }}</b
           >{{ reason.trim() }}
         </p>
         <div class="confirm-actions">
-          <UiButton type="button" :disabled="busy" class="btn btn-outline" @click="edit"
-            >返回修改</UiButton
-          >
+          <UiButton type="button" :disabled="busy" class="btn btn-outline" @click="edit">{{
+            tr('返回修改')
+          }}</UiButton>
           <UiButton
             type="submit"
             variant="filled"
             class="btn btn-primary"
             :disabled="busy || !valid"
             :loading="saving"
-            >{{ saving ? '提交中…' : '确认处理' }}</UiButton
+            >{{ saving ? tr('提交中…') : tr('确认处理') }}</UiButton
           >
         </div>
       </div>
@@ -255,7 +283,7 @@ function submit() {
         class="btn btn-primary"
         :disabled="busy || !valid"
       >
-        <AppIcon name="shield" :size="16" />核对处理
+        <AppIcon name="shield" :size="16" />{{ tr('核对处理') }}
       </UiButton>
     </form>
   </article>

@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 // MMWS native format: External-Unofficial-ChartMaker v4.3.3. See NOTICE.txt.
 import { blankChart, normalizeChart, type Chart } from './timing.js';
@@ -34,11 +35,11 @@ interface NativeChart extends Chart {
 }
 
 function check(valid: boolean, message: string): asserts valid {
-  if (!valid) throw Error('MMWS 工程：' + message + '。');
+  if (!valid) throw Error(tr('MMWS 工程：') + message + '。');
 }
 
 function validSize(size: number) {
-  check(size <= maxBytes, '文件不能超过 16 MB');
+  check(size <= maxBytes, tr('文件不能超过 16 MB'));
 }
 
 export async function readMmws(file: File): Promise<Chart> {
@@ -50,41 +51,44 @@ export async function readMmws(file: File): Promise<Chart> {
   let limit = bytes.length;
   let remaining = maxRecords;
   function take() {
-    check(pos + 4 <= limit, '文件截断或分段地址错误');
+    check(pos + 4 <= limit, tr('文件截断或分段地址错误'));
     pos += 4;
     return pos - 4;
   }
   const int = () => data.getInt32(take(), true);
   function float() {
     const value = data.getFloat32(take(), true);
-    check(Number.isFinite(value), '存在无效的浮点数');
+    check(Number.isFinite(value), tr('存在无效的浮点数'));
     return value;
   }
   function string() {
     const end = bytes.subarray(0, limit).indexOf(0, pos);
-    check(end >= pos && end - pos <= maxString, '元数据缺少结束符或过长');
+    check(end >= pos && end - pos <= maxString, tr('元数据缺少结束符或过长'));
     const start = pos;
     pos = end + 1;
     try {
       return decoder.decode(bytes.subarray(start, end));
     } catch {
-      throw Error('MMWS 工程：元数据不是有效的 UTF-8 文本。');
+      throw Error(tr('MMWS 工程：元数据不是有效的 UTF-8 文本。'));
     }
   }
   function list<T>(minSize: number, read: () => T): T[] {
     const count = int();
-    check(count >= 0 && count <= remaining && count * minSize <= limit - pos, '事件或音符数量异常');
+    check(
+      count >= 0 && count <= remaining && count * minSize <= limit - pos,
+      tr('事件或音符数量异常'),
+    );
     remaining -= count;
     return Array.from({ length: count }, read);
   }
   function choice(options: string[]) {
     const value = options[int()];
-    check(value !== undefined, '音符类型或方向无效');
+    check(value !== undefined, tr('音符类型或方向无效'));
     return value;
   }
   function tick(nullable = false) {
     const value = int();
-    check(value >= (nullable ? -1 : 0), '事件位置无效');
+    check(value >= (nullable ? -1 : 0), tr('事件位置无效'));
     return value;
   }
   function feverTick() {
@@ -92,15 +96,15 @@ export async function readMmws(file: File): Promise<Chart> {
     return value === -1 ? null : value;
   }
 
-  check(string() === 'MMWS', '不是有效的制谱器工程');
+  check(string() === 'MMWS', tr('不是有效的制谱器工程'));
   const version = int();
-  check(version >= 1 && version <= 7, '暂不支持该版本，请使用 v1–v7');
+  check(version >= 1 && version <= 7, tr('暂不支持该版本，请使用 v1–v7'));
   // v1/v2 are sequential. v3+ stores absolute byte addresses, not record counts.
   const offsets = version >= 3 ? [int(), int(), int(), int()] : null;
   function section(index: number) {
     if (!offsets) return;
     limit = offsets[index + 1] ?? bytes.length;
-    check(pos === offsets[index] && limit > pos && limit <= bytes.length, '分段地址错误');
+    check(pos === offsets[index] && limit > pos && limit <= bytes.length, tr('分段地址错误'));
   }
   function point(hasFlick: boolean): Point {
     const at = tick();
@@ -108,9 +112,9 @@ export async function readMmws(file: File): Promise<Chart> {
     const width = int();
     const flick = hasFlick ? choice(flicks) : 'none';
     const flags = int();
-    check((flags & ~3) === 0, '音符标记无效');
+    check((flags & ~3) === 0, tr('音符标记无效'));
     const speed = version >= 6 ? float() : 1;
-    check(speed !== 0, '音符速度不能为零');
+    check(speed !== 0, tr('音符速度不能为零'));
     return {
       tick: at,
       lane,
@@ -138,7 +142,7 @@ export async function readMmws(file: File): Promise<Chart> {
     const measure = int(),
       numerator = int(),
       denominator = int();
-    check(numerator > 0 && denominator > 0, '拍号无效');
+    check(numerator > 0 && denominator > 0, tr('拍号无效'));
     return { measure, numerator, denominator };
   });
   chart.bpms = list(8, () => ({ tick: tick(), bpm: float() }));
@@ -156,7 +160,7 @@ export async function readMmws(file: File): Promise<Chart> {
   section(3);
   const holds = list<Hold>(44, () => {
     const flags = version >= 4 ? int() : 0;
-    check((flags & ~7) === 0, '滑条标记无效');
+    check((flags & ~7) === 0, tr('滑条标记无效'));
     const endpoint = (mask: number) => (flags & 4 ? 'guide' : flags & mask ? 'hidden' : 'normal');
     return {
       ...point(false),
@@ -167,7 +171,7 @@ export async function readMmws(file: File): Promise<Chart> {
       end: { ...point(true), type: endpoint(2) },
     };
   });
-  check(pos === bytes.length, '文件尾存在无法识别的数据');
+  check(pos === bytes.length, tr('文件尾存在无法识别的数据'));
   chart.notes = chart.notes.concat(holds);
   return normalizeChart(chart);
 }
@@ -175,9 +179,9 @@ export async function readMmws(file: File): Promise<Chart> {
 export function writeMmws(input: Chart): Uint8Array<ArrayBuffer> {
   check(
     !!input.metadata && typeof input.metadata === 'object' && !Array.isArray(input.metadata),
-    '元数据无效',
+    tr('元数据无效'),
   );
-  check(Number.isFinite(input.metadata.offset_ms), '音乐偏移无效');
+  check(Number.isFinite(input.metadata.offset_ms), tr('音乐偏移无效'));
   const chart = normalizeChart({ ...input }) as NativeChart;
   let bytes = new Uint8Array(4096);
   let data = new DataView(bytes.buffer);
@@ -197,38 +201,41 @@ export function writeMmws(input: Chart): Uint8Array<ArrayBuffer> {
     return start;
   }
   function int(value: number) {
-    check(Number.isInteger(value) && value >= -2147483648 && value <= 2147483647, '整数超出范围');
+    check(
+      Number.isInteger(value) && value >= -2147483648 && value <= 2147483647,
+      tr('整数超出范围'),
+    );
     const start = reserve(4);
     data.setInt32(start, value, true);
   }
   function float(value: number) {
-    check(Number.isFinite(Math.fround(value)), '浮点数超出范围');
+    check(Number.isFinite(Math.fround(value)), tr('浮点数超出范围'));
     const start = reserve(4);
     data.setFloat32(start, value, true);
   }
   function string(value: string) {
     check(
       typeof value === 'string' && value.length <= maxString && !/[\0\ud800-\udfff]/u.test(value),
-      '元数据含非法字符或过长',
+      tr('元数据含非法字符或过长'),
     );
     const text = encoder.encode(value);
-    check(text.length <= maxString, '元数据过长');
+    check(text.length <= maxString, tr('元数据过长'));
     const start = reserve(text.length + 1);
     bytes.set(text, start); // The final reserved byte is zero.
   }
   function list<T>(items: T[], write: (item: T) => void) {
     remaining -= items.length;
-    check(remaining >= 0, '事件或音符数量过多');
+    check(remaining >= 0, tr('事件或音符数量过多'));
     int(items.length);
     for (const item of items) write(item);
   }
   function choice(options: string[], value: string) {
     const index = options.indexOf(value);
-    check(index !== -1, '音符类型或方向无效');
+    check(index !== -1, tr('音符类型或方向无效'));
     int(index);
   }
   function tick(value: number) {
-    check(value >= 0, '事件位置无效');
+    check(value >= 0, tr('事件位置无效'));
     int(value);
   }
   function point(note: Point, hasFlick: boolean) {
@@ -237,7 +244,7 @@ export function writeMmws(input: Chart): Uint8Array<ArrayBuffer> {
     int(note.width);
     if (hasFlick) choice(flicks, note.flick);
     int((note.critical ? 1 : 0) | (note.friction ? 2 : 0));
-    check(Math.fround(note.speed) !== 0, '音符速度过小');
+    check(Math.fround(note.speed) !== 0, tr('音符速度过小'));
     float(note.speed);
   }
 
@@ -256,14 +263,14 @@ export function writeMmws(input: Chart): Uint8Array<ArrayBuffer> {
   int(meta.music_id);
   section(1);
   list(chart.meters, (meter) => {
-    check(meter.numerator > 0 && meter.denominator > 0, '拍号无效');
+    check(meter.numerator > 0 && meter.denominator > 0, tr('拍号无效'));
     int(meter.measure);
     int(meter.numerator);
     int(meter.denominator);
   });
   list(chart.bpms, (event) => {
     tick(event.tick);
-    check(Math.fround(event.bpm) > 0, 'BPM 过小');
+    check(Math.fround(event.bpm) > 0, tr('BPM 过小'));
     float(event.bpm);
   });
   list(chart.hi_speeds, (event) => {
@@ -295,7 +302,7 @@ export function writeMmws(input: Chart): Uint8Array<ArrayBuffer> {
             [hold.start_type, hold.end.type].every(
               (type) => type === 'normal' || type === 'hidden',
             )),
-        '滑条端点类型不匹配',
+        tr('滑条端点类型不匹配'),
       );
       int(
         guide ? 4 : (hold.start_type === 'hidden' ? 1 : 0) | (hold.end.type === 'hidden' ? 2 : 0),

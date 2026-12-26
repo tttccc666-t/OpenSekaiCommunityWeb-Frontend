@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export const chartReportReasons = [
   '谱面文件损坏',
   '信息不实',
@@ -41,7 +42,7 @@ const id = (value: unknown): value is number =>
 const text = (value: unknown, maximum: number): value is string =>
   typeof value === 'string' && value.length <= maximum;
 function invalid(): never {
-  throw new Error('谱面操作数据格式异常，请重新加载。');
+  throw new Error(tr('谱面操作数据格式异常，请重新加载。'));
 }
 export function parseChartTools(
   value: unknown,

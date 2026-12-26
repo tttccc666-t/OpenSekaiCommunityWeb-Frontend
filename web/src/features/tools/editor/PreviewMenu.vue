@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import Icon from './EditorIcon.vue';
@@ -55,7 +57,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', position));
     class="preview-menu"
     ref="menu"
     role="menu"
-    aria-label="全屏预览菜单"
+    :aria-label="tr('全屏预览菜单')"
     @contextmenu.prevent
     @keydown.stop="key"
     @pointerdown.stop

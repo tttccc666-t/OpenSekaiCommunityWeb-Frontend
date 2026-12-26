@@ -1,4 +1,6 @@
+import { tr } from '../../i18n';
 import { difficulties, type CatalogPage, type Chart } from './types';
+import { isSummary } from '../rating/contract';
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const integer = (value: unknown, minimum = 0) =>
@@ -26,6 +28,8 @@ export function isChart(value: unknown): value is Chart {
   return (
     integer(value.id, 1) &&
     integer(value.playLevel) &&
+    (value.isPlus === undefined || typeof value.isPlus === 'boolean') &&
+    (value.analysis === undefined || isSummary(value.analysis)) &&
     integer(value.likes) &&
     integer(value.ratingCount) &&
     ['title', 'scoreTitle', 'translatedTitle', 'createdAt'].every((key) => string(value[key])) &&
@@ -46,7 +50,12 @@ export function isChart(value: unknown): value is Chart {
     value.tags.every(string) &&
     Array.isArray(value.cocreators) &&
     value.cocreators.every(
-      (person) => object(person) && integer(person.id, 1) && string(person.username),
+      (person) =>
+        object(person) &&
+        integer(person.id, 1) &&
+        string(person.username) &&
+        (person.avatarUrl === undefined || url(person.avatarUrl)) &&
+        (person.verificationType === undefined || string(person.verificationType)),
     ) &&
     time(value.previewStartSec) &&
     time(value.previewClimaxSec) &&
@@ -67,7 +76,7 @@ export function parseCatalogPage(value: unknown): CatalogPage {
     value.items.length > Number(value.per_page) ||
     !value.items.every(isChart)
   ) {
-    throw new Error('谱面数据格式异常，请稍后重试。');
+    throw new Error(tr('谱面数据格式异常，请稍后重试。'));
   }
   return value as unknown as CatalogPage;
 }

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import AppIcon from '../../components/AppIcon.vue';
 import ArtistPagination from '../artists/ArtistPagination.vue';
@@ -12,11 +14,13 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('f
   <AboutTabs />
   <header class="page-heading">
     <div>
-      <h1>友情链接</h1>
-      <p class="community-subtitle">发现更多创作与交流的空间。以下外部站点由各自运营者维护。</p>
+      <h1>{{ tr('友情链接') }}</h1>
+      <p class="community-subtitle">
+        {{ tr('发现更多创作与交流的空间。以下外部站点由各自运营者维护。') }}
+      </p>
     </div>
     <span v-if="content.result.value" class="result-count"
-      >{{ content.result.value.total }} 个站点</span
+      >{{ content.result.value.total }} {{ tr('个站点') }}</span
     >
   </header>
   <CommunitySearch
@@ -29,8 +33,8 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('f
     :pending="content.pending.value"
     :error="content.error.value"
     :empty="!content.result.value?.items.length"
-    empty-title="期待认识更多朋友"
-    empty-description="暂无符合条件的友情链接，可更换关键词再试。"
+    :empty-title="tr('期待认识更多朋友')"
+    :empty-description="tr('暂无符合条件的友情链接，可更换关键词再试。')"
     icon="external"
     @retry="refresh"
   >
@@ -58,17 +62,17 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('f
     :page="page"
     :pages="pages"
     :pending="content.pending.value"
-    label="友情链接分页"
+    :label="tr('友情链接分页')"
     @navigate="go"
   />
   <p class="community-notice friend-disclaimer">
-    <AppIcon
-      name="shield"
-    />友情链接不代表本站与对方存在隶属、合作或担保关系。请勿在外部站点提供本站密码或验证码。
+    <AppIcon name="shield" />{{
+      tr('友情链接不代表本站与对方存在隶属、合作或担保关系。请勿在外部站点提供本站密码或验证码。')
+    }}
   </p>
   <p class="community-muted">
-    希望交换友情链接？<RouterLink to="/tickets" class="link link-primary"
-      >提交友链申请工单</RouterLink
+    {{ tr('希望交换友情链接？')
+    }}<RouterLink to="/tickets" class="link link-primary">{{ tr('提交友链申请工单') }}</RouterLink
     >。
   </p>
 </template>

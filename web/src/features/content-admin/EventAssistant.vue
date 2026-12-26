@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, onScopeDispose, reactive, ref, useId, watch } from 'vue';
 import {
   generate,
@@ -36,9 +38,15 @@ const blocked = computed(
 );
 const showOriginal = ref(false);
 const labels = {
-  summary: 'Gemini · 活动简介',
-  art: 'Nano Banana · 活动头图和标题图',
-  campaign: 'Gemini · 活动宣传页',
+  get summary() {
+    return tr('Gemini · 活动简介');
+  },
+  get art() {
+    return tr('Nano Banana · 活动头图和标题图');
+  },
+  get campaign() {
+    return tr('Gemini · 活动宣传页');
+  },
 };
 const emit = defineEmits<{ 'update:summary': [value: string] }>();
 const pending = ref<Task>();
@@ -77,7 +85,7 @@ watch(open, (expanded) => {
 function invalidate() {
   if (!selected.value) return;
   reset();
-  status.value = '活动信息已更改，请按新内容重新生成。';
+  status.value = tr('活动信息已更改，请按新内容重新生成。');
 }
 watch(
   [
@@ -106,7 +114,7 @@ function discard() {
   const running = pending.value;
   reset();
   orb.value?.collapse();
-  status.value = running ? '已停止等待，服务端可能已计费。' : '已放弃草稿，原内容未改动。';
+  status.value = running ? tr('已停止等待，服务端可能已计费。') : tr('已放弃草稿，原内容未改动。');
 }
 async function create(kind: Task) {
   if (blocked.value || selected.value || !open.value) return;
@@ -133,10 +141,10 @@ async function create(kind: Task) {
   } catch (error) {
     if (request === active)
       problem.value = active.signal.aborted
-        ? '生成等待超时，已保留原稿。'
+        ? tr('生成等待超时，已保留原稿。')
         : error instanceof Error
           ? error.message
-          : '生成失败，请稍后再试。';
+          : tr('生成失败，请稍后再试。');
   } finally {
     clearTimeout(timer);
     if (request === active) {
@@ -158,7 +166,7 @@ function accept() {
   } else stageArt(next.kind === 'banner' ? props.draft.banner : props.draft.logo, next.file);
   reset();
   orb.value?.collapse();
-  status.value = '已应用到草稿，保存后发布。';
+  status.value = tr('已应用到草稿，保存后发布。');
 }
 const artwork = computed(() =>
   open.value && !showOriginal.value && proposal.value && 'url' in proposal.value
@@ -203,12 +211,12 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
       :editable-title="!artwork"
       preview
       hero-only
-      action="参加活动"
+      :action="tr('参加活动')"
       @move-title="draft.titlePlacement = $event"
     />
     <EventBanner
       v-else-if="isArt"
-      :campaign-title="previewTitle ? title || '活动标题' : undefined"
+      :campaign-title="previewTitle ? title || tr('活动标题') : undefined"
       :title-placement="draft.titlePlacement"
       :editable-title="!artwork"
       @move-title="draft.titlePlacement = $event"
@@ -223,40 +231,45 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
           <strong
             ><AppIcon name="sparkles" :size="19" />{{ isArt ? 'Nano Banana' : 'Gemini' }}</strong
           >
-          <div v-if="isArt && !selected" class="art-modes" role="group" aria-label="生成图片类型">
+          <div
+            v-if="isArt && !selected"
+            class="art-modes"
+            role="group"
+            :aria-label="tr('生成图片类型')"
+          >
             <button type="button" :aria-pressed="kind === 'banner'" @click="choose('banner')">
-              <AppIcon name="image" :size="16" />头图
+              <AppIcon name="image" :size="16" />{{ tr('头图') }}
             </button>
             <button type="button" :aria-pressed="kind === 'title'" @click="choose('title')">
-              <AppIcon name="type" :size="16" />标题图
+              <AppIcon name="type" :size="16" />{{ tr('标题图') }}
             </button>
           </div>
           <div
             v-else-if="target === 'campaign' && draft.campaign && !selected"
             class="art-modes"
             role="group"
-            aria-label="宣传页生成范围"
+            :aria-label="tr('宣传页生成范围')"
           >
             <button type="button" :aria-pressed="kind === 'campaign'" @click="choose('campaign')">
-              整页设计
+              {{ tr('整页设计') }}
             </button>
             <button
               type="button"
               :aria-pressed="kind === 'stylesheet'"
               @click="choose('stylesheet')"
             >
-              只改 CSS
+              {{ tr('只改 CSS') }}
             </button>
           </div>
-          <span v-else-if="kind === 'stylesheet'">宣传页样式表</span>
+          <span v-else-if="kind === 'stylesheet'">{{ tr('宣传页样式表') }}</span>
           <span v-else>{{
             kind === 'campaign'
-              ? '宣传页设计'
+              ? tr('宣传页设计')
               : kind === 'summary'
-                ? '活动简介'
+                ? tr('活动简介')
                 : kind === 'title'
-                  ? '标题图'
-                  : '活动头图'
+                  ? tr('标题图')
+                  : tr('活动头图')
           }}</span>
         </header>
         <template v-if="!selected">
@@ -274,18 +287,23 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
           <p v-if="problem" class="content-error" role="alert">{{ problem }}</p>
         </template>
         <p v-else-if="pending" role="status" class="working">
-          <span class="loading loading-spinner loading-sm" />正在{{ task.generate }}…
+          <span class="loading loading-spinner loading-sm" />{{ tr('正在') }}{{ task.generate }}…
         </p>
         <template v-else-if="proposal">
           <label v-if="proposal.kind === 'summary'"
-            >简介草稿
+            >{{ tr('简介草稿') }}
             <textarea v-model="proposal.text" class="textarea" rows="4" maxlength="2000" />
           </label>
           <template v-else-if="'design' in proposal">
             <p v-if="proposal.warning" role="status" class="assistant-note">
               {{ proposal.warning }}
             </p>
-            <div class="story-preview" tabindex="0" role="region" aria-label="宣传页草稿预览">
+            <div
+              class="story-preview"
+              tabindex="0"
+              role="region"
+              :aria-label="tr('宣传页草稿预览')"
+            >
               <CampaignStory
                 :design="proposal.design"
                 :title="title"
@@ -296,26 +314,26 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
                 :title-placement="draft.titlePlacement"
                 :title-slots="draft.titleSlots"
                 preview
-                action="参加活动"
+                :action="tr('参加活动')"
               />
             </div>
             <details v-if="proposal.design.css" class="source">
-              <summary>查看生成的 CSS</summary>
+              <summary>{{ tr('查看生成的 CSS') }}</summary>
               <pre>{{ proposal.design.css }}</pre>
             </details>
           </template>
           <div v-else>
             <p role="status">
-              {{ showOriginal ? '正在查看原图' : '上方为生成预览，尚未替换原图。' }}
+              {{ showOriginal ? tr('正在查看原图') : tr('上方为生成预览，尚未替换原图。') }}
             </p>
             <p v-if="proposal.warning" role="alert">{{ proposal.warning }}</p>
           </div>
         </template>
         <div class="actions">
           <template v-if="!selected">
-            <small :id="noticeId"
-              >标题、类型、主题或曲目、简介和要求将发送给 Google，可能产生费用。</small
-            >
+            <small :id="noticeId">{{
+              tr('标题、类型、主题或曲目、简介和要求将发送给 Google，可能产生费用。')
+            }}</small>
           </template>
           <template v-else>
             <button
@@ -324,10 +342,10 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
               class="compare"
               @click="showOriginal = !showOriginal"
             >
-              {{ showOriginal ? '看新图' : '对比原图' }}
+              {{ showOriginal ? tr('看新图') : tr('对比原图') }}
             </button>
             <UiButton size="md" type="button" class="btn btn-ghost" @click="discard">{{
-              pending ? '停止等待' : '放弃'
+              pending ? tr('停止等待') : tr('放弃')
             }}</UiButton>
             <UiButton
               v-if="proposal"

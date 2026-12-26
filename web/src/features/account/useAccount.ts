@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { readonly, ref, shallowRef } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import {
@@ -20,7 +21,9 @@ function boundedRequest<T>(
     const aborted = () => finish(() => reject(new DOMException('Request aborted', 'AbortError')));
     const timer = setTimeout(() => {
       finish(() =>
-        reject(new RequestError('请求超时，请检查网络后重新检查登录状态。', 0, 'REQUEST_TIMEOUT')),
+        reject(
+          new RequestError(tr('请求超时，请检查网络后重新检查登录状态。'), 0, 'REQUEST_TIMEOUT'),
+        ),
       );
       controller.abort();
     }, milliseconds);
@@ -59,7 +62,7 @@ export function createAccountStore() {
     return reason instanceof RequestError ||
       (reason instanceof Error && /格式异常/.test(reason.message))
       ? reason.message
-      : '账户服务暂时不可用，请稍后重新检查登录状态。';
+      : tr('账户服务暂时不可用，请稍后重新检查登录状态。');
   }
   async function refresh(): Promise<AccountSession | null> {
     if (busy.value) return session.value;
@@ -108,7 +111,7 @@ export function createAccountStore() {
     if (busy.value || owner?.aborted) return null;
     const csrf = session.value?.csrf;
     if (!csrf) {
-      error.value = '请先重新检查登录状态，再提交操作。';
+      error.value = tr('请先重新检查登录状态，再提交操作。');
       return null;
     }
     controller?.abort();
@@ -139,7 +142,7 @@ export function createAccountStore() {
         (['email-login', 'register'].includes(action) &&
           next.user?.email.toLowerCase() !== String(fields.email).trim().toLowerCase())
       )
-        throw new Error('账户数据格式异常，请重新检查登录状态。');
+        throw new Error(tr('账户数据格式异常，请重新检查登录状态。'));
       session.value = next;
       return next;
     } catch (reason) {
@@ -174,7 +177,7 @@ export function createAccountStore() {
     if (busy.value || owner?.aborted) return null;
     const csrf = session.value?.csrf;
     if (!csrf) {
-      error.value = '请先重新检查登录状态，再申请验证码。';
+      error.value = tr('请先重新检查登录状态，再申请验证码。');
       return null;
     }
     controller?.abort();

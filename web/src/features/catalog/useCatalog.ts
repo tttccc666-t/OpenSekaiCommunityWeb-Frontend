@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onScopeDispose, ref, shallowRef } from 'vue';
 import { readJson } from '../../lib/http';
 import type { CatalogPage } from './types';
@@ -27,7 +28,7 @@ export function useCatalog() {
         current === generation &&
         !(reason instanceof DOMException && reason.name === 'AbortError')
       ) {
-        error.value = reason instanceof Error ? reason.message : '暂时无法加载谱面。';
+        error.value = reason instanceof Error ? reason.message : tr('暂时无法加载谱面。');
       }
     } finally {
       if (current === generation) pending.value = false;

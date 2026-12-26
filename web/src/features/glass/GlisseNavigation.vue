@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr, language } from '../../i18n';
+
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import TabletRail from '../../components/TabletRail.vue';
@@ -58,7 +60,8 @@ onMounted(async () => {
     if (!disposed) emit('error', reason);
   }
 });
-watch(state, (next) => runtime?.update(next));
+// The React bridge cannot subscribe to Vue's message ref on its own.
+watch([state, language], ([next]) => runtime?.update({ ...next }));
 onBeforeUnmount(() => {
   disposed = true;
   darkMedia?.removeEventListener('change', syncSystem);
@@ -71,12 +74,18 @@ onBeforeUnmount(() => {
       <div ref="railTrigger" class="glisse-navigation-host" />
     </TabletRail>
     <div ref="host" class="glisse-navigation-host" />
-    <nav v-if="!ready && !tablet" class="glisse-navigation-fallback" aria-label="社区导航正在加载">
-      <RouterLink to="/">谱面广场</RouterLink><RouterLink to="/artists">谱师</RouterLink>
-      <RouterLink to="/upload">发布谱面</RouterLink><RouterLink to="/inbox">消息</RouterLink>
-      <RouterLink to="/settings">设置</RouterLink>
+    <nav
+      v-if="!ready && !tablet"
+      class="glisse-navigation-fallback"
+      :aria-label="tr('社区导航正在加载')"
+    >
+      <RouterLink to="/">{{ tr('谱面广场') }}</RouterLink
+      ><RouterLink to="/artists">{{ tr('谱师') }}</RouterLink>
+      <RouterLink to="/upload">{{ tr('发布谱面') }}</RouterLink
+      ><RouterLink to="/inbox">{{ tr('消息') }}</RouterLink>
+      <RouterLink to="/settings">{{ tr('设置') }}</RouterLink>
       <RouterLink :to="state.authenticated ? '/account' : '/login'">{{
-        state.authenticated ? '我的账户' : '登录社区'
+        state.authenticated ? tr('我的账户') : tr('登录社区')
       }}</RouterLink>
     </nav>
   </div>

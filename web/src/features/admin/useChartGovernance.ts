@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onScopeDispose, readonly, ref, shallowRef, watch } from 'vue';
 import { readJson, postJson } from '../../lib/http';
 import { useSocialOwner } from '../social/useSocial';
@@ -109,8 +110,8 @@ export function useChartGovernance() {
       keys.delete(fingerprint);
       data.value = ack.state;
       notice.value = ack.replayed
-        ? '操作已确认，未重复更改。'
-        : '治理设置已保存，上传者会收到站内通知。';
+        ? tr('操作已确认，未重复更改。')
+        : tr('治理设置已保存，上传者会收到站内通知。');
     }
     return ack;
   }

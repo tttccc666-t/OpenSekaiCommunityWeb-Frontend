@@ -1,6 +1,6 @@
 <script setup lang="ts">
 defineProps<{ name: string; size?: number }>();
-import { iconPaths as paths } from './iconPaths';
+import { iconPathProps } from './iconPaths';
 </script>
 <template>
   <svg
@@ -15,6 +15,6 @@ import { iconPaths as paths } from './iconPaths';
     aria-hidden="true"
     class="app-icon"
   >
-    <path :d="paths[name] ?? paths.info" />
+    <path v-bind="iconPathProps(name)" />
   </svg>
 </template>

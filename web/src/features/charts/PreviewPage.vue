@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
@@ -23,14 +25,14 @@ async function openPreview() {
   // can occur between a successful request and its navigation side effect.
   if (!grant || preview.result.value !== grant || grant.chartId !== id.value) return;
   if (grantExpired(grant)) {
-    preview.error.value = '临时链接已过期，请重试或检查设备时间。';
+    preview.error.value = tr('临时链接已过期，请重试或检查设备时间。');
     return;
   }
   try {
     // Replacing the handoff page prevents Back from relaunching the renderer.
     window.location.replace(grant.url);
   } catch {
-    preview.error.value = '浏览器未能打开 WebSekai，请检查浏览器设置后重试。';
+    preview.error.value = tr('浏览器未能打开 WebSekai，请检查浏览器设置后重试。');
   }
 }
 watch(id, openPreview, { immediate: true });
@@ -40,13 +42,13 @@ watch(id, openPreview, { immediate: true });
   <section v-glass-panel class="preview-status" aria-labelledby="preview-title">
     <div v-if="!id || preview.error.value" role="alert">
       <AppIcon name="info" :size="32" />
-      <h1 id="preview-title">{{ id ? '暂时无法打开预览' : '谱面链接无效' }}</h1>
-      <p>{{ preview.error.value || '请从谱面详情页重新打开预览。' }}</p>
+      <h1 id="preview-title">{{ id ? tr('暂时无法打开预览') : tr('谱面链接无效') }}</h1>
+      <p>{{ preview.error.value || tr('请从谱面详情页重新打开预览。') }}</p>
     </div>
     <div v-else role="status" :aria-busy="preview.pending.value">
       <span class="loading loading-spinner" aria-hidden="true" />
-      <h1 id="preview-title">正在打开 WebSekai</h1>
-      <p>预览站将通过临时只读链接加载谱面、音频和封面。</p>
+      <h1 id="preview-title">{{ tr('正在打开 WebSekai') }}</h1>
+      <p>{{ tr('预览站将通过临时只读链接加载谱面、音频和封面。') }}</p>
     </div>
     <div class="preview-actions">
       <UiButton
@@ -55,7 +57,7 @@ watch(id, openPreview, { immediate: true });
         class="btn btn-primary"
         @click="openPreview"
       >
-        重新尝试
+        {{ tr('重新尝试') }}
       </UiButton>
       <UiLink
         v-else-if="preview.result.value"
@@ -64,10 +66,10 @@ watch(id, openPreview, { immediate: true });
         rel="noreferrer"
         referrerpolicy="no-referrer"
       >
-        前往 WebSekai<AppIcon name="external" :size="16" />
+        {{ tr('前往 WebSekai') }}<AppIcon name="external" :size="16" />
       </UiLink>
       <UiLink class="btn btn-ghost" :to="id ? { path: '/chart', query: { id } } : '/'">
-        {{ id ? '返回谱面详情' : '返回谱面广场' }}
+        {{ id ? tr('返回谱面详情') : tr('返回谱面广场') }}
       </UiLink>
     </div>
   </section>

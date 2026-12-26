@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, ref } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import { preferredTitles } from '../../lib/preferences';
@@ -34,7 +36,7 @@ const muted = ref(false);
         <RouterLink
           class="preview-identity"
           :to="{ path: track.viewerId != null ? '/my-chart' : '/chart', query: { id: track.id } }"
-          :aria-label="'查看谱面：' + title"
+          :aria-label="tr('查看谱面：') + title"
           :title="title"
         >
           <span class="preview-cover">
@@ -62,8 +64,8 @@ const muted = ref(false);
           type="button"
           class="preview-close"
           layout-class="preview-close-glass"
-          aria-label="关闭试听"
-          title="关闭试听"
+          :aria-label="tr('关闭试听')"
+          :title="tr('关闭试听')"
           @click="close"
         >
           <AppIcon name="close" :size="20" />

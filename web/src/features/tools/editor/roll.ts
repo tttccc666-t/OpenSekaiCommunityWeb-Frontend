@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { meterGrid } from '../engine/timing.js';
 import type { HoldNote, Note, Point } from './model';
+import type { MemberView } from './live/coordinates';
 
 export type Grid = ReturnType<typeof meterGrid>;
 export type Position = { x: number; y: number };
@@ -13,6 +14,7 @@ export function viewport(
   zoom: number,
   sekai = false,
   eventMode = false,
+  camera?: MemberView,
 ) {
   const compact = sekai || w < 588;
   const track = 12 * clamp(Math.floor((w - 244) / 12), 34, 52);
@@ -32,14 +34,19 @@ export function viewport(
   const lane = Math.max(1, (right - left) / 12);
   // MMW defaults to four 4/4 bars. A touch target needs more space per beat.
   const scale =
-    ((sekai ? Math.max(510, h) / 6000 : Math.max(400, bottom - top) / 7680) * Math.max(1, zoom)) /
-    100;
+    camera && bottom > top
+      ? (bottom - top) / camera.span
+      : ((sekai ? Math.max(510, h) / 6000 : Math.max(400, bottom - top) / 7680) *
+          Math.max(1, zoom)) /
+        100;
   const history = sekai ? 0.2 : 0.14;
   const origin = tick - ((bottom - top) * history) / scale;
   // Mobile maintains a fixed judgement line even at tick zero, so scrolling
   // and pinch gestures don't hit a dead zone on the first beat.
-  const first = sekai ? origin : Math.max(0, origin);
-  const last = first + (bottom - top) / scale;
+  // Reproject exactly the same visible tick interval, including pre-roll
+  // below tick zero on a phone. Keep our own horizontal lane geometry.
+  const first = camera?.first ?? (sekai ? origin : Math.max(0, origin));
+  const last = first + (camera?.span ?? (bottom - top) / scale);
   const x = (i: number) => left + lane * i;
   const y = (t: number) => bottom - (t - first) * scale;
   const time = (py: number) => Math.max(0, first + (bottom - clamp(py, top, bottom)) / scale);

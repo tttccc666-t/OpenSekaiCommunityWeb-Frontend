@@ -1,7 +1,18 @@
+import { tr } from '../../i18n';
 import type { EventDesign } from './eventDesign';
 import { safeWebUrl } from './urls';
 
-export const modeLabels = { open: '自由活动', theme: '主题活动', limited: '限定曲目' } as const;
+export const modeLabels = {
+  get open() {
+    return tr('自由活动');
+  },
+  get theme() {
+    return tr('主题活动');
+  },
+  get limited() {
+    return tr('限定曲目');
+  },
+} as const;
 export type EventMode = keyof typeof modeLabels;
 // x/y are percentages of the *free* space around the image. Endpoints
 // always mean flush with the safe edge, regardless of the viewport shape.

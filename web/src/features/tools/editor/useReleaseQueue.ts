@@ -90,7 +90,11 @@ export function useReleaseQueue() {
           !!token.value &&
           (!replace.value || (!!target.value && !stale.value)))),
   );
-  async function submit(fields: Release, previewStartSec: number | null) {
+  async function submit(
+    fields: Release,
+    previewStartSec: number | null,
+    coauthorIds: number[] = [],
+  ) {
     if (!ready.value) return;
     const replacement = replace.value ? target.value : null;
     const { originalTitle, translatedTitle, description, zone } = fields;
@@ -100,6 +104,7 @@ export function useReleaseQueue() {
       description: description ?? '',
       zone: replacement ? ('beginner' as const) : zone,
       previewStartSec,
+      ...(!replacement && coauthorIds.length ? { coauthorIds } : {}),
       ...(replacement
         ? {
             replaceChartId: replacement.id,

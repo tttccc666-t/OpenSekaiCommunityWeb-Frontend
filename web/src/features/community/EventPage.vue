@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import { computed, ref, watch, nextTick } from 'vue';
@@ -44,11 +46,26 @@ const eventPalette = computed(() => {
 const action = computed(() => {
   switch (event.value?.phase) {
     case 'active':
-      return { text: '参加活动', view: 'join' };
+      return {
+        get text() {
+          return tr('参加活动');
+        },
+        view: 'join',
+      };
     case 'ended':
-      return { text: '查看结果', view: 'results' };
+      return {
+        get text() {
+          return tr('查看结果');
+        },
+        view: 'results',
+      };
     case 'upcoming':
-      return { text: '查看规则', view: 'rules' };
+      return {
+        get text() {
+          return tr('查看规则');
+        },
+        view: 'rules',
+      };
     default:
       return null;
   }
@@ -58,10 +75,34 @@ const mode = computed(() => event.value?.profile?.mode ?? 'open');
 const songs = computed(() => event.value?.profile?.songs ?? []);
 const track = computed(() => detailId(route.query.track) ?? 0);
 const tabs = computed(() => [
-  { key: 'entries', label: '参赛谱面' },
-  { key: 'rules', label: '活动规则' },
-  { key: 'join', label: '我的报名' },
-  ...(event.value?.phase === 'ended' ? [{ key: 'results', label: '活动结果' }] : []),
+  {
+    key: 'entries',
+    get label() {
+      return tr('参赛谱面');
+    },
+  },
+  {
+    key: 'rules',
+    get label() {
+      return tr('活动规则');
+    },
+  },
+  {
+    key: 'join',
+    get label() {
+      return tr('我的报名');
+    },
+  },
+  ...(event.value?.phase === 'ended'
+    ? [
+        {
+          key: 'results',
+          get label() {
+            return tr('活动结果');
+          },
+        },
+      ]
+    : []),
 ]);
 const active = computed(
   () => tabs.value.find((tab) => tab.key === route.query.view)?.key ?? 'entries',
@@ -70,7 +111,17 @@ const panel = ref<HTMLElement>();
 const showParticipation = ref(false);
 const q = ref('');
 const shared = ref('');
-const reviewLabels = { pending: '待评审', approved: '已通过', rejected: '未通过' };
+const reviewLabels = {
+  get pending() {
+    return tr('待评审');
+  },
+  get approved() {
+    return tr('已通过');
+  },
+  get rejected() {
+    return tr('未通过');
+  },
+};
 function query(page = 1, search = q.value, song = track.value) {
   return {
     id: String(id.value),
@@ -170,26 +221,28 @@ watch(
 </script>
 <template>
   <div class="event-nav">
-    <RouterLink to="/" class="event-home"><AppIcon name="right" :size="20" />返回主站</RouterLink>
+    <RouterLink to="/" class="event-home"
+      ><AppIcon name="right" :size="20" />{{ tr('返回主站') }}</RouterLink
+    >
     <button
       v-if="event"
       class="event-share"
       type="button"
-      title="复制活动链接"
-      aria-label="复制活动链接"
+      :title="tr('复制活动链接')"
+      :aria-label="tr('复制活动链接')"
       @click="share"
     >
       <AppIcon :name="shared === '活动链接已复制' ? 'check' : 'share'" :size="19" />
     </button>
   </div>
-  <p v-if="shared" role="status" class="share-status">{{ shared }}</p>
+  <p v-if="shared" role="status" class="share-status">{{ tr(shared) }}</p>
   <CommunityState
     :class="{ 'event-status': !event }"
     :pending="content.pending.value && !event"
-    :error="id ? (!event ? content.error.value : '') : '活动链接不完整，请从活动列表重新打开。'"
+    :error="id ? (!event ? content.error.value : '') : tr('活动链接不完整，请从活动列表重新打开。')"
     :empty="!event"
-    empty-title="活动不可用"
-    empty-description="这个活动可能已被移除。"
+    :empty-title="tr('活动不可用')"
+    :empty-description="tr('这个活动可能已被移除。')"
     icon="trophy"
     @retry="refresh"
   >
@@ -243,25 +296,28 @@ watch(
                 modeLabels[mode]
               }}</span
             >
-            <span title="北京时间"
+            <span :title="tr('北京时间')"
               ><AppIcon name="calendar" :size="18" />{{ dateText(event.startsAt, true) }} —
               {{ dateText(event.endsAt, true) }}</span
             >
-            <span><AppIcon name="users" :size="18" />{{ event.entryCount }} 个公开参赛谱面</span>
+            <span
+              ><AppIcon name="users" :size="18" />{{ event.entryCount }}
+              {{ tr('个公开参赛谱面') }}</span
+            >
           </div>
           <p v-if="event.summary" class="event-description">{{ event.summary }}</p>
         </header>
         <div v-if="mode !== 'open'" class="event-focus">
           <span
             ><AppIcon :name="mode === 'limited' ? 'music' : 'trophy'" :size="18" />{{
-              mode === 'limited' ? '限定曲目' : '创作主题'
+              mode === 'limited' ? tr('限定曲目') : tr('创作主题')
             }}</span
           >
           <strong>{{ mode === 'limited' ? songs.join(' / ') : event.profile?.theme }}</strong>
         </div>
         <div id="event-content" ref="panel" tabindex="-1" class="event-content">
           <div class="event-toolbar">
-            <nav class="event-tabs" aria-label="活动栏目">
+            <nav class="event-tabs" :aria-label="tr('活动栏目')">
               <RouterLink
                 v-for="tab in tabs"
                 :key="tab.key"
@@ -282,30 +338,35 @@ watch(
                   v-model="q"
                   type="search"
                   maxlength="100"
-                  placeholder="搜索参赛曲名或谱师"
-                  aria-label="搜索参赛曲名或谱师" /></label
+                  :placeholder="tr('搜索参赛曲名或谱师')"
+                  :aria-label="tr('搜索参赛曲名或谱师')" /></label
               ><UiButton
                 variant="filled"
                 class="btn btn-primary"
                 type="submit"
                 :disabled="content.pending.value"
               >
-                搜索
+                {{ tr('搜索') }}
               </UiButton>
             </form>
           </div>
           <section v-if="active === 'rules'" v-glass-panel class="community-panel event-text">
-            <h2>活动规则</h2>
+            <h2>{{ tr('活动规则') }}</h2>
             <SafeMarkdown
               v-if="event.profile?.rulesMarkdown"
               :source="event.profile.rulesMarkdown"
             />
-            <p v-else>主办方暂未补充规则，参加前请阅读活动简介。</p>
-            <h3>报名须知</h3>
-            <p>报名时间以北京时间为准。请选择自己上传并公开的谱面；共同作者不能代为报名。</p>
+            <p v-else>{{ tr('主办方暂未补充规则，参加前请阅读活动简介。') }}</p>
+            <h3>{{ tr('报名须知') }}</h3>
+            <p>
+              {{ tr('报名时间以北京时间为准。请选择自己上传并公开的谱面；共同作者不能代为报名。') }}
+            </p>
             <p v-if="mode === 'limited'">
-              以谱面包 manifest.json 中的 title
-              为准，忽略英文大小写、全半角英数字和多余空格。重传后仍需符合指定曲目。活动结束后，同曲参赛作品仍会在谱面广场合并展示。
+              {{
+                tr(
+                  '以谱面包 manifest.json 中的 title 为准，忽略英文大小写、全半角英数字和多余空格。重传后仍需符合指定曲目。活动结束后，同曲参赛作品仍会在谱面广场合并展示。',
+                )
+              }}
             </p>
           </section>
           <div v-if="showParticipation" v-show="active === 'join'">
@@ -322,17 +383,22 @@ watch(
             class="community-panel event-text"
             aria-labelledby="event-results-title"
           >
-            <h2 id="event-results-title"><AppIcon name="trophy" />活动结果</h2>
+            <h2 id="event-results-title"><AppIcon name="trophy" />{{ tr('活动结果') }}</h2>
             <SafeMarkdown v-if="event.resultsMarkdown" :source="event.resultsMarkdown" />
-            <p v-else class="community-muted">活动已结束，暂未发布结果说明。</p>
+            <p v-else class="community-muted">{{ tr('活动已结束，暂未发布结果说明。') }}</p>
           </section>
-          <section v-if="active === 'entries'" aria-label="参赛谱面">
-            <div v-if="songs.length > 1" class="track-filter" role="group" aria-label="按曲目查看">
+          <section v-if="active === 'entries'" :aria-label="tr('参赛谱面')">
+            <div
+              v-if="songs.length > 1"
+              class="track-filter"
+              role="group"
+              :aria-label="tr('按曲目查看')"
+            >
               <RouterLink
                 :class="{ chosen: !track }"
                 :aria-current-value="!track ? 'true' : 'false'"
                 :to="{ path: '/event', query: query(1, applied, 0) }"
-                >全部曲目</RouterLink
+                >{{ tr('全部曲目') }}</RouterLink
               >
               <RouterLink
                 v-for="(song, index) in songs"
@@ -344,25 +410,26 @@ watch(
               >
             </div>
             <p v-if="entries && (track || applied)" class="entry-count">
-              {{ entries.total }} 个{{ track || applied ? '匹配的' : '' }}参赛谱面
+              {{ entries.total }} {{ tr('个') }}{{ track || applied ? tr('匹配的') : ''
+              }}{{ tr('参赛谱面') }}
             </p>
             <CommunityState
               :pending="content.pending.value"
               :error="content.error.value"
               :empty="!entries?.items.length"
-              empty-title="暂无符合条件的参赛谱面"
-              empty-description="目前没有匹配的公开参赛作品，可更换关键词再试。"
+              :empty-title="tr('暂无符合条件的参赛谱面')"
+              :empty-description="tr('目前没有匹配的公开参赛作品，可更换关键词再试。')"
               icon="music"
               @retry="refresh"
               ><div class="event-entry-grid">
                 <div v-for="entry in entries?.items" :key="entry.chart.id" class="event-entry">
                   <ChartCard poster :chart="entry.chart" />
                   <div class="entry-meta">
-                    <span>提交于 {{ dateText(entry.submittedAt) }}</span
+                    <span>{{ tr('提交于') }} {{ dateText(entry.submittedAt) }}</span
                     ><template v-if="event.phase === 'ended'"
                       ><span v-if="entry.reviewStatus">{{ reviewLabels[entry.reviewStatus] }}</span
                       ><span v-if="entry.reviewScore !== null"
-                        >评审分数 {{ entry.reviewScore }}</span
+                        >{{ tr('评审分数') }} {{ entry.reviewScore }}</span
                       ></template
                     >
                   </div>
@@ -374,7 +441,7 @@ watch(
               :page="entries.page"
               :pages="entries.pages"
               :pending="content.pending.value"
-              label="参赛谱面分页"
+              :label="tr('参赛谱面分页')"
               @navigate="go"
             />
           </section>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../i18n';
+
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 
@@ -109,7 +111,7 @@ watch(message, resize, { flush: 'post' });
         type="button"
         @pointerdown="docked && $event.preventDefault()"
         class="composer-back"
-        aria-label="收起 AI 助手"
+        :aria-label="tr('收起 AI 助手')"
         @click="emit('collapse')"
       >
         <AppIcon name="arrow" :size="24" />
@@ -122,7 +124,7 @@ watch(message, resize, { flush: 'post' });
           rows="1"
           :maxlength="limit"
           :placeholder="hint"
-          :aria-label="action + '的补充要求（可选）'"
+          :aria-label="action + tr('的补充要求（可选）')"
           :disabled="disabled"
           @focus="schedule"
           @blur="schedule"

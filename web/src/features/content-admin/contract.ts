@@ -1,10 +1,35 @@
+import { tr } from '../../i18n';
 import { isEventProfile, type EventProfile } from '../community/eventProfile';
 import { validRef } from './eventDraft';
 export const contentResources = [
-  { key: 'announcements', label: '公告', icon: 'bell' },
-  { key: 'events', label: '活动', icon: 'calendar' },
-  { key: 'friends', label: '友情链接', icon: 'external' },
-  { key: 'sponsors', label: '赞助者', icon: 'heart' },
+  {
+    key: 'announcements',
+    get label() {
+      return tr('公告');
+    },
+    icon: 'bell',
+  },
+  {
+    key: 'events',
+    get label() {
+      return tr('活动');
+    },
+    icon: 'calendar',
+  },
+  {
+    key: 'friends',
+    get label() {
+      return tr('友情链接');
+    },
+    icon: 'external',
+  },
+  {
+    key: 'sponsors',
+    get label() {
+      return tr('赞助者');
+    },
+    icon: 'heart',
+  },
 ] as const;
 export type ContentResource = (typeof contentResources)[number]['key'];
 type BaseItem = { id: number; version: string; createdAt: string };
@@ -58,7 +83,7 @@ const text = (value: unknown, limit: number): value is string =>
   !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
 const integer = (value: unknown, min = 0) =>
   Number.isSafeInteger(value) && (value as number) >= min;
-const invalid = () => new Error('内容管理响应格式异常，请刷新后重试。');
+const invalid = () => new Error(tr('内容管理响应格式异常，请刷新后重试。'));
 export function isContentResource(value: unknown): value is ContentResource {
   return contentResources.some((item) => item.key === value);
 }

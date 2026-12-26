@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export interface ChartGovernance {
   viewerId: number;
   chartId: number;
@@ -21,7 +22,7 @@ const integer = (v: unknown, min = 0): v is number =>
   typeof v === 'number' && Number.isSafeInteger(v) && v >= min;
 const text = (v: unknown, max = 500): v is string => typeof v === 'string' && v.length <= max;
 function invalid(): never {
-  throw new Error('谱面治理数据格式异常，请重新加载。');
+  throw new Error(tr('谱面治理数据格式异常，请重新加载。'));
 }
 export function parseChartGovernance(
   value: unknown,

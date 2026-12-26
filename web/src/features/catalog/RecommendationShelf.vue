@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, ref, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
@@ -16,8 +18,18 @@ const recommendation = useCatalog();
 const playback = useRecommendationPlayback();
 const pool = ref('quality');
 const pools = [
-  { value: 'quality', label: '上架区' },
-  { value: 'all', label: '全分区' },
+  {
+    value: 'quality',
+    get label() {
+      return tr('上架区');
+    },
+  },
+  {
+    value: 'all',
+    get label() {
+      return tr('全分区');
+    },
+  },
 ];
 
 function randomize() {
@@ -62,10 +74,10 @@ watch(
 
 const recommendationStatus = computed(() =>
   recommendation.pending.value
-    ? '正在发现好谱…'
+    ? tr('正在发现好谱…')
     : recommendation.error.value
-      ? '推荐谱面加载失败。'
-      : `已推荐 ${recommendation.result.value?.items.length ?? 0} 首谱面。`,
+      ? tr('推荐谱面加载失败。')
+      : tr('已推荐 {0} 首谱面。', recommendation.result.value?.items.length ?? 0),
 );
 </script>
 <template>
@@ -75,18 +87,18 @@ const recommendationStatus = computed(() =>
     :aria-busy="recommendation.pending.value"
   >
     <div class="recommend-heading">
-      <h2 id="recommend-title"><AppIcon name="shuffle" :size="20" />随机试听</h2>
+      <h2 id="recommend-title"><AppIcon name="shuffle" :size="20" />{{ tr('随机试听') }}</h2>
       <div class="recommend-actions">
         <label class="include-all">
-          <span class="sr-only">随机试听分区</span>
+          <span class="sr-only">{{ tr('随机试听分区') }}</span>
           <GlisseControl
             v-if="surfaceStyle === 'glass'"
             v-model="pool"
             kind="select"
-            label="随机试听分区"
+            :label="tr('随机试听分区')"
             :items="pools"
           />
-          <select v-else v-model="pool" aria-label="随机试听分区">
+          <select v-else v-model="pool" :aria-label="tr('随机试听分区')">
             <option v-for="item in pools" :key="item.value" :value="item.value">
               {{ item.label }}
             </option>
@@ -95,18 +107,18 @@ const recommendationStatus = computed(() =>
         <UiButton
           class="redraw"
           type="button"
-          aria-label="换一组"
+          :aria-label="tr('换一组')"
           :loading="surfaceStyle === 'glass' && recommendation.pending.value"
           @click="randomize"
         >
-          <AppIcon name="refresh" :size="19" /><span>换一组</span>
+          <AppIcon name="refresh" :size="19" /><span>{{ tr('换一组') }}</span>
         </UiButton>
       </div>
       <div v-if="canGoBack || canGoForward" class="recommend-pages">
         <UiButton
           type="button"
           class="btn btn-ghost btn-square"
-          aria-label="上一组推荐"
+          :aria-label="tr('上一组推荐')"
           :disabled="!canGoBack"
           @click="moveTrack(-1)"
         >
@@ -115,7 +127,7 @@ const recommendationStatus = computed(() =>
         <UiButton
           type="button"
           class="btn btn-ghost btn-square"
-          aria-label="下一组推荐"
+          :aria-label="tr('下一组推荐')"
           :disabled="!canGoForward"
           @click="moveTrack(1)"
         >
@@ -123,7 +135,7 @@ const recommendationStatus = computed(() =>
         </UiButton>
       </div>
     </div>
-    <p class="sr-only">随机抽取最多 5 首，沿用下方的难度筛选。</p>
+    <p class="sr-only">{{ tr('随机抽取最多 5 首，沿用下方的难度筛选。') }}</p>
     <p class="sr-only" role="status" aria-live="polite">{{ recommendationStatus }}</p>
     <p
       v-if="recommendation.error.value || playback.playbackError.value"
@@ -151,7 +163,7 @@ const recommendationStatus = computed(() =>
       <ChartCardSkeleton v-for="index in 5" :key="index" compact />
     </div>
     <p v-else-if="!recommendation.error.value" class="section-hint">
-      这个范围内还没有可推荐的谱面，试试其他分区。
+      {{ tr('这个范围内还没有可推荐的谱面，试试其他分区。') }}
     </p>
   </section>
 </template>
@@ -171,6 +183,7 @@ const recommendationStatus = computed(() =>
 .recommend-heading {
   gap: 12px;
   margin-bottom: 16px;
+  flex-wrap: wrap;
 }
 .recommend-heading h2 {
   margin: 0 auto 0 0;
@@ -179,7 +192,7 @@ const recommendationStatus = computed(() =>
   line-height: 1.35;
   font-weight: 700;
   gap: 10px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .recommend-heading h2::before {
   content: '';
@@ -194,6 +207,8 @@ const recommendationStatus = computed(() =>
 .recommend-actions {
   gap: 14px;
   font-size: 0.9375rem;
+  margin-inline-start: auto;
+  max-width: 100%;
 }
 .include-all {
   display: flex;
@@ -201,6 +216,9 @@ const recommendationStatus = computed(() =>
 }
 .include-all select {
   height: 38px;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
   padding: 0 12px;
   background: var(--color-base-100);
   color: var(--color-base-content);

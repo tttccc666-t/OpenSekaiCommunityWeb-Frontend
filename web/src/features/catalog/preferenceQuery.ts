@@ -6,6 +6,7 @@ const catalogKeys = [
   'sort',
   'zone',
   'difficulty_mode',
+  'trait',
   'difficulty',
   'level_min',
   'level_max',

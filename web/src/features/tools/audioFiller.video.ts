@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import {
   AudioBufferSink,
   BlobSource,
@@ -21,11 +22,12 @@ export async function decodeTrack(
   const abort = () => input.dispose();
   signal.addEventListener('abort', abort, { once: true });
   try {
-    if (!(await input.canRead())) throw new Error('无法识别视频，请检查文件或尝试 MP4、MOV 格式。');
+    if (!(await input.canRead()))
+      throw new Error(tr('无法识别视频，请检查文件或尝试 MP4、MOV 格式。'));
     const track = await input.getPrimaryAudioTrack();
-    if (!track) throw new Error('此视频不包含音轨。');
+    if (!track) throw new Error(tr('此视频不包含音轨。'));
     if (!(await track.canDecode()))
-      throw new Error('浏览器无法解码该视频的音轨，请先转换为 WAV 或 MP3。');
+      throw new Error(tr('浏览器无法解码该视频的音轨，请先转换为 WAV 或 MP3。'));
     const sampleRate = await track.getSampleRate();
     const numberOfChannels = await track.getNumberOfChannels();
     const duration = await track.getDurationFromMetadata().catch(() => null);
@@ -41,7 +43,7 @@ export async function decodeTrack(
         buffer.numberOfChannels !== numberOfChannels ||
         !Number.isFinite(timestamp)
       )
-        throw new Error('视频的音轨参数有变化，请先转换音频格式。');
+        throw new Error(tr('视频的音轨参数有变化，请先转换音频格式。'));
       decoded += buffer.length;
       length = Math.max(length, Math.round(timestamp * sampleRate) + buffer.length);
       checkLength(Math.max(length, decoded), numberOfChannels);

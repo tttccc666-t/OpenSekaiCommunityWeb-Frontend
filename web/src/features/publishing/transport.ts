@@ -1,9 +1,13 @@
+import { tr } from '../../i18n';
 import { RequestError } from '../../lib/http';
 import { CHUNK_BYTES } from './contract';
 export async function chunkHash(blob: Blob): Promise<string> {
-  if (blob.size < 1 || blob.size > CHUNK_BYTES) throw new RequestError('分片大小无效。', 0);
+  if (blob.size < 1 || blob.size > CHUNK_BYTES) throw new RequestError(tr('分片大小无效。'), 0);
   if (!globalThis.crypto?.subtle)
-    throw new RequestError('当前浏览器无法安全校验分片，请使用新版浏览器并通过 HTTPS 访问。', 0);
+    throw new RequestError(
+      tr('当前浏览器无法安全校验分片，请使用新版浏览器并通过 HTTPS 访问。'),
+      0,
+    );
   const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
   return Array.from(new Uint8Array(hash), (v) => v.toString(16).padStart(2, '0')).join('');
 }
@@ -29,13 +33,13 @@ export function sendChunk(input: ChunkRequest): Promise<unknown> {
     input.blob.size < 1 ||
     input.blob.size > CHUNK_BYTES
   )
-    return Promise.reject(new RequestError('分片请求无效，请重新检查任务。', 0));
+    return Promise.reject(new RequestError(tr('分片请求无效，请重新检查任务。'), 0));
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     let settled = false;
     const timer = setTimeout(() => {
       finish(() =>
-        reject(new RequestError('分片传输超时，请检查任务后继续。', 0, 'REQUEST_TIMEOUT')),
+        reject(new RequestError(tr('分片传输超时，请检查任务后继续。'), 0, 'REQUEST_TIMEOUT')),
       );
       xhr.abort();
     }, 45_000);
@@ -68,10 +72,10 @@ export function sendChunk(input: ChunkRequest): Promise<unknown> {
         input.progress(Math.max(0, Math.min(input.blob.size, event.loaded)));
     };
     xhr.onerror = () =>
-      finish(() => reject(new RequestError('网络连接中断，请检查任务后继续传输。', 0)));
+      finish(() => reject(new RequestError(tr('网络连接中断，请检查任务后继续传输。'), 0)));
     xhr.ontimeout = () =>
       finish(() =>
-        reject(new RequestError('分片传输超时，请检查任务后继续。', 0, 'REQUEST_TIMEOUT')),
+        reject(new RequestError(tr('分片传输超时，请检查任务后继续。'), 0, 'REQUEST_TIMEOUT')),
       );
     xhr.onabort = () => finish(() => reject(new DOMException('Upload aborted', 'AbortError')));
     xhr.onload = () =>
@@ -83,10 +87,10 @@ export function sendChunk(input: ChunkRequest): Promise<unknown> {
           reject(
             new RequestError(
               xhr.status === 413
-                ? '服务器拒绝了分片大小，请联系管理员检查上传限制。'
+                ? tr('服务器拒绝了分片大小，请联系管理员检查上传限制。')
                 : xhr.status === 429
-                  ? '上传操作过于频繁，请稍后继续。'
-                  : '服务器未返回有效分片结果，请重新检查任务。',
+                  ? tr('上传操作过于频繁，请稍后继续。')
+                  : tr('服务器未返回有效分片结果，请重新检查任务。'),
               xhr.status,
             ),
           );
@@ -99,21 +103,21 @@ export function sendChunk(input: ChunkRequest): Promise<unknown> {
               new RequestError(
                 typeof payload?.error?.message === 'string'
                   ? payload.error.message
-                  : '分片未被确认，请重新检查任务。',
+                  : tr('分片未被确认，请重新检查任务。'),
                 xhr.status,
                 typeof payload?.error?.code === 'string' ? payload.error.code : undefined,
               ),
             );
           else resolve(payload.data);
         } catch {
-          reject(new RequestError('分片结果不完整，请重新检查任务。', xhr.status));
+          reject(new RequestError(tr('分片结果不完整，请重新检查任务。'), xhr.status));
         }
       });
     input.signal.addEventListener('abort', abort, { once: true });
     try {
       xhr.send(input.blob);
     } catch {
-      finish(() => reject(new RequestError('无法发送分片，请检查网络后重试。', 0)));
+      finish(() => reject(new RequestError(tr('无法发送分片，请检查网络后重试。'), 0)));
     }
   });
 }

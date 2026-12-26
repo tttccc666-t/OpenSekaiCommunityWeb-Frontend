@@ -1,4 +1,5 @@
-import { createApp } from 'vue';
+import { initLanguage, tr } from './i18n';
+import { createApp, watchEffect } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import App from './App.vue';
 import { applicationHistoryBase } from './lib/appBase';
@@ -192,7 +193,9 @@ const router = createRouter({
     return saved ?? (to.path !== from.path ? { top: 0 } : undefined);
   },
 });
-router.afterEach((to) => {
-  document.title = `${String(to.meta.title ?? '页面未找到')} · OpenSekai Community Web`;
+void initLanguage().then(() => {
+  watchEffect(() => {
+    document.title = `${tr(String(router.currentRoute.value.meta.title ?? '页面未找到'))} · OpenSekai Community Web`;
+  });
+  createApp(App).use(router).mount('#app');
 });
-createApp(App).use(router).mount('#app');

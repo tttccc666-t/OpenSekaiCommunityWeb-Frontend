@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export interface AccountUser {
   id: number;
   username: string;
@@ -19,6 +20,7 @@ export interface AccountSession {
     registration: boolean;
     passwordReset: boolean;
     github: boolean;
+    sonolus?: true;
   };
 }
 const object = (value: unknown): value is Record<string, unknown> =>
@@ -27,7 +29,7 @@ const text = (value: unknown, maximum: number): value is string =>
   typeof value === 'string' && value.length <= maximum && !/[\u0000-\u001f]/.test(value);
 const exact = (value: Record<string, unknown>, names: string[]) =>
   Object.keys(value).length === names.length && names.every((name) => name in value);
-function avatar(value: unknown): value is string | null {
+export function isAvatarUrl(value: unknown): value is string | null {
   if (value === null) return true;
   if (!text(value, 4096) || !value || /[\\\s]/.test(value)) return false;
   if (value.startsWith('/') && !value.startsWith('//')) return true;
@@ -39,7 +41,7 @@ function avatar(value: unknown): value is string | null {
   }
 }
 export function parseAccountSession(value: unknown): AccountSession {
-  const invalid = () => new Error('账户数据格式异常，请重新检查登录状态。');
+  const invalid = () => new Error(tr('账户数据格式异常，请重新检查登录状态。'));
   if (
     !object(value) ||
     !exact(value, ['user', 'csrf', 'turnstile', 'capabilities']) ||
@@ -56,6 +58,7 @@ export function parseAccountSession(value: unknown): AccountSession {
       'registration',
       'passwordReset',
       'github',
+      ...(value.capabilities.sonolus === true ? ['sonolus'] : []),
     ]) ||
     value.capabilities.passwordLogin !== true ||
     ['emailCode', 'registration', 'passwordReset', 'github'].some(
@@ -85,7 +88,7 @@ export function parseAccountSession(value: unknown): AccountSession {
       !u.username.trim() ||
       !text(u.email, 254) ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.email) ||
-      !avatar(u.avatarUrl) ||
+      !isAvatarUrl(u.avatarUrl) ||
       ['hasPassword', 'isAdmin', 'isOwner'].some((name) => typeof u[name] !== 'boolean') ||
       (u.isOwner && !u.isAdmin) ||
       !(u.artistUrl === null || u.artistUrl === `/next/artist?id=${u.id}`) ||
@@ -105,7 +108,7 @@ export function parseAccountSession(value: unknown): AccountSession {
 
 export function parseGithubAuthorization(value: unknown): string {
   if (!object(value) || !exact(value, ['authorizeUrl']) || !text(value.authorizeUrl, 4096))
-    throw new Error('GitHub 授权地址格式异常，请重新发起登录。');
+    throw new Error(tr('GitHub 授权地址格式异常，请重新发起登录。'));
   const url = new URL(value.authorizeUrl);
   if (
     url.origin !== 'https://github.com' ||
@@ -117,7 +120,7 @@ export function parseGithubAuthorization(value: unknown): string {
     url.searchParams.get('code_challenge_method') !== 'S256' ||
     !/^[A-Za-z0-9_-]{43}$/.test(url.searchParams.get('code_challenge') ?? '')
   )
-    throw new Error('GitHub 授权地址格式异常，请重新发起登录。');
+    throw new Error(tr('GitHub 授权地址格式异常，请重新发起登录。'));
   return url.href;
 }
 
@@ -127,12 +130,22 @@ export function githubCallbackMessage(value: unknown): string {
   return (
     (
       {
-        cancelled: '你取消了 GitHub 授权，可以重新登录或使用邮箱登录。',
-        expired: 'GitHub 登录请求已过期或登录状态已变更，请重新发起登录。',
-        conflict: '账号关联存在冲突，请使用原账号登录并通过工单联系管理员。',
-        'email-required': 'GitHub 未提供已验证邮箱，请检查邮箱验证和应用的邮箱读取权限。',
-        denied: '此账号或邮箱暂不可用，请联系管理员。',
-        unavailable: 'GitHub 授权未完成或连接暂时不可用，请重新发起登录。',
+        get cancelled() {
+          return tr('你取消了 GitHub 授权，可以重新登录或使用邮箱登录。');
+        },
+        get expired() {
+          return tr('GitHub 登录请求已过期或登录状态已变更，请重新发起登录。');
+        },
+        get conflict() {
+          return tr('账号关联存在冲突，请使用原账号登录并通过工单联系管理员。');
+        },
+        'email-required': tr('GitHub 未提供已验证邮箱，请检查邮箱验证和应用的邮箱读取权限。'),
+        get denied() {
+          return tr('此账号或邮箱暂不可用，请联系管理员。');
+        },
+        get unavailable() {
+          return tr('GitHub 授权未完成或连接暂时不可用，请重新发起登录。');
+        },
       } as Record<string, string>
     )[value] ?? ''
   );
@@ -167,7 +180,7 @@ export function parseEmailChallenge(
     value.retryAfter !== 60 ||
     !text(value.message, 600)
   )
-    throw new Error('验证码数据格式异常，请重新申请。');
+    throw new Error(tr('验证码数据格式异常，请重新申请。'));
   return Object.freeze({ ...value }) as unknown as EmailChallenge;
 }
 

@@ -1,6 +1,9 @@
+import { tr } from '../../i18n';
 import { readJson } from '../../lib/http';
 import { parseSnapshot } from './contract';
+import { isListingFields, type ListingFields } from '../listings/edits';
 export type Target = {
+  fields?: ListingFields;
   id: number;
   title: string;
   status: 'published' | 'draft';
@@ -20,8 +23,8 @@ export async function readReplacement(
   viewerId: number | undefined,
   signal?: AbortSignal,
 ) {
-  if (!viewerId) throw new Error('请先登录。');
-  if (!expected) throw new Error('上传任务数据格式异常：谱面编号无效。');
+  if (!viewerId) throw new Error(tr('请先登录。'));
+  if (!expected) throw new Error(tr('上传任务数据格式异常：谱面编号无效。'));
   const packet = await readJson<unknown>(
     `/web-api/chart-replacements.php?chart_id=${expected}`,
     signal,
@@ -35,7 +38,7 @@ export async function readReplacement(
     !('viewerId' in packet) ||
     packet.viewerId !== viewerId
   )
-    throw new Error('上传任务数据格式异常。');
+    throw new Error(tr('上传任务数据格式异常。'));
   const value = packet.chart as Partial<Target>;
   if (
     !value ||
@@ -48,6 +51,7 @@ export async function readReplacement(
     !['admin', 'owner', 'cocreator'].includes(value.permission ?? '') ||
     !['draft', 'published'].includes(value.status ?? '') ||
     typeof value.version !== 'string' ||
+    (value.fields !== undefined && !isListingFields(value.fields)) ||
     !/^[a-f0-9]{64}$/.test(value.version) ||
     !['description', 'originalTitle', 'translatedTitle'].every(
       (key) => typeof value[key as keyof Target] === 'string',
@@ -60,7 +64,7 @@ export async function readReplacement(
         value.previewStartSec <= 86400)
     )
   )
-    throw new Error('上传任务数据格式异常。');
+    throw new Error(tr('上传任务数据格式异常。'));
   const snapshot = parseSnapshot(packet.snapshot);
 
   return { target: value as Target, snapshot };

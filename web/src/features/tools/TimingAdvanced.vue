@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
@@ -65,7 +67,7 @@ function undo() {
   const previous = history.value.at(-1);
   if (!previous) return;
   history.value = history.value.slice(0, -1);
-  replace(previous, '已撤销上一步修改。');
+  replace(previous, tr('已撤销上一步修改。'));
 }
 
 const tempoKey = ref('0'),
@@ -90,7 +92,7 @@ function newTempo() {
   const current = props.chart.bpms.filter((e) => e.tick <= tick).at(-1)!;
   if (current.tick === tick) {
     editTempo(String(tick));
-    status.value = '这里已有变速点，已选中。';
+    status.value = tr('这里已有变速点，已选中。');
     return;
   }
   tempoKey.value = '';
@@ -104,11 +106,11 @@ const tempoError = computed(() => {
     tempoTick.value < (tempoKey.value === '0' ? 0 : 1) ||
     tempoTick.value > maxTick
   )
-    return '请输入有效的整数 Tick。';
+    return tr('请输入有效的整数 Tick。');
   if (props.chart.bpms.some((e) => e.tick === tempoTick.value && String(e.tick) !== tempoKey.value))
-    return '此位置已有变速点。';
+    return tr('此位置已有变速点。');
   if (!Number.isFinite(bpm.value) || bpm.value < 20 || bpm.value > 1000)
-    return 'BPM 范围为 20～1000。';
+    return tr('BPM 范围为 20～1000。');
   return '';
 });
 function saveTempo(remove = false) {
@@ -117,7 +119,7 @@ function saveTempo(remove = false) {
   if (!remove) bpms.push({ tick: tempoTick.value, bpm: bpm.value });
   bpms.sort((a, b) => a.tick - b.tick);
   tempoKey.value = remove ? '0' : String(tempoTick.value);
-  commit({ ...props.chart, bpms }, remove ? '已删除变速点。' : '已保存变速点。');
+  commit({ ...props.chart, bpms }, remove ? tr('已删除变速点。') : tr('已保存变速点。'));
 }
 watch(
   () => props.chart,
@@ -133,7 +135,17 @@ watch(
   { immediate: true },
 );
 
-const modes: Record<Mode, string> = { swing: '长短拍', shift: '整段错位', gaps: '空拍与反拍' };
+const modes: Record<Mode, string> = {
+  get swing() {
+    return tr('长短拍');
+  },
+  get shift() {
+    return tr('整段错位');
+  },
+  get gaps() {
+    return tr('空拍与反拍');
+  },
+};
 const mode = ref<Mode>('swing'),
   tick = ref(atCursor());
 const cycle = ref(beat),
@@ -158,7 +170,11 @@ const options = computed(() =>
   Object.fromEntries(
     candidates.value.map((c, i) => {
       const label =
-        c.ms !== undefined ? c.ms + ' ms' : (c.kind ?? c.split + ' / ' + c.cycle + ' Tick');
+        c.ms !== undefined
+          ? c.ms + ' ms'
+          : c.kind
+            ? tr(c.kind)
+            : c.split + ' / ' + c.cycle + ' Tick';
       return [i, stamp(c.tick) + ' · ' + label];
     }),
   ),
@@ -196,10 +212,28 @@ function setCycle(value: string) {
   cycle.value = Number(value);
 }
 const presets = computed<Record<string, string>>(() => ({
-  off: '反拍',
-  ...(div.value === 4 ? { sync: '切分', one: '空一格', two: '空两格' } : {}),
-  all: '全选',
-  none: '清空',
+  get off() {
+    return tr('反拍');
+  },
+  ...(div.value === 4
+    ? {
+        get sync() {
+          return tr('切分');
+        },
+        get one() {
+          return tr('空一格');
+        },
+        get two() {
+          return tr('空两格');
+        },
+      }
+    : {}),
+  get all() {
+    return tr('全选');
+  },
+  get none() {
+    return tr('清空');
+  },
 }));
 const selectedPreset = computed(
   () =>
@@ -220,9 +254,14 @@ const plan = computed(() => {
     original = clock.value,
     shifting = mode.value === 'shift';
   if (!Number.isInteger(start) || start < (shifting ? 1 : 0) || start > maxTick - 4 * beat)
-    return { error: shifting ? '请在第 0 Tick 之后选择起点。' : '请输入有效的起始 Tick。' };
+    return { error: shifting ? tr('请在第 0 Tick 之后选择起点。') : tr('请输入有效的起始 Tick。') };
   try {
-    if (shifting && !Number.isFinite(shift.value)) return { error: '请输入位移毫秒数。' };
+    if (shifting && !Number.isFinite(shift.value))
+      return {
+        get error() {
+          return tr('请输入位移毫秒数。');
+        },
+      };
     const bridge =
       shifting && shift.value !== 0
         ? rhythmBridge(props.chart.bpms, props.chart.metadata.offset_ms, start, shift.value)
@@ -233,7 +272,11 @@ const plan = computed(() => {
     const from = Math.max(0, Math.min(original.seconds(first), adjusted.seconds(first)));
     const to = Math.min(props.duration, Math.max(original.seconds(last), adjusted.seconds(last)));
     if (to - from < 0.04 || (bridge && !inAudio(adjusted.seconds(start))))
-      return { error: '选段超出音频，请重新选择起点。' };
+      return {
+        get error() {
+          return tr('选段超出音频，请重新选择起点。');
+        },
+      };
     const steps = shifting
       ? Array.from({ length: 5 }, (_, i) => ({
           tick: start + (i - 2) * beat,
@@ -269,16 +312,16 @@ const plan = computed(() => {
         );
     const hint = shifting
       ? bridge
-        ? '从此处起，后续拍线' +
-          (shift.value < 0 ? '提前 ' : '延后 ') +
+        ? tr('从此处起，后续拍线') +
+          (shift.value < 0 ? tr('提前') + ' ' : tr('延后') + ' ') +
           Math.abs(shift.value) +
           ' ms。'
-        : '正值延后，负值提前。曲目总偏移不变。'
+        : tr('正值延后，负值提前。曲目总偏移不变。')
       : !props.chart.notes.length
-        ? '可试听节奏；导入带音符的谱面后才能移动落点。'
+        ? tr('可试听节奏；导入带音符的谱面后才能移动落点。')
         : moves.length
-          ? '将移动 ' + moves.length + ' 组落点。长条和引导线保持原位。'
-          : '当前选段暂无可移动的落点。';
+          ? tr('将移动') + ' ' + moves.length + ' ' + tr('组落点。长条和引导线保持原位。')
+          : tr('当前选段暂无可移动的落点。');
     return {
       from,
       to,
@@ -286,10 +329,10 @@ const plan = computed(() => {
       before,
       bridge,
       moves,
-      hint: hint + (blocked ? ' 已跳过 ' + blocked + ' 组冲突。' : ''),
+      hint: hint + (blocked ? ' ' + tr('已跳过') + ' ' + blocked + ' ' + tr('组冲突。') : ''),
     };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : '当前节奏不可用。' };
+    return { error: error instanceof Error ? tr(error.message) : tr('当前节奏不可用。') };
   }
 });
 const looping = ref<'before' | 'after'>();
@@ -320,7 +363,7 @@ function apply() {
   const p = plan.value;
   if ('error' in p) return;
   if (p.bridge) {
-    commit({ ...props.chart, bpms: p.bridge.bpms }, '已调整后续拍线。');
+    commit({ ...props.chart, bpms: p.bridge.bpms }, tr('已调整后续拍线。'));
     shift.value = 0;
   } else if (p.moves.length) {
     const destinations = new Map(
@@ -332,7 +375,7 @@ function apply() {
         return target === undefined ? note : { ...note, tick: target };
       })
       .sort((a, b) => a.tick - b.tick);
-    commit({ ...props.chart, notes }, '已调整 ' + p.moves.length + ' 组落点。');
+    commit({ ...props.chart, notes }, tr('已调整') + ' ' + p.moves.length + ' ' + tr('组落点。'));
   }
 }
 </script>
@@ -341,21 +384,22 @@ function apply() {
     <div class="workbench">
       <section class="tempo">
         <div class="row spread">
-          <h3>变速点 · {{ chart.bpms.length }}</h3>
+          <h3>{{ tr('变速点 ·') }} {{ chart.bpms.length }}</h3>
           <UiButton class="btn btn-sm btn-ghost" size="sm" @click="newTempo">
-            <AppIcon name="plus" :size="16" />从游标新增
+            <AppIcon name="plus" :size="16" />{{ tr('从游标新增') }}
           </UiButton>
         </div>
         <UiSelect
           :model-value="tempoKey"
           :options="tempos"
-          label="选择变速点"
-          placeholder="新增变速点"
+          :label="tr('选择变速点')"
+          :placeholder="tr('新增变速点')"
           @change="editTempo"
         />
         <div class="pair">
           <label
-            >位置（Tick）<input
+            >{{ tr('位置（Tick）')
+            }}<input
               class="input"
               type="number"
               v-model.number="tempoTick"
@@ -374,23 +418,23 @@ function apply() {
           /></label>
         </div>
         <small :class="{ problem: tempoError }">{{
-          tempoError || '每拍 480 Tick，起始变速点的位置固定为 0。'
+          tempoError || tr('每拍 480 Tick，起始变速点的位置固定为 0。')
         }}</small>
         <div class="row">
-          <UiButton class="btn btn-outline" @click="saveTempo()" :disabled="!!tempoError"
-            >保存变速</UiButton
-          >
+          <UiButton class="btn btn-outline" @click="saveTempo()" :disabled="!!tempoError">{{
+            tr('保存变速')
+          }}</UiButton>
           <UiButton
             class="btn btn-ghost"
             destructive
             :disabled="!tempoKey || tempoKey === '0'"
             @click="saveTempo(true)"
-            >删除</UiButton
+            >{{ tr('删除') }}</UiButton
           >
         </div>
       </section>
       <section class="jump">
-        <div class="row" role="group" aria-label="跳拍模式">
+        <div class="row" role="group" :aria-label="tr('跳拍模式')">
           <UiButton
             v-for="(label, key) in modes"
             :key="key"
@@ -404,7 +448,7 @@ function apply() {
         </div>
         <div class="row">
           <label class="tick-field"
-            >起始 Tick
+            >{{ tr('起始 Tick') }}
             <input
               class="input"
               type="number"
@@ -413,16 +457,18 @@ function apply() {
               :max="maxTick - 4 * beat"
             />
           </label>
-          <UiButton class="btn btn-ghost" size="md" @click="setTick">取游标</UiButton>
+          <UiButton class="btn btn-ghost" size="md" @click="setTick">{{ tr('取游标') }}</UiButton>
           <div class="picks">
             <UiSelect
               :key="mode + candidates.length"
               :model-value="currentCandidate"
               :options="options"
-              label="自动识别的跳拍候选"
+              :label="tr('自动识别的跳拍候选')"
               :disabled="!candidates.length"
               :placeholder="
-                candidates.length ? '自动候选 · ' + candidates.length : '暂无候选，可手动设置'
+                candidates.length
+                  ? tr('自动候选 ·') + ' ' + candidates.length
+                  : tr('暂无候选，可手动设置')
               "
               @change="chooseCandidate"
             />
@@ -432,8 +478,8 @@ function apply() {
           <div class="row">
             <UiSelect
               :model-value="String(cycle)"
-              :options="{ '480': '每拍一组', '240': '半拍一组' }"
-              label="长短拍周期"
+              :options="{ '480': tr('每拍一组'), '240': tr('半拍一组') }"
+              :label="tr('长短拍周期')"
               @change="setCycle"
             />
             <UiButton
@@ -444,7 +490,9 @@ function apply() {
               @click="split = (cycle * ratio) / (ratio + 1)"
               >{{ ratio }}∶1</UiButton
             >
-            <UiButton size="sm" class="btn btn-sm" @click="split = cycle - split">反转</UiButton>
+            <UiButton size="sm" class="btn btn-sm" @click="split = cycle - split">{{
+              tr('反转')
+            }}</UiButton>
           </div>
           <label class="row">
             <input
@@ -452,14 +500,15 @@ function apply() {
               :min="Math.ceil(cycle * 0.16)"
               :max="Math.floor(cycle * 0.84)"
               v-model.number="split"
-              aria-label="第一段长度（Tick）"
+              :aria-label="tr('第一段长度（Tick）')"
             />
             <span>{{ split }} + {{ cycle - split }} Tick</span>
           </label>
         </template>
         <template v-else-if="mode === 'shift'">
           <label class="tick-field"
-            >位移（ms）<input type="number" class="input" step="any" v-model.number="shift"
+            >{{ tr('位移（ms）')
+            }}<input type="number" class="input" step="any" v-model.number="shift"
           /></label>
           <div class="row">
             <UiButton
@@ -469,22 +518,29 @@ function apply() {
               class="btn btn-sm"
               @click="setShift(amount)"
             >
-              {{ amount < 0 ? '提前' : '延后' }}{{ Math.abs(amount) === 1 ? '一拍' : '半拍' }}
+              {{ amount < 0 ? tr('提前') : tr('延后')
+              }}{{ Math.abs(amount) === 1 ? tr('一拍') : tr('半拍') }}
             </UiButton>
           </div>
         </template>
         <template v-else>
           <div class="row">
             <UiSelect
-              label="音符细分"
+              :label="tr('音符细分')"
               :model-value="String(div)"
-              :options="{ '2': '8 分', '3': '12 分', '4': '16 分', '6': '24 分', '8': '32 分' }"
+              :options="{
+                '2': tr('8 分'),
+                '3': tr('12 分'),
+                '4': tr('16 分'),
+                '6': tr('24 分'),
+                '8': tr('32 分'),
+              }"
               @change="setDiv"
             />
             <UiSelect
-              label="节奏预设"
+              :label="tr('节奏预设')"
               :model-value="selectedPreset"
-              placeholder="选择预设"
+              :placeholder="tr('选择预设')"
               :options="presets"
               @change="preset"
             />
@@ -493,20 +549,30 @@ function apply() {
             class="pads"
             :style="{ '--div': div }"
             role="group"
-            aria-label="点击格子切换落点和空拍"
+            :aria-label="tr('点击格子切换落点和空拍')"
           >
             <button
               type="button"
               v-for="(enabled, i) in mask"
               :key="i"
               :aria-pressed="enabled"
-              :aria-label="'第 ' + (Math.floor(i / div) + 1) + ' 拍第 ' + ((i % div) + 1) + ' 格'"
+              :aria-label="
+                tr('第') +
+                ' ' +
+                (Math.floor(i / div) + 1) +
+                ' ' +
+                tr('拍第') +
+                ' ' +
+                ((i % div) + 1) +
+                ' ' +
+                tr('格')
+              "
               @click="mask[i] = !enabled"
             >
               {{ i % div === 0 ? Math.floor(i / div) + 1 : '' }}
             </button>
           </div>
-          <small>点击切换落点。只吸附 18 毫秒内的音符，不增删音符。</small>
+          <small>{{ tr('点击切换落点。只吸附 18 毫秒内的音符，不增删音符。') }}</small>
         </template>
         <small v-if="'error' in plan" class="problem">{{ plan.error }}</small>
         <small v-else
@@ -524,23 +590,27 @@ function apply() {
           >
             <AppIcon :name="playing && looping === key ? 'pause' : 'play'" :size="16" />
             {{
-              playing && looping === key ? '停止循环' : key === 'before' ? '试听原拍' : '循环试听'
+              playing && looping === key
+                ? tr('停止循环')
+                : key === 'before'
+                  ? tr('试听原拍')
+                  : tr('循环试听')
             }}
           </UiButton>
           <UiButton
             class="btn btn-primary"
             :disabled="'error' in plan || (!plan.bridge && !plan.moves.length)"
             @click="apply"
-            >确认应用</UiButton
+            >{{ tr('确认应用') }}</UiButton
           >
         </div>
       </section>
     </div>
     <div class="row spread feedback">
       <span role="status">{{ status }}</span>
-      <UiButton size="sm" class="btn btn-sm btn-ghost" :disabled="!history.length" @click="undo"
-        >撤销上一步</UiButton
-      >
+      <UiButton size="sm" class="btn btn-sm btn-ghost" :disabled="!history.length" @click="undo">{{
+        tr('撤销上一步')
+      }}</UiButton>
     </div>
   </div>
 </template>

@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export interface InteractionStats {
   likes: number;
   dislikes: number;
@@ -71,7 +72,7 @@ const rating = (value: unknown): value is number | null =>
   value === null || (id(value) && value <= 5);
 const nullableId = (value: unknown): value is number | null => value === null || id(value);
 function invalid(): never {
-  throw new Error('互动数据格式异常，请重新加载评论。');
+  throw new Error(tr('互动数据格式异常，请重新加载评论。'));
 }
 function media(value: unknown): value is string | null {
   if (value === null) return true;

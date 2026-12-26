@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
+import { levelLabel } from '../catalog/types';
 import { ref, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import { zoneLabels, type Zone } from '../catalog/types';
@@ -34,12 +37,12 @@ watch(
         <p v-if="chart.scoreTitle && chart.scoreTitle !== chart.title">{{ chart.scoreTitle }}</p>
         <div class="event-chart-labels">
           <span class="event-chart-difficulty"
-            >{{ chart.difficulty?.toUpperCase() }} · {{ chart.playLevel }}</span
+            >{{ chart.difficulty?.toUpperCase() }} · {{ levelLabel(chart) }}</span
           ><span>{{ zoneLabels[chart.zone as Zone] ?? chart.zone }}</span>
         </div></template
       ><template v-else
-        ><strong>谱面 #{{ chart.id }} 已不可用</strong>
-        <p>谱面已删除、不可见或归属发生变化，不展示资源，也不能评审。</p></template
+        ><strong>{{ tr('谱面 #') }}{{ chart.id }} {{ tr('已不可用') }}</strong>
+        <p>{{ tr('谱面已删除、不可见或归属发生变化，不展示资源，也不能评审。') }}</p></template
       >
     </div>
   </div>

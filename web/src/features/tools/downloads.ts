@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import {
   archiveManifest,
   archiveTiming,
@@ -45,7 +46,7 @@ async function jacket(file: File, keep = false) {
     !['image/png', 'image/jpeg', 'image/webp'].includes(file.type) ||
     file.size > 10 * 1024 * 1024
   )
-    throw Error('封面请使用 10 MB 以内的 PNG、JPEG 或 WebP。');
+    throw Error(tr('封面请使用 10 MB 以内的 PNG、JPEG 或 WebP。'));
   const bitmap = await createImageBitmap(file);
   try {
     if (keep && /^jacket\.(?:png|jpe?g)$/i.test(file.name)) return file;
@@ -66,7 +67,7 @@ async function jacket(file: File, keep = false) {
         740,
       );
     return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(Error('封面转换失败。'))), 'image/png'),
+      canvas.toBlob((b) => (b ? resolve(b) : reject(Error(tr('封面转换失败。')))), 'image/png'),
     );
   } finally {
     bitmap.close();
@@ -121,7 +122,7 @@ export async function buildPackage(
   progress: (fraction: number) => void,
 ) {
   signal.throwIfAborted();
-  if (!details.cover) throw Error('请选择谱面封面。');
+  if (!details.cover) throw Error(tr('请选择谱面封面。'));
   const plan = archiveTiming({ audio, chart, leading }, details.choice);
   const source = details.source;
   const reuseId = details.keepSourceId && source && /^[a-z0-9]{12}$/i.test(source.id);
@@ -151,7 +152,7 @@ export async function buildPackage(
     }
   } else
     score = json(communityScore(chart, plan, id, reuseId ? chart.metadata.music_id : undefined));
-  if (score.size > 16 * 1024 * 1024) throw Error('score.json 不能超过 16 MB。');
+  if (score.size > 16 * 1024 * 1024) throw Error(tr('score.json 不能超过 16 MB。'));
   const image = await jacket(details.cover, source?.cover === details.cover);
   const jacketName = image === details.cover ? details.cover.name : 'jacket.png';
   progress(0.07);
@@ -198,7 +199,7 @@ export async function buildPackage(
   const zip = await makeArchive(entries, () => signal.throwIfAborted());
   signal.throwIfAborted();
   if (zip.size > 200 * 1024 * 1024)
-    throw Error('压缩包超过社区的 200 MB 上限。请尝试 OGG 或移除视频。');
+    throw Error(tr('压缩包超过社区的 200 MB 上限。请尝试 OGG 或移除视频。'));
   const name =
     Array.from(title.replace(/[<>:"/\\|?*\u0000-\u001F]/g, '_'))
       .slice(0, 46)

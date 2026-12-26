@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { computed, onScopeDispose, ref, shallowRef } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import {
@@ -32,7 +33,7 @@ function message(reason: unknown) {
   return reason instanceof RequestError ||
     (reason instanceof Error && /格式异常/.test(reason.message))
     ? reason.message
-    : '上传服务暂时不可用，请检查任务状态后重试。';
+    : tr('上传服务暂时不可用，请检查任务状态后重试。');
 }
 /** Explicit time budget, including mocks/transports that ignore AbortSignal. */
 function bounded<T>(controller: AbortController, ms: number, work: () => Promise<T>): Promise<T> {
@@ -41,7 +42,7 @@ function bounded<T>(controller: AbortController, ms: number, work: () => Promise
     const abort = () => done(() => reject(new DOMException('Upload aborted', 'AbortError')));
     const timer = setTimeout(() => {
       done(() =>
-        reject(new RequestError('请求超时，请重新检查任务后继续。', 0, 'REQUEST_TIMEOUT')),
+        reject(new RequestError(tr('请求超时，请重新检查任务后继续。'), 0, 'REQUEST_TIMEOUT')),
       );
       controller.abort();
     }, ms);
@@ -204,7 +205,7 @@ export function useUploads(deps: Dependencies = {}) {
       }
     }
     if (draft && !selected.value) {
-      error.value = '上一次创建任务的结果尚未确定，请先重新确认任务，或从任务列表取消它。';
+      error.value = tr('上一次创建任务的结果尚未确定，请先重新确认任务，或从任务列表取消它。');
       return;
     }
     if (selectedJob.value && selectedJob.value.status !== 'uploading') {
@@ -226,8 +227,8 @@ export function useUploads(deps: Dependencies = {}) {
     error.value = '';
     note.value =
       job.bytesReceived === job.bytesTotal
-        ? '文件已传完，可继续提交到后台队列。'
-        : '请选择同一个 ZIP 文件继续已接收的任务，不会重新占用投稿次数。';
+        ? tr('文件已传完，可继续提交到后台队列。')
+        : tr('请选择同一个 ZIP 文件继续已接收的任务，不会重新占用投稿次数。');
   }
   function clearSelection() {
     if (busy.value) return;
@@ -259,7 +260,7 @@ export function useUploads(deps: Dependencies = {}) {
     id: string,
     controller: AbortController,
   ) {
-    if (!snapshot.value?.csrf) throw new RequestError('请重新检查登录和上传任务。', 419);
+    if (!snapshot.value?.csrf) throw new RequestError(tr('请重新检查登录和上传任务。'), 419);
     return parseMutation(
       await bounded(controller, 45000, () =>
         post(
@@ -283,7 +284,7 @@ export function useUploads(deps: Dependencies = {}) {
       file.value = null;
       draft = null;
       selected.value = null;
-      error.value = '登录已失效，请重新登录后检查上传任务。';
+      error.value = tr('登录已失效，请重新登录后检查上传任务。');
       return;
     }
     await refresh();
@@ -294,22 +295,22 @@ export function useUploads(deps: Dependencies = {}) {
       phase.value = job.status === 'failed' ? 'error' : 'queued';
       draft = null;
       file.value = null;
-      note.value = '已重新取得服务器任务状态，请以下方任务记录为准。';
+      note.value = tr('已重新取得服务器任务状态，请以下方任务记录为准。');
     } else
       note.value =
         reason instanceof RequestError && reason.status === 419
-          ? '验证状态已刷新。没有自动重放提交，请重新操作。'
-          : '没有自动重建或重复提交任务。网络恢复后可检查状态并继续。';
+          ? tr('验证状态已刷新。没有自动重放提交，请重新操作。')
+          : tr('没有自动重建或重复提交任务。网络恢复后可检查状态并继续。');
   }
   async function submit(fields: UploadFields, token: string) {
     if (disposed || busy.value || !owner || !snapshot.value || needsLogin.value) return;
     const existing = selectedJob.value;
     if (!existing && !file.value) {
-      error.value = '请先选择谱面 ZIP 文件。';
+      error.value = tr('请先选择谱面 ZIP 文件。');
       return;
     }
     if (!existing && !token && !draft) {
-      error.value = '请先完成人机验证。';
+      error.value = tr('请先完成人机验证。');
       return;
     }
     const task = begin();
@@ -340,7 +341,7 @@ export function useUploads(deps: Dependencies = {}) {
         );
         if (!task.valid()) return;
         if (data.job.fileName !== draft.name || data.job.bytesTotal !== draft.size)
-          throw new Error('上传任务数据格式异常，请重新检查任务状态。');
+          throw new Error(tr('上传任务数据格式异常，请重新检查任务状态。'));
         patch(data);
         job = data.job;
         selected.value = job.id;
@@ -350,13 +351,13 @@ export function useUploads(deps: Dependencies = {}) {
           job.status === 'failed' ? 'error' : job.status === 'cancelled' ? 'idle' : 'queued';
         draft = null;
         file.value = null;
-        note.value = '服务器已返回原有任务状态，没有重复创建或扣除投稿次数。';
+        note.value = tr('服务器已返回原有任务状态，没有重复创建或扣除投稿次数。');
         return;
       }
       if (job.bytesReceived < job.bytesTotal) {
         const source = file.value;
         if (!source || source.name !== job.fileName || source.size !== job.bytesTotal)
-          throw new RequestError('请重新选择同一个 ZIP 文件再继续。', 0);
+          throw new RequestError(tr('请重新选择同一个 ZIP 文件再继续。'), 0);
         phase.value = 'uploading';
         const received = new Set(job.received);
         // Reconfirm the first accepted chunk, so an accidentally different file
@@ -394,7 +395,7 @@ export function useUploads(deps: Dependencies = {}) {
           );
           if (!task.valid()) return;
           if (response.bytesReceived < acknowledged + (known ? 0 : blob.size))
-            throw new Error('上传任务数据格式异常，请重新检查任务状态。');
+            throw new Error(tr('上传任务数据格式异常，请重新检查任务状态。'));
           acknowledged = response.bytesReceived;
           sentBytes.value = acknowledged;
           received.add(index);
@@ -418,10 +419,10 @@ export function useUploads(deps: Dependencies = {}) {
       phase.value = 'finishing';
       const data = await act('finish', job.id, task.controller);
       if (!task.valid()) return;
-      if (data.job.id !== job.id) throw new Error('上传任务数据格式异常，请重新检查任务状态。');
+      if (data.job.id !== job.id) throw new Error(tr('上传任务数据格式异常，请重新检查任务状态。'));
       patch(data);
       if (data.job.status === 'uploading')
-        throw new RequestError('文件尚未被确认入队，请重新检查任务状态。', 409);
+        throw new RequestError(tr('文件尚未被确认入队，请重新检查任务状态。'), 409);
       sentBytes.value = data.job.bytesReceived;
       phase.value =
         data.job.status === 'failed'
@@ -433,8 +434,8 @@ export function useUploads(deps: Dependencies = {}) {
       file.value = null;
       note.value =
         data.job.status === 'cancelled' || data.job.status === 'cancel_requested'
-          ? '任务已进入撤销流程；请以下方服务器状态为准。'
-          : '文件已交给后台处理，可离开此页；发布结果以下方任务状态为准。';
+          ? tr('任务已进入撤销流程；请以下方服务器状态为准。')
+          : tr('文件已交给后台处理，可离开此页；发布结果以下方任务状态为准。');
     } catch (reason) {
       if (task.own === sequence && !disposed) await reconcile(reason, task.own);
     } finally {
@@ -463,7 +464,7 @@ export function useUploads(deps: Dependencies = {}) {
     try {
       const data = await act(action, job.id, task.controller);
       if (!task.valid()) return;
-      if (data.job.id !== job.id) throw new Error('上传任务数据格式异常，请重新检查任务状态。');
+      if (data.job.id !== job.id) throw new Error(tr('上传任务数据格式异常，请重新检查任务状态。'));
       patch(data, action === 'dismiss');
       if (selected.value === job.id && action === 'cancel') {
         file.value = null;
@@ -480,11 +481,11 @@ export function useUploads(deps: Dependencies = {}) {
       note.value =
         action === 'cancel'
           ? data.job.status === 'cancel_requested'
-            ? '已请求撤销，后台正在安全停止，请等待任务最终状态。'
-            : '服务器已确认撤销此任务。'
+            ? tr('已请求撤销，后台正在安全停止，请等待任务最终状态。')
+            : tr('服务器已确认撤销此任务。')
           : action === 'retry'
-            ? '已提交重试，请等待后台任务状态。'
-            : '已关闭这条失败或取消的任务记录。';
+            ? tr('已提交重试，请等待后台任务状态。')
+            : tr('已关闭这条失败或取消的任务记录。');
     } catch (reason) {
       if (task.own === sequence && !disposed) await reconcile(reason, task.own);
     } finally {

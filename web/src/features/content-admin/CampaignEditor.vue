@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, ref, nextTick } from 'vue';
 import UiButton from '../../components/UiButton.vue';
 import AppIcon from '../../components/AppIcon.vue';
@@ -94,7 +96,7 @@ const styles = computed(() =>
 const section = (i: number) => design.value!.sections[i - 1]!;
 </script>
 <template>
-  <section ref="editor" class="designer" aria-label="宣传页编辑">
+  <section ref="editor" class="designer" :aria-label="tr('宣传页编辑')">
     <EventAssistant
       v-bind="props"
       v-model:active="active"
@@ -102,10 +104,10 @@ const section = (i: number) => design.value!.sections[i - 1]!;
       target="campaign"
     >
       <div class="design-bar">
-        <h3>活动宣传页</h3>
+        <h3>{{ tr('活动宣传页') }}</h3>
         <UiButton type="button" class="btn btn-outline" @click="toggle"
           ><AppIcon :name="design ? 'close' : 'edit'" :size="16" />{{
-            design ? '恢复普通版' : removed ? '撤销移除' : '手动设计'
+            design ? tr('恢复普通版') : removed ? tr('撤销移除') : tr('手动设计')
           }}</UiButton
         >
       </div>
@@ -113,18 +115,19 @@ const section = (i: number) => design.value!.sections[i - 1]!;
     <p class="content-muted">
       {{
         design
-          ? '点星标可重做整页，也可只改 CSS，保留文案。时间、报名入口和参赛作品由网站更新。'
-          : '默认展示横幅和参赛作品。可手动设计，也可点星标让 Gemini 设计独立宣传页。'
+          ? tr('点星标可重做整页，也可只改 CSS，保留文案。时间、报名入口和参赛作品由网站更新。')
+          : tr('默认展示横幅和参赛作品。可手动设计，也可点星标让 Gemini 设计独立宣传页。')
       }}
     </p>
     <template v-if="design">
       <label
-        >首屏宣传语<input
+        >{{ tr('首屏宣传语')
+        }}<input
           class="input"
           v-model="design.tagline"
           maxlength="50"
           required
-          placeholder="用一句话邀请大家参加活动"
+          :placeholder="tr('用一句话邀请大家参加活动')"
       /></label>
       <details
         class="controls-section"
@@ -133,15 +136,21 @@ const section = (i: number) => design.value!.sections[i - 1]!;
         @invalid.capture="openOnError"
       >
         <summary>
-          {{ i ? '第 ' + i + ' 段 · ' + (section(i).heading || '添加图文') : '首屏与整体风格' }}
+          {{
+            i
+              ? tr('第') + ' ' + i + ' ' + tr('段 ·') + ' ' + (section(i).heading || tr('添加图文'))
+              : tr('首屏与整体风格')
+          }}
         </summary>
         <div class="controls">
           <template v-if="i">
             <label class="both"
-              >段落标题<input v-model="section(i).heading" class="input" maxlength="40" required
+              >{{ tr('段落标题')
+              }}<input v-model="section(i).heading" class="input" maxlength="40" required
             /></label>
             <label class="both"
-              >段落正文<textarea
+              >{{ tr('段落正文')
+              }}<textarea
                 v-model="section(i).body"
                 class="textarea"
                 maxlength="320"
@@ -150,15 +159,16 @@ const section = (i: number) => design.value!.sections[i - 1]!;
               />
             </label>
             <label
-              >版式<select v-model="section(i).layout" class="select">
-                <option value="verse">通栏文字</option>
-                <option value="split">双栏文字</option>
-                <option value="image-left">头图在左</option>
-                <option value="image-right">头图在右</option>
+              >{{ tr('版式')
+              }}<select v-model="section(i).layout" class="select">
+                <option value="verse">{{ tr('通栏文字') }}</option>
+                <option value="split">{{ tr('双栏文字') }}</option>
+                <option value="image-left">{{ tr('头图在左') }}</option>
+                <option value="image-right">{{ tr('头图在右') }}</option>
               </select></label
             >
             <label
-              >上下留白 · {{ section(i).paddingBlock }} px<input
+              >{{ tr('上下留白 ·') }} {{ section(i).paddingBlock }} px<input
                 type="range"
                 v-model.number="section(i).paddingBlock"
                 min="36"
@@ -167,74 +177,80 @@ const section = (i: number) => design.value!.sections[i - 1]!;
           </template>
           <template v-else>
             <label
-              >装饰<select class="select" v-model="design.ornament">
-                <option value="star">星芒</option>
-                <option value="diamond">菱形</option>
-                <option value="line">线条</option>
-                <option value="none">无</option>
+              >{{ tr('装饰')
+              }}<select class="select" v-model="design.ornament">
+                <option value="star">{{ tr('星芒') }}</option>
+                <option value="diamond">{{ tr('菱形') }}</option>
+                <option value="line">{{ tr('线条') }}</option>
+                <option value="none">{{ tr('无') }}</option>
               </select></label
             >
             <label
-              >入场动画<select class="select" v-model="design.motion">
-                <option value="drift">镜头拉远</option>
-                <option value="rise">标题浮现</option>
-                <option value="still">无</option>
+              >{{ tr('入场动画')
+              }}<select class="select" v-model="design.motion">
+                <option value="drift">{{ tr('镜头拉远') }}</option>
+                <option value="rise">{{ tr('标题浮现') }}</option>
+                <option value="still">{{ tr('无') }}</option>
               </select></label
             >
-            <label>强调色<input type="color" v-model="design.accentColor" /></label>
+            <label>{{ tr('强调色') }}<input type="color" v-model="design.accentColor" /></label>
             <label
-              >按钮圆角 · {{ design.borderRadius }} px<input
+              >{{ tr('按钮圆角 ·') }} {{ design.borderRadius }} px<input
                 type="range"
                 min="0"
                 max="32"
                 v-model.number="design.borderRadius"
             /></label>
             <label class="both"
-              >头图横向焦点 · {{ design.focus }}%<input
+              >{{ tr('头图横向焦点 ·') }} {{ design.focus }}%<input
                 type="range"
                 min="0"
                 max="100"
                 v-model.number="design.focus"
             /></label>
           </template>
-          <label>背景色<input type="color" v-model="style.backgroundColor" /></label>
-          <label>文字色<input type="color" v-model="style.color" /></label>
+          <label>{{ tr('背景色') }}<input type="color" v-model="style.backgroundColor" /></label>
+          <label>{{ tr('文字色') }}<input type="color" v-model="style.color" /></label>
           <p
             v-if="legible(style.backgroundColor, style.color) !== style.color"
             class="content-muted both"
           >
-            当前颜色对比度偏低，预览和发布将使用 {{ legible(style.backgroundColor, style.color) }}。
+            {{ tr('当前颜色对比度偏低，预览和发布将使用') }}
+            {{ legible(style.backgroundColor, style.color) }}。
           </p>
           <label
-            >字体<select class="select" v-model="style.fontFamily">
-              <option value="serif">宋体</option>
-              <option value="sans-serif">黑体</option>
-              <option value="monospace">等宽</option>
+            >{{ tr('字体')
+            }}<select class="select" v-model="style.fontFamily">
+              <option value="serif">{{ tr('宋体') }}</option>
+              <option value="sans-serif">{{ tr('黑体') }}</option>
+              <option value="monospace">{{ tr('等宽') }}</option>
             </select></label
           >
           <label
-            >字重<select class="select" v-model="style.fontWeight">
-              <option value="400">常规</option>
-              <option value="600">中粗</option>
-              <option value="800">粗体</option>
+            >{{ tr('字重')
+            }}<select class="select" v-model="style.fontWeight">
+              <option value="400">{{ tr('常规') }}</option>
+              <option value="600">{{ tr('中粗') }}</option>
+              <option value="800">{{ tr('粗体') }}</option>
             </select></label
           >
           <label
-            >对齐<select class="select" v-model="style.textAlign">
-              <option value="left">靠左</option>
-              <option value="center">居中</option>
-              <option value="right">靠右</option>
+            >{{ tr('对齐')
+            }}<select class="select" v-model="style.textAlign">
+              <option value="left">{{ tr('靠左') }}</option>
+              <option value="center">{{ tr('居中') }}</option>
+              <option value="right">{{ tr('靠右') }}</option>
             </select></label
           >
           <label
-            >标题字距 · {{ style.letterSpacing }} px<input
+            >{{ tr('标题字距 ·') }} {{ style.letterSpacing }} px<input
               type="range"
               min="0"
               max="12"
               v-model.number="style.letterSpacing"
           /></label>
           <label class="both"
-            >标题字号 · {{ style.fontSize }} px<input
+            >{{ tr('标题字号 ·') }} {{ style.fontSize }} px<input
               type="range"
               min="28"
               max="80"
@@ -246,21 +262,21 @@ const section = (i: number) => design.value!.sections[i - 1]!;
               class="btn btn-ghost"
               :disabled="i === 1"
               @click="editSection(i - 1, -1)"
-              >上移</UiButton
+              >{{ tr('上移') }}</UiButton
             >
             <UiButton
               type="button"
               class="btn btn-ghost"
               :disabled="i === design.sections.length"
               @click="editSection(i - 1, 1)"
-              >下移</UiButton
+              >{{ tr('下移') }}</UiButton
             >
             <UiButton
               type="button"
               class="btn btn-ghost"
               :disabled="design.sections.length === 1"
               @click="editSection(i - 1, 0)"
-              >移除此段</UiButton
+              >{{ tr('移除此段') }}</UiButton
             >
           </div>
         </div>
@@ -272,7 +288,7 @@ const section = (i: number) => design.value!.sections[i - 1]!;
           type="button"
           class="btn btn-ghost"
           @click="addSection"
-          ><AppIcon name="plus" :size="16" />添加段落</UiButton
+          ><AppIcon name="plus" :size="16" />{{ tr('添加段落') }}</UiButton
         >
       </div>
     </template>
@@ -284,13 +300,15 @@ const section = (i: number) => design.value!.sections[i - 1]!;
           :aria-expanded="pagePreview"
           @click="pagePreview = !pagePreview"
           ><AppIcon name="eye" :size="16" />{{
-            pagePreview ? '收起预览' : design ? '预览宣传页' : '预览活动页'
+            pagePreview ? tr('收起预览') : design ? tr('预览宣传页') : tr('预览活动页')
           }}</UiButton
         >
       </div>
       <template v-if="pagePreview">
         <label class="narrow"
-          ><input type="checkbox" class="checkbox" v-model="previewPhone" />模拟手机宽度</label
+          ><input type="checkbox" class="checkbox" v-model="previewPhone" />{{
+            tr('模拟手机宽度')
+          }}</label
         >
         <div class="sample" :class="{ phone: previewPhone }">
           <CampaignStory
@@ -306,12 +324,12 @@ const section = (i: number) => design.value!.sections[i - 1]!;
             :title="title"
             :starts-at="startsAt"
             :ends-at="endsAt"
-            action="参加活动"
+            :action="tr('参加活动')"
           />
           <EventBanner
             v-else
             preview
-            :campaign-title="title || '活动标题'"
+            :campaign-title="title || tr('活动标题')"
             :banner-url="draft.banner.url"
             :title-image-url="draft.titleSlots.includes('hero') ? draft.logo.url : undefined"
             :title-placement="draft.titlePlacement"
@@ -331,7 +349,7 @@ const section = (i: number) => design.value!.sections[i - 1]!;
               :src="draft.logo.url"
               preview
             />
-            <b>活动报名</b>
+            <b>{{ tr('活动报名') }}</b>
             <p v-if="summary">{{ summary }}</p>
             <EventTitleMark
               v-if="draft.titleSlots.includes('footer')"

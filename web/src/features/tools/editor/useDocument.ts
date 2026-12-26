@@ -1,5 +1,7 @@
+import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import { shallowRef, computed } from 'vue';
+import { rebase } from './live/changes';
 import {
   asEditorChart,
   duplicateNote,
@@ -10,6 +12,7 @@ import {
 } from './model';
 
 type Snapshot = { chart: EditorChart; ids: string[] };
+type Undo = Snapshot & { against: EditorChart };
 export function useDocument(initial: EditorChart, report: (e: unknown) => void) {
   const chart = shallowRef(initial);
   const ids = shallowRef<string[]>([]);
@@ -19,8 +22,8 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
   });
   const saved = shallowRef(initial);
   const dirty = computed(() => chart.value !== saved.value);
-  const past = shallowRef<Snapshot[]>([]);
-  const future = shallowRef<Snapshot[]>([]);
+  const past = shallowRef<Undo[]>([]);
+  const future = shallowRef<Undo[]>([]);
   const clips = shallowRef<Note[][]>([]);
   const current = () => ({ chart: chart.value, ids: ids.value });
   function restore(s: Snapshot) {
@@ -38,14 +41,33 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
     const [from, to] = redo ? [future, past] : [past, future];
     const last = from.value.at(-1);
     if (!last) return;
-    to.value = [...to.value, current()];
-    from.value = from.value.slice(0, -1);
-    restore(last);
+    // Undo our delta, not an old copy of everyone else's edits. Rebase lazily
+    // only when a peer has changed this history entry's starting point.
+    try {
+      const next =
+        last.against === chart.value ? last.chart : rebase(last.against, last.chart, chart.value);
+      to.value = [...to.value, { ...current(), against: next }];
+      from.value = from.value.slice(0, -1);
+      restore({ chart: next, ids: retained(next, last.ids) });
+    } catch {
+      from.value = [];
+      report(tr('协作者已修改此处，为保留对方的改动，无法继续撤销或重做。'));
+    }
+  }
+  function retained(value: EditorChart, selection: string[]) {
+    if (!selection.length) return selection;
+    const existing = new Set(value.notes.map((n) => n.id));
+    return selection.every((id) => existing.has(id))
+      ? selection
+      : selection.filter((id) => existing.has(id));
+  }
+  function receive(value: EditorChart) {
+    restore({ chart: value, ids: retained(value, ids.value) });
   }
   function change(value: EditorChart, selection = ids.value) {
     // Share unchanged notes across snapshots. Cap retained work for large projects.
     const cap = Math.max(4, Math.min(60, Math.floor(200000 / Math.max(1, value.notes.length))));
-    past.value = [...past.value, current()].slice(-cap);
+    past.value = [...past.value, { ...current(), against: value }].slice(-cap);
     future.value = [];
     restore({ chart: value, ids: selection });
   }
@@ -115,7 +137,7 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
     const clipboard = clips.value[index];
     if (clipboard?.length)
       insert(flipped ? clipboard.map(mirrorNote) : clipboard, at - clipboard[0].tick);
-    else report('请先复制一组音符。');
+    else report(tr('请先复制一组音符。'));
   }
   function duplicate(step: number) {
     if (!selected.value.length) return;
@@ -134,6 +156,7 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
     past,
     future,
     history,
+    receive,
     replace,
     properties,
     edit,

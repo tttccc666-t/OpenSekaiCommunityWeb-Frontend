@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
+import PendingDot from '../admin/PendingDot.vue';
 import { vGlassPanel } from '../glass/glassPanel';
 import GlisseControl from '../glass/GlisseControl.vue';
 import { surfaceStyle } from '../../lib/preferences';
@@ -20,7 +23,9 @@ import {
 } from './contract';
 import { useTickets } from './useTickets';
 
-const categoryLabels = Object.fromEntries(ticketCategories.map((name) => [name, name]));
+const categoryLabels = computed(() =>
+  Object.fromEntries(ticketCategories.map((name) => [name, tr(name)])),
+);
 const account = useAccount(),
   tickets = useTickets(),
   route = useRoute(),
@@ -147,15 +152,15 @@ async function createTicket() {
     Array.from(form.body.trim()).length < 10 ||
     Array.from(form.body.trim()).length > 5000
   ) {
-    validation.value = '请填写 1–100 字的标题与 10–5000 字的详细说明。';
+    validation.value = tr('请填写 1–100 字的标题与 10–5000 字的详细说明。');
     return;
   }
   const result = await tickets.mutate('create', { ...form, requestId });
   if (result) {
     notice.value =
       result.mailStatus === 'failed'
-        ? '工单已保存，可查看进度。管理员邮件暂未送达，不需要重复提交工单。'
-        : '工单已提交，后续处理记录会保存在此处。';
+        ? tr('工单已保存，可查看进度。管理员邮件暂未送达，不需要重复提交工单。')
+        : tr('工单已提交，后续处理记录会保存在此处。');
     form.title = '';
     form.body = '';
     composing.value = false;
@@ -168,7 +173,7 @@ async function updateTicket() {
   validation.value = '';
   notice.value = '';
   if (Array.from(review.note).length > 2000) {
-    validation.value = '处理备注不能超过 2000 字。';
+    validation.value = tr('处理备注不能超过 2000 字。');
     return;
   }
   const result = await tickets.mutate('update', {
@@ -179,7 +184,7 @@ async function updateTicket() {
     requestId: reviewRequestId,
   });
   if (result) {
-    notice.value = '处理进度已保存，已发送站内消息。';
+    notice.value = tr('处理进度已保存，已发送站内消息。');
     reviewRequestId = key();
     await reload();
   }
@@ -191,10 +196,10 @@ async function retryMail() {
   if (result) {
     notice.value =
       result.mailStatus === 'sent'
-        ? '管理员邮件已发送。'
+        ? tr('管理员邮件已发送。')
         : result.mailStatus === 'failed'
-          ? '邮件暂未送达，工单及处理记录不受影响。'
-          : '通知正在处理或一分钟内已尝试，请稍后查看。';
+          ? tr('邮件暂未送达，工单及处理记录不受影响。')
+          : tr('通知正在处理或一分钟内已尝试，请稍后查看。');
     await reload();
   }
 }
@@ -203,8 +208,8 @@ async function retryMail() {
   <div class="tickets-workspace">
     <header class="page-heading tickets-heading">
       <div>
-        <h1>{{ scope === 'all' ? '工单管理' : '我的工单' }}</h1>
-        <p>把问题说清楚，让每次反馈都有回音。</p>
+        <h1>{{ scope === 'all' ? tr('工单管理') : tr('我的工单') }}</h1>
+        <p>{{ tr('把问题说清楚，让每次反馈都有回音。') }}</p>
       </div>
       <UiButton
         variant="filled"
@@ -214,37 +219,37 @@ async function retryMail() {
         @click="composing = !composing"
       >
         <AppIcon :name="composing ? 'close' : 'plus'" :size="18" />{{
-          composing ? '收起表单' : '发起工单'
+          composing ? tr('收起表单') : tr('发起工单')
         }}
       </UiButton>
     </header>
     <div v-if="!account.session.value?.user" v-glass-panel class="tickets-empty">
       <AppIcon name="lock" :size="32" />
-      <h2>登录后查看你的工单</h2>
-      <p>提交问题、申请认证或友情链接，并随时跟踪进度。</p>
+      <h2>{{ tr('登录后查看你的工单') }}</h2>
+      <p>{{ tr('提交问题、申请认证或友情链接，并随时跟踪进度。') }}</p>
       <UiLink
         variant="filled"
         class="btn btn-primary"
         :to="{ path: '/login', query: { return: '/tickets' } }"
-        ><AppIcon name="login" />登录社区</UiLink
+        ><AppIcon name="login" />{{ tr('登录社区') }}</UiLink
       >
     </div>
     <template v-else>
-      <nav v-if="isAdmin" class="tickets-tabs" aria-label="工单范围">
+      <nav v-if="isAdmin" class="tickets-tabs" :aria-label="tr('工单范围')">
         <UiButton
           :aria-current="scope === 'mine' ? 'page' : undefined"
           :variant="scope === 'mine' ? 'filled' : 'glass'"
           :disabled="locked"
           @click="navigate(1, 0, 'mine')"
         >
-          <AppIcon name="users" :size="17" />我的工单</UiButton
+          <AppIcon name="users" :size="17" />{{ tr('我的工单') }}</UiButton
         ><UiButton
           :aria-current="scope === 'all' ? 'page' : undefined"
           :variant="scope === 'all' ? 'filled' : 'glass'"
           :disabled="locked"
           @click="navigate(1, 0, 'all')"
         >
-          <AppIcon name="shield" :size="17" />处理工单
+          <AppIcon name="shield" :size="17" />{{ tr('处理工单') }}
         </UiButton>
       </nav>
       <p v-if="notice" class="tickets-notice" role="status">
@@ -252,9 +257,9 @@ async function retryMail() {
       </p>
       <div v-if="tickets.error.value" class="tickets-error" role="alert">
         <span>{{ tickets.error.value }}</span
-        ><UiButton class="btn btn-ghost btn-sm" :disabled="locked" @click="reload"
-          >重新加载</UiButton
-        >
+        ><UiButton class="btn btn-ghost btn-sm" :disabled="locked" @click="reload">{{
+          tr('重新加载')
+        }}</UiButton>
       </div>
       <p v-if="validation" class="tickets-error" role="alert">{{ validation }}</p>
       <form
@@ -264,35 +269,39 @@ async function retryMail() {
         @submit.prevent="createTicket"
       >
         <div>
-          <h2>发起新工单</h2>
-          <p>每 24 小时最多 5 份，相邻两次提交至少间隔一分钟。</p>
+          <h2>{{ tr('发起新工单') }}</h2>
+          <p>{{ tr('每 24 小时最多 5 份，相邻两次提交至少间隔一分钟。') }}</p>
         </div>
         <div class="tickets-form-row">
           <label
-            >问题类型<UiSelect
+            >{{ tr('问题类型')
+            }}<UiSelect
               v-model="form.category"
-              label="问题类型"
+              :label="tr('问题类型')"
               :options="categoryLabels"
               :disabled="locked" /></label
           ><label
-            >优先级<UiSelect
+            >{{ tr('优先级')
+            }}<UiSelect
               v-model="form.priority"
-              label="优先级"
+              :label="tr('优先级')"
               :options="ticketPriorities"
               :disabled="locked"
           /></label>
         </div>
         <label
-          >标题<input
+          >{{ tr('标题')
+          }}<input
             v-model="form.title"
             class="input"
             required
             maxlength="100"
             :disabled="locked"
-            placeholder="一句话说明遇到的问题或建议"
+            :placeholder="tr('一句话说明遇到的问题或建议')"
         /></label>
         <label
-          >详细说明<textarea
+          >{{ tr('详细说明')
+          }}<textarea
             v-model="form.body"
             class="textarea"
             required
@@ -300,54 +309,64 @@ async function retryMail() {
             maxlength="5000"
             :disabled="locked"
             rows="7"
-            placeholder="例如：操作步骤、预期结果、实际结果，以及设备和浏览器版本。"
+            :placeholder="tr('例如：操作步骤、预期结果、实际结果，以及设备和浏览器版本。')"
           />
         </label>
         <p v-if="form.category === '友链申请'" class="tickets-hint">
-          <AppIcon
-            name="external"
-            :size="17"
-          />请提供站点名称、完整网址及简介。审批完成不会自动发布友链，管理员需核实并配置。
+          <AppIcon name="external" :size="17" />{{
+            tr('请提供站点名称、完整网址及简介。审批完成不会自动发布友链，管理员需核实并配置。')
+          }}
         </p>
         <p v-else-if="form.category === '黄v申请'" class="tickets-hint">
-          <AppIcon name="shield" :size="17" />请附上创作记录及认证依据。工单完成不等于自动授予认证。
+          <AppIcon name="shield" :size="17" />{{
+            tr('请附上创作记录及认证依据。工单完成不等于自动授予认证。')
+          }}
         </p>
         <div class="tickets-form-footer">
-          <small>请勿填写密码、验证码或私人密钥。{{ Array.from(form.body).length }}/5000</small
+          <small
+            >{{ tr('请勿填写密码、验证码或私人密钥。')
+            }}{{ Array.from(form.body).length }}/5000</small
           ><UiButton variant="filled" type="submit" class="btn btn-primary" :disabled="locked">
-            <AppIcon name="mail" :size="18" />{{ tickets.busy.value ? '正在保存…' : '提交工单' }}
+            <AppIcon name="mail" :size="18" />{{
+              tickets.busy.value ? tr('正在保存…') : tr('提交工单')
+            }}
           </UiButton>
         </div>
       </form>
       <div v-if="tickets.pending.value" class="tickets-loading" role="status">
-        <span class="loading loading-spinner" />正在加载工单…
+        <span class="loading loading-spinner" />{{ tr('正在加载工单…') }}
       </div>
       <template v-else-if="tickets.data.value?.ticket">
         <UiButton class="tickets-back" :disabled="locked" @click="navigate(page)">
-          <AppIcon name="arrow" :size="17" class="rotate-arrow" />返回工单列表
+          <AppIcon name="arrow" :size="17" class="rotate-arrow" />{{ tr('返回工单列表') }}
         </UiButton>
         <div class="tickets-detail-grid">
           <article v-glass-panel class="tickets-panel tickets-detail">
             <div class="tickets-item-meta">
               <span>#{{ tickets.data.value.ticket.id }}</span
-              ><span class="ticket-status" :class="`ticket-${tickets.data.value.ticket.status}`">{{
-                ticketStatuses[tickets.data.value.ticket.status]
-              }}</span>
+              ><span class="ticket-status" :class="`ticket-${tickets.data.value.ticket.status}`"
+                ><PendingDot
+                  v-if="scope === 'all' && tickets.data.value.ticket.status === 'pending'"
+                  :count="1"
+                />{{ ticketStatuses[tickets.data.value.ticket.status] }}</span
+              >
             </div>
             <h2>{{ tickets.data.value.ticket.title }}</h2>
             <p class="tickets-detail-meta">
-              {{ tickets.data.value.ticket.category }} ·
-              {{ ticketPriorities[tickets.data.value.ticket.priority] }}优先级 ·
+              {{ tr(tickets.data.value.ticket.category) }} ·
+              {{ ticketPriorities[tickets.data.value.ticket.priority] }}{{ tr('优先级 ·') }}
               {{ tickets.data.value.ticket.user.username }}
             </p>
             <p class="tickets-body">{{ tickets.data.value.ticket.body }}</p>
             <small class="tickets-muted"
-              >提交于 {{ date(tickets.data.value.ticket.createdAt) }} · 更新于
-              {{ date(tickets.data.value.ticket.updatedAt) }}</small
+              >{{ tr('提交于') }} {{ date(tickets.data.value.ticket.createdAt) }}
+              {{ tr('· 更新于') }} {{ date(tickets.data.value.ticket.updatedAt) }}</small
             >
-            <h3 class="tickets-history-title"><AppIcon name="clock" :size="18" />处理记录</h3>
+            <h3 class="tickets-history-title">
+              <AppIcon name="clock" :size="18" />{{ tr('处理记录') }}
+            </h3>
             <p v-if="!tickets.data.value.ticket.updates.length" class="tickets-muted">
-              等待管理员处理。进度更新后，你也会收到站内消息。
+              {{ tr('等待管理员处理。进度更新后，你也会收到站内消息。') }}
             </p>
             <ol class="tickets-history">
               <li v-for="update in tickets.data.value.ticket.updates" :key="update.id">
@@ -355,7 +374,7 @@ async function retryMail() {
                   <strong>{{ ticketStatuses[update.status] }}</strong
                   ><time>{{ date(update.createdAt) }}</time>
                 </div>
-                <p>{{ update.note || '未附加备注' }}</p>
+                <p>{{ update.note || tr('未附加备注') }}</p>
                 <small>{{ update.actorName }}</small>
               </li>
             </ol>
@@ -365,34 +384,37 @@ async function retryMail() {
             v-glass-panel
             class="tickets-panel tickets-review"
           >
-            <h2><AppIcon name="shield" :size="20" />更新处理进度</h2>
+            <h2><AppIcon name="shield" :size="20" />{{ tr('更新处理进度') }}</h2>
             <form @submit.prevent="updateTicket">
               <label
-                >处理状态<UiSelect
+                >{{ tr('处理状态')
+                }}<UiSelect
                   v-model="review.status"
-                  label="处理状态"
+                  :label="tr('处理状态')"
                   :options="ticketStatuses"
                   :disabled="locked" /></label
               ><label
-                >处理备注（用户可见）<textarea
+                >{{ tr('处理备注（用户可见）')
+                }}<textarea
                   v-model="review.note"
                   class="textarea"
                   rows="6"
                   maxlength="2000"
                   :disabled="locked"
-                  placeholder="说明处理结果、所需补充资料或预计进度"
+                  :placeholder="tr('说明处理结果、所需补充资料或预计进度')"
                 /></label
               ><UiButton variant="filled" type="submit" class="btn btn-primary" :disabled="locked">
-                <AppIcon name="check" :size="18" />保存进度
+                <AppIcon name="check" :size="18" />{{ tr('保存进度') }}
               </UiButton>
             </form>
             <p class="tickets-muted">
-              工单结果不会自动授予认证或发布友链，请在对应管理功能中核实配置。
+              {{ tr('工单结果不会自动授予认证或发布友链，请在对应管理功能中核实配置。') }}
             </p>
             <div class="tickets-mail">
               <span
-                >管理员邮件：{{
-                  { sent: '已发送', failed: '发送失败', pending: '待发送' }[
+                >{{ tr('管理员邮件：')
+                }}{{
+                  { sent: tr('已发送'), failed: tr('发送失败'), pending: tr('待发送') }[
                     tickets.data.value.ticket.mailStatus
                   ]
                 }}</span
@@ -402,7 +424,7 @@ async function retryMail() {
                 :disabled="locked"
                 @click="retryMail"
               >
-                重试通知
+                {{ tr('重试通知') }}
               </UiButton>
             </div>
           </aside>
@@ -415,39 +437,39 @@ async function retryMail() {
             v-model="search"
             kind="search"
             class="tickets-search"
-            label="搜索工单"
+            :label="tr('搜索工单')"
             :max-length="100"
-            placeholder="搜索标题或内容"
+            :placeholder="tr('搜索标题或内容')"
             :disabled="locked"
           />
           <label v-else class="tickets-search"
             ><AppIcon name="search" :size="18" /><input
               v-model="search"
               class="input"
-              aria-label="搜索工单"
+              :aria-label="tr('搜索工单')"
               maxlength="100"
-              placeholder="搜索标题或内容"
+              :placeholder="tr('搜索标题或内容')"
               :disabled="locked" /></label
           ><label
-            ><span>类型</span
+            ><span>{{ tr('类型') }}</span
             ><UiSelect
               v-model="categoryFilter"
-              label="类型"
-              :options="{ '': '全部类型', ...categoryLabels }"
+              :label="tr('类型')"
+              :options="{ '': tr('全部类型'), ...categoryLabels }"
               :disabled="locked" /></label
           ><label
-            ><span>优先级</span
+            ><span>{{ tr('优先级') }}</span
             ><UiSelect
               v-model="priorityFilter"
-              label="优先级"
-              :options="{ '': '全部优先级', ...ticketPriorities }"
+              :label="tr('优先级')"
+              :options="{ '': tr('全部优先级'), ...ticketPriorities }"
               :disabled="locked" /></label
           ><label
-            ><span>状态</span
+            ><span>{{ tr('状态') }}</span
             ><UiSelect
               v-model="statusFilter"
-              label="状态"
-              :options="{ '': '全部状态', ...ticketStatuses }"
+              :label="tr('状态')"
+              :options="{ '': tr('全部状态'), ...ticketStatuses }"
               :disabled="locked" /></label
           ><UiButton
             class="btn btn-secondary"
@@ -455,7 +477,7 @@ async function retryMail() {
             type="submit"
             :disabled="locked"
           >
-            <AppIcon name="search" :size="17" />筛选
+            <AppIcon name="search" :size="17" />{{ tr('筛选') }}
           </UiButton>
         </form>
         <div class="tickets-list">
@@ -466,10 +488,12 @@ async function retryMail() {
             class="tickets-list-item tickets-panel"
           >
             <div class="tickets-item-meta">
-              <span>#{{ item.id }} · {{ item.category }}</span
-              ><span class="ticket-status" :class="`ticket-${item.status}`">{{
-                ticketStatuses[item.status]
-              }}</span>
+              <span>#{{ item.id }} · {{ tr(item.category) }}</span
+              ><span class="ticket-status" :class="`ticket-${item.status}`"
+                ><PendingDot v-if="scope === 'all' && item.status === 'pending'" :count="1" />{{
+                  ticketStatuses[item.status]
+                }}</span
+              >
             </div>
             <h2>
               <button type="button" :disabled="locked" @click="navigate(page, item.id)">
@@ -478,7 +502,8 @@ async function retryMail() {
             </h2>
             <div class="tickets-item-footer">
               <span class="tickets-priority" :class="`priority-${item.priority}`"
-                ><span aria-hidden="true" />{{ ticketPriorities[item.priority] }}优先级</span
+                ><span aria-hidden="true" />{{ ticketPriorities[item.priority]
+                }}{{ tr('优先级') }}</span
               ><span>{{ item.user.username }}</span
               ><time>{{ date(item.updatedAt) }}</time
               ><AppIcon name="arrow" :size="18" />
@@ -490,18 +515,18 @@ async function retryMail() {
           <h2>
             {{
               search || statusFilter || categoryFilter || priorityFilter
-                ? '没有符合条件的工单'
-                : '暂无工单'
+                ? tr('没有符合条件的工单')
+                : tr('暂无工单')
             }}
           </h2>
-          <p>遇到问题或有新的建议，随时发起一份工单。</p>
+          <p>{{ tr('遇到问题或有新的建议，随时发起一份工单。') }}</p>
         </div>
         <ArtistPagination
           v-if="tickets.data.value"
           :page="tickets.data.value.page"
           :pages="tickets.data.value.pages"
           :pending="locked"
-          label="工单分页"
+          :label="tr('工单分页')"
           @navigate="navigate($event)"
         />
       </template>
@@ -670,6 +695,7 @@ async function retryMail() {
 }
 .ticket-status {
   --status-ink: var(--color-base-content);
+  align-items: center;
   display: inline-flex;
   padding: 5px 10px;
   border-radius: 9px;

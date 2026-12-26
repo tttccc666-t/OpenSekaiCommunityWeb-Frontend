@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
@@ -13,7 +14,7 @@ function bounded<T>(controller: AbortController, work: () => Promise<T>): Promis
     const abort = () => finish(() => reject(new DOMException('Aborted', 'AbortError')));
     const timer = setTimeout(() => {
       finish(() =>
-        reject(new RequestError('请求超时，请刷新确认谱面删除状态。', 0, 'REQUEST_TIMEOUT')),
+        reject(new RequestError(tr('请求超时，请刷新确认谱面删除状态。'), 0, 'REQUEST_TIMEOUT')),
       );
       controller.abort();
     }, 20000);
@@ -82,11 +83,11 @@ export function useChartDelete() {
     } catch (reason) {
       if (!disposed && own === generation && identity() === marker) {
         error.value = request.signal.aborted
-          ? '请求已中断，谱面可能已移除。请先刷新确认，不要重复操作。'
+          ? tr('请求已中断，谱面可能已移除。请先刷新确认，不要重复操作。')
           : reason instanceof RequestError ||
               (reason instanceof Error && /格式异常/.test(reason.message))
             ? reason.message
-            : '删除服务暂不可用，请稍后刷新确认。';
+            : tr('删除服务暂不可用，请稍后刷新确认。');
         if (reason instanceof RequestError && [401, 403, 419].includes(reason.status))
           await account.refresh();
       }

@@ -1,5 +1,11 @@
 <script setup lang="ts">
 const paths = {
+  observe: 'M2 12S5.5 5 12 5s10 7 10 7-3.5 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  locate:
+    'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 2v4m0 12v4M2 12h4m12 0h4M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+  collaborate:
+    'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M12.5 7.5a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M16 4a4 4 0 0 1 0 7.5M18 15a4 4 0 0 1 4 4v2',
+  sendChat: 'M3 3l19 9-19 9 4-9Z M7 12h15',
   menu: 'M3 5h18M3 12h18M3 19h18',
   list: 'M3 5h1M3 12h1M3 19h1M8 5h13M8 12h13M8 19h13',
   lock: 'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3',

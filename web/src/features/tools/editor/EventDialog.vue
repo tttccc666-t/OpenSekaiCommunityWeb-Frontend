@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../../i18n';
+
 import { computed, ref, onMounted } from 'vue';
 import { meterGrid } from '../engine/timing';
 import { atEvent, eventLabels, changeEvent, eventColors, placeEvent } from './events';
@@ -26,7 +28,7 @@ function apply(remove = false) {
       (typeof value.value !== 'number' ||
         (props.kind === 'meter' && typeof denominator.value !== 'number'))
     )
-      throw Error('请填写事件数值。');
+      throw Error(tr('请填写事件数值。'));
     if (remove) emit('save', changeEvent(props.chart, point, true));
     else {
       const destination =
@@ -49,7 +51,7 @@ function apply(remove = false) {
     }
     emit('close');
   } catch (err) {
-    error.value = err instanceof Error ? err.message : '无法保存事件。';
+    error.value = err instanceof Error ? err.message : tr('无法保存事件。');
   }
 }
 </script>
@@ -69,13 +71,13 @@ function apply(remove = false) {
     >
       <header>
         <Icon :name="kind" :style="{ color: eventColors[kind] }" /><strong
-          >{{ exists ? '编辑' : '添加' }}{{ eventLabels[kind] }}</strong
+          >{{ exists ? tr('编辑') : tr('添加') }}{{ eventLabels[kind] }}</strong
         >
-        <button type="button" aria-label="关闭事件" @click="emit('close')">
+        <button type="button" :aria-label="tr('关闭事件')" @click="emit('close')">
           <Icon name="close" />
         </button>
       </header>
-      <p>第 {{ measure }} 小节 · Tick {{ point.tick }}</p>
+      <p>{{ tr('第') }} {{ measure }} {{ tr('小节 · Tick') }} {{ point.tick }}</p>
       <div>
         <label
           >{{ label }}<input type="number" step="any" v-model.number="value" ref="input" required
@@ -83,7 +85,8 @@ function apply(remove = false) {
         <template v-if="kind === 'meter'">
           /
           <label
-            >分母<input
+            >{{ tr('分母')
+            }}<input
               type="number"
               min="1"
               max="128"
@@ -94,7 +97,7 @@ function apply(remove = false) {
       </div>
 
       <label v-if="!pinned"
-        >{{ kind === 'meter' ? '目标小节' : '事件位置 (Tick)'
+        >{{ kind === 'meter' ? tr('目标小节') : tr('事件位置 (Tick)')
         }}<input
           v-model.number="position"
           type="number"
@@ -103,7 +106,7 @@ function apply(remove = false) {
           step="1"
           required
       /></label>
-      <p v-if="kind === 'meter'">应用到本小节起点，音符 Tick 不变。</p>
+      <p v-if="kind === 'meter'">{{ tr('应用到本小节起点，音符 Tick 不变。') }}</p>
       <p v-if="error" role="alert">{{ error }}</p>
       <footer>
         <button
@@ -113,10 +116,10 @@ function apply(remove = false) {
           type="button"
           @click="apply(true)"
         >
-          <Icon name="delete" />删除
+          <Icon name="delete" />{{ tr('删除') }}
         </button>
-        <button type="button" @click="emit('close')">取消</button>
-        <button type="submit" class="pulse-primary">确定</button>
+        <button type="button" @click="emit('close')">{{ tr('取消') }}</button>
+        <button type="submit" class="pulse-primary">{{ tr('确定') }}</button>
       </footer>
     </form>
   </div>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
+import { levelLabel } from '../catalog/types';
 import { vGlassPanel } from '../glass/glassPanel';
 import { computed } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
@@ -18,7 +21,7 @@ const titles = computed(() => preferredTitles(props.chart));
     <RouterLink
       class="chart-cover"
       :to="{ path: '/chart', query: { id: chart.id } }"
-      :aria-label="`查看谱面：${titles.primary}`"
+      :aria-label="tr('查看谱面：{0}', titles.primary)"
     >
       <CoverImage :src="chart.coverUrl">
         <span class="cover-fallback"><AppIcon name="music" :size="36" /></span>
@@ -27,8 +30,8 @@ const titles = computed(() => preferredTitles(props.chart));
       <span
         class="difficulty-marker"
         :class="chart.difficulty"
-        :title="`${chart.difficulty.toUpperCase()} · ${chart.playLevel}`"
-        >{{ chart.difficulty.toUpperCase() }} · {{ chart.playLevel }}</span
+        :title="`${chart.difficulty.toUpperCase()} · ${levelLabel(chart)}`"
+        >{{ chart.difficulty.toUpperCase() }} · {{ levelLabel(chart) }}</span
       >
     </RouterLink>
     <div class="chart-body">
@@ -39,7 +42,7 @@ const titles = computed(() => preferredTitles(props.chart));
         >{{ titles.primary }}</RouterLink
       >
       <p class="chart-subtitle" :title="titles.secondary">
-        {{ titles.secondary || '自制谱面' }}
+        {{ titles.secondary || tr('自制谱面') }}
       </p>
       <RouterLink
         v-if="chart.eventGroup"
@@ -52,39 +55,61 @@ const titles = computed(() => preferredTitles(props.chart));
       >
         <AppIcon name="trophy" :size="15" />
         <span>{{
-          chart.eventGroup.count > 1 ? '同曲合集 · ' + chart.eventGroup.count + ' 谱' : '查看活动'
+          chart.eventGroup.count > 1
+            ? tr('同曲合集 ·') + ' ' + chart.eventGroup.count + ' ' + tr('谱')
+            : tr('查看活动')
         }}</span>
         <AppIcon name="arrow" :size="14" />
       </RouterLink>
       <div class="chart-bottom">
-        <RouterLink
-          class="author"
-          :to="{ path: '/artist', query: { id: chart.author.id } }"
-          :title="chart.author.username"
-          ><PublicAvatar
-            :url="chart.author.avatarUrl"
-            :verification="chart.author.verificationType"
-            :size="32"
-          /><span class="author-name">{{ chart.author.username }}</span></RouterLink
-        >
+        <div class="credited-artists" :class="{ multiple: chart.cocreators.length }">
+          <RouterLink
+            v-for="author in [chart.author, ...chart.cocreators.slice(0, 1)]"
+            :key="author.id"
+            class="author"
+            :to="{ path: '/artist', query: { id: author.id } }"
+            :title="author.username"
+            ><PublicAvatar
+              :url="author.avatarUrl"
+              :verification="author.verificationType"
+              :size="32"
+            /><span class="author-name">{{ author.username }}</span></RouterLink
+          >
+          <RouterLink
+            v-if="chart.cocreators.length > 1"
+            class="more-artists"
+            :to="{ path: '/chart', query: { id: chart.id } }"
+            :aria-label="
+              tr('查看全部') + ' ' + (chart.cocreators.length + 1) + ' ' + tr('位联合谱师')
+            "
+            :title="
+              chart.cocreators
+                .slice(1)
+                .map((person) => person.username)
+                .join('、')
+            "
+            >{{ tr('另') }} {{ chart.cocreators.length - 1 }} {{ tr('位谱师') }}
+            <AppIcon name="arrow" :size="14"
+          /></RouterLink>
+        </div>
         <div class="chart-stats">
-          <span :aria-label="`平均分 ${chart.ratingAverage ?? '暂无'}`"
+          <span :aria-label="tr('平均分 {0}', chart.ratingAverage ?? tr('暂无'))"
             ><AppIcon name="star" :size="15" />{{
-              chart.ratingAverage === null ? '暂无' : chart.ratingAverage.toFixed(1)
+              chart.ratingAverage === null ? tr('暂无') : chart.ratingAverage.toFixed(1)
             }}</span
-          ><span :aria-label="`${chart.likes} 个赞`"
+          ><span :aria-label="tr('{0} 个赞', chart.likes)"
             ><AppIcon name="heart" :size="15" />{{ chart.likes }}</span
           >
+          <span v-if="chart.analysis" :title="tr('pjsk-rating 估计值，非标注定数')">{{
+            tr('估 {0}', chart.analysis.estimate.toFixed(1))
+          }}</span>
         </div>
       </div>
       <p
-        v-if="chart.cocreators.length"
-        class="collaboration"
-        :title="chart.cocreators.map((p) => p.username).join('、')"
+        v-if="chart.tags.length"
+        class="chart-tags"
+        :aria-label="tr('标签：{0}', chart.tags.join('、'))"
       >
-        合作：{{ chart.cocreators.map((p) => p.username).join('、') }}
-      </p>
-      <p v-if="chart.tags.length" class="chart-tags" :aria-label="`标签：${chart.tags.join('、')}`">
         <RouterLink
           v-for="tag in chart.tags.slice(0, 2)"
           :key="tag"
@@ -284,13 +309,32 @@ const titles = computed(() => preferredTitles(props.chart));
   align-items: center;
   gap: 4px;
 }
-.chart-card .collaboration {
-  margin: 8px 0 0;
-  font-size: calc(11px * var(--ui-font-scale, 1));
+.credited-artists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+  width: 100%;
+}
+.chart-card .credited-artists .author {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 100%;
+}
+.chart-card .multiple .author > .author-name {
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: color-mix(in srgb, var(--color-base-content) 60%, transparent);
+}
+.more-artists {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  min-height: 28px;
+  color: var(--color-primary);
+  font-weight: 600;
+  font-size: 0.8rem;
 }
 .chart-tags {
   display: flex;
@@ -333,9 +377,7 @@ html[data-surface='glass'] .chart-card .difficulty-marker {
 html[data-surface='glass'] .chart-body {
   padding: var(--card-padding, clamp(12px, 6cqi, 18px));
 }
-html[data-surface='glass']
-  .chart-card
-  :is(.chart-subtitle, .chart-stats, .collaboration, .chart-tags) {
+html[data-surface='glass'] .chart-card :is(.chart-subtitle, .chart-stats, .chart-tags) {
   color: var(--card-ink);
 }
 html[data-surface='glass'] .chart-bottom {

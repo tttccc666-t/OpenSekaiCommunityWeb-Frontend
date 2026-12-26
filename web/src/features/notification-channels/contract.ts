@@ -1,10 +1,19 @@
+import { tr } from '../../i18n';
 export const notificationTypes = ['comments', 'likes', 'reviews', 'system'] as const;
 export type NotificationType = (typeof notificationTypes)[number];
 export const notificationTypeLabels: Record<NotificationType, string> = {
-  comments: '评论与回复',
-  likes: '谱面点赞',
-  reviews: '评审与举报结果',
-  system: '管理员与其他消息',
+  get comments() {
+    return tr('评论与回复');
+  },
+  get likes() {
+    return tr('谱面点赞');
+  },
+  get reviews() {
+    return tr('评审与举报结果');
+  },
+  get system() {
+    return tr('管理员与其他消息');
+  },
 };
 export interface ChannelState {
   viewerId: number;
@@ -24,7 +33,7 @@ export type ChannelAction =
   | 'email-update'
   | 'email-disable';
 const bad = (): never => {
-  throw new Error('通知渠道响应格式异常，请重新检查状态。');
+  throw new Error(tr('通知渠道响应格式异常，请重新检查状态。'));
 };
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)

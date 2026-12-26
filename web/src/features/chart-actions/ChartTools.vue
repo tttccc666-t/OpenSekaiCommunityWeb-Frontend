@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
@@ -39,12 +41,12 @@ const canWrite = computed(() =>
 );
 const title = computed(() =>
   kind.value === 'edit-description'
-    ? '编辑谱面简介'
+    ? tr('编辑谱面简介')
     : kind.value === 'contribute-translation'
-      ? '贡献中文译名'
+      ? tr('贡献中文译名')
       : kind.value === 'report-translation'
-        ? '举报中文译名'
-        : '举报谱面',
+        ? tr('举报中文译名')
+        : tr('举报谱面'),
 );
 const reasons = computed(() =>
   kind.value === 'report-translation' ? translationReportReasons : chartReportReasons,
@@ -90,7 +92,7 @@ async function submit() {
   let fields: Record<string, unknown>;
   if (action === 'edit-description') {
     if (count.value > 2000) {
-      localError.value = '简介最多 2000 个字符。';
+      localError.value = tr('简介最多 2000 个字符。');
       return;
     }
     fields = { description: description.value, version: snapshot.version };
@@ -100,7 +102,7 @@ async function submit() {
       Array.from(translatedTitle.value).length > 200 ||
       Array.from(note.value).length > 500
     ) {
-      localError.value = '译名需为 1–200 字，说明最多 500 字。';
+      localError.value = tr('译名需为 1–200 字，说明最多 500 字。');
       return;
     }
     fields = { translatedTitle: translatedTitle.value.trim(), note: note.value.trim() };
@@ -109,7 +111,7 @@ async function submit() {
       Array.from(details.value).length > 500 ||
       (reason.value === '其他' && !details.value.trim())
     ) {
-      localError.value = '请填写具体说明（最多 500 字）。';
+      localError.value = tr('请填写具体说明（最多 500 字）。');
       return;
     }
     fields = { reason: reason.value, details: details.value.trim() };
@@ -141,9 +143,11 @@ watch(
 onBeforeUnmount(forceClose);
 </script>
 <template>
-  <section class="chart-tools" aria-label="谱面信息与反馈">
+  <section class="chart-tools" :aria-label="tr('谱面信息与反馈')">
     <div class="chart-tools-row">
-      <span class="chart-tools-label"><AppIcon name="settings" :size="16" />信息与反馈</span>
+      <span class="chart-tools-label"
+        ><AppIcon name="settings" :size="16" />{{ tr('信息与反馈') }}</span
+      >
       <template v-if="user && data">
         <UiButton
           type="button"
@@ -152,7 +156,7 @@ onBeforeUnmount(forceClose);
           :disabled="!canWrite"
           @click="open('edit-description')"
         >
-          <AppIcon name="settings" :size="16" />编辑简介与标签
+          <AppIcon name="settings" :size="16" />{{ tr('编辑简介与标签') }}
         </UiButton>
         <UiButton
           type="button"
@@ -161,7 +165,7 @@ onBeforeUnmount(forceClose);
           @click="open('contribute-translation')"
         >
           <AppIcon name="plus" :size="16" />{{
-            data.viewer.translationPending ? '译名建议审核中' : '贡献中文译名'
+            data.viewer.translationPending ? tr('译名建议审核中') : tr('贡献中文译名')
           }}
         </UiButton>
         <UiButton
@@ -172,7 +176,7 @@ onBeforeUnmount(forceClose);
           @click="open('report-chart')"
         >
           <InteractionIcon name="report" :size="16" />{{
-            data.viewer.chartReported ? '已举报谱面' : '举报谱面'
+            data.viewer.chartReported ? tr('已举报谱面') : tr('举报谱面')
           }}
         </UiButton>
         <UiButton
@@ -183,16 +187,16 @@ onBeforeUnmount(forceClose);
           @click="open('report-translation')"
         >
           <InteractionIcon name="report" :size="16" />{{
-            data.viewer.translationReported ? '已举报译名' : '举报译名'
+            data.viewer.translationReported ? tr('已举报译名') : tr('举报译名')
           }}
         </UiButton>
       </template>
       <UiLink v-else-if="!user" class="btn btn-ghost" :to="login"
-        ><AppIcon name="login" :size="16" />登录后贡献译名或反馈问题</UiLink
+        ><AppIcon name="login" :size="16" />{{ tr('登录后贡献译名或反馈问题') }}</UiLink
       >
-      <span v-else-if="tools.pending.value" role="status" class="chart-tools-loading"
-        >正在读取操作权限…</span
-      >
+      <span v-else-if="tools.pending.value" role="status" class="chart-tools-loading">{{
+        tr('正在读取操作权限…')
+      }}</span>
     </div>
     <p v-if="tools.notice.value" class="chart-tools-notice" role="status">
       <AppIcon name="check" :size="16" />{{ tools.notice.value }}
@@ -205,7 +209,7 @@ onBeforeUnmount(forceClose);
         :disabled="locked"
         @click="tools.load(chartId)"
       >
-        重新检查
+        {{ tr('重新检查') }}
       </UiButton>
     </p>
     <component
@@ -243,7 +247,7 @@ onBeforeUnmount(forceClose);
             type="button"
             class="btn btn-ghost btn-square"
             :disabled="tools.busy.value"
-            aria-label="关闭谱面操作窗口"
+            :aria-label="tr('关闭谱面操作窗口')"
             @click="close"
           >
             <AppIcon name="close" />
@@ -252,9 +256,9 @@ onBeforeUnmount(forceClose);
         <h2 v-if="!glass" :id="`chart-tools-title-${chartId}`">{{ title }}</h2>
         <template v-if="kind === 'edit-description'"
           ><p class="chart-tools-help">
-            介绍创作思路，也可以用 #标签 帮助其他玩家找到作品。标签到空格或换行结束。
+            {{ tr('介绍创作思路，也可以用 #标签 帮助其他玩家找到作品。标签到空格或换行结束。') }}
           </p>
-          <label :for="`chart-tools-description-${chartId}`">简介与标签</label
+          <label :for="`chart-tools-description-${chartId}`">{{ tr('简介与标签') }}</label
           ><textarea
             :id="`chart-tools-description-${chartId}`"
             v-model="description"
@@ -266,20 +270,22 @@ onBeforeUnmount(forceClose);
         >
         <template v-else-if="kind === 'contribute-translation'"
           ><p class="chart-tools-help">
-            提供中文译名或常用译法。管理员审核采纳后才会展示，原曲名不受影响。
+            {{ tr('提供中文译名或常用译法。管理员审核采纳后才会展示，原曲名不受影响。') }}
           </p>
-          <blockquote v-if="data?.translatedTitle">当前译名：{{ data.translatedTitle }}</blockquote>
-          <label :for="`chart-tools-translation-${chartId}`">建议的中文译名</label
+          <blockquote v-if="data?.translatedTitle">
+            {{ tr('当前译名：') }}{{ data.translatedTitle }}
+          </blockquote>
+          <label :for="`chart-tools-translation-${chartId}`">{{ tr('建议的中文译名') }}</label
           ><GlisseControl
             v-if="glass"
             :id="`chart-tools-translation-${chartId}`"
             v-model="translatedTitle"
             kind="input"
-            label="建议的中文译名"
+            :label="tr('建议的中文译名')"
             :max-length="200"
             required
             :disabled="tools.busy.value"
-            placeholder="填写建议采用的中文译名"
+            :placeholder="tr('填写建议采用的中文译名')"
           /><input
             v-else
             :id="`chart-tools-translation-${chartId}`"
@@ -288,8 +294,8 @@ onBeforeUnmount(forceClose);
             maxlength="200"
             required
             :disabled="tools.busy.value"
-            placeholder="填写建议采用的中文译名"
-          /><label :for="`chart-tools-note-${chartId}`">说明（可选）</label
+            :placeholder="tr('填写建议采用的中文译名')"
+          /><label :for="`chart-tools-note-${chartId}`">{{ tr('说明（可选）') }}</label
           ><textarea
             :id="`chart-tools-note-${chartId}`"
             v-model="note"
@@ -297,22 +303,22 @@ onBeforeUnmount(forceClose);
             rows="3"
             maxlength="500"
             :disabled="tools.busy.value"
-            placeholder="例如出处、常用译法或翻译依据…"
+            :placeholder="tr('例如出处、常用译法或翻译依据…')"
           />
         </template>
         <template v-else
           ><p class="chart-tools-help">
-            请指出具体问题。举报不会自动隐藏内容，管理员审核后会通过站内消息通知你。
+            {{ tr('请指出具体问题。举报不会自动隐藏内容，管理员审核后会通过站内消息通知你。') }}
           </p>
           <blockquote v-if="kind === 'report-translation'">{{ data?.translatedTitle }}</blockquote>
-          <label :for="`chart-tools-reason-${chartId}`">举报理由</label
+          <label :for="`chart-tools-reason-${chartId}`">{{ tr('举报理由') }}</label
           ><GlisseControl
             v-if="glass"
             :id="`chart-tools-reason-${chartId}`"
             v-model="reason"
             kind="select"
-            label="举报理由"
-            :items="reasons.map((value) => ({ value, label: value }))"
+            :label="tr('举报理由')"
+            :items="reasons.map((value) => ({ value, label: tr(value) }))"
             :disabled="tools.busy.value"
           /><select
             v-else
@@ -321,9 +327,11 @@ onBeforeUnmount(forceClose);
             class="select"
             :disabled="tools.busy.value"
           >
-            <option v-for="item in reasons" :key="item">{{ item }}</option></select
+            <option v-for="item in reasons" :key="item" :value="item">
+              {{ tr(item) }}
+            </option></select
           ><label :for="`chart-tools-detail-${chartId}`"
-            >补充说明{{ reason === '其他' ? '（必填）' : '（可选）' }}</label
+            >{{ tr('补充说明') }}{{ reason === '其他' ? tr('（必填）') : tr('（可选）') }}</label
           ><textarea
             :id="`chart-tools-detail-${chartId}`"
             v-model="details"
@@ -332,7 +340,7 @@ onBeforeUnmount(forceClose);
             maxlength="500"
             :required="reason === '其他'"
             :disabled="tools.busy.value"
-            placeholder="提供具体位置或问题，方便管理员判断…"
+            :placeholder="tr('提供具体位置或问题，方便管理员判断…')"
           />
         </template>
         <p v-if="localError || tools.error.value" class="chart-tools-error" role="alert">
@@ -340,7 +348,7 @@ onBeforeUnmount(forceClose);
         </p>
         <footer>
           <UiButton type="button" class="btn btn-ghost" :disabled="tools.busy.value" @click="close">
-            取消</UiButton
+            {{ tr('取消') }}</UiButton
           ><UiButton
             type="submit"
             class="btn btn-primary"
@@ -352,10 +360,10 @@ onBeforeUnmount(forceClose);
               class="loading loading-spinner loading-xs"
             /><AppIcon v-else name="check" :size="17" />{{
               kind === 'edit-description'
-                ? '保存修改'
+                ? tr('保存修改')
                 : kind === 'contribute-translation'
-                  ? '提交译名建议'
-                  : '提交举报'
+                  ? tr('提交译名建议')
+                  : tr('提交举报')
             }}
           </UiButton>
         </footer>
@@ -404,11 +412,24 @@ onBeforeUnmount(forceClose);
   margin-right: 5px;
 }
 .chart-tools-row .btn {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+  padding-block: 6px;
   min-height: 40px;
   height: auto;
   font-size: 0.6875rem;
   padding-inline: 10px;
   gap: 6px;
+}
+.chart-tools-row :deep(.ui-link),
+.chart-tools-row :deep(.ui-link-content) {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .chart-tools-loading {
   font-size: 0.6875rem;

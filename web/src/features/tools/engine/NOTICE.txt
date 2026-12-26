@@ -31,6 +31,14 @@ editor/stage, editor/hud, editor/combo and notes/{01,02}/{longNoteLine,
 touchLine_eff}). Original assets retain their respective authors' rights.
 https://github.com/watagashi-uni/External-Unofficial-ChartMaker/tree/f139c0f2d85939fa08875f9fc4a3b5e66ee67a12/MikuMikuWorld/res
 
+2026-12-26: MikuMikuWorld Windows x64 5.0.1 user-supplied res.zip:
+editor/timeline_tools.png, effect/0/tex_note_common_all_v2.png (same in 1),
+and 10 short judgement/hold sound effects per sound/{01,02} set. The original
+bytes and paths within res/ are preserved. Tool offsets and particle-sheet
+timings are adapted from editor/spr/timeline_tools.txt and effect/0/*.json.
+These supplied media are not relicensed under the source code license.
+Verify asset permissions before redistribution.
+
 The 36 custom01 and 36 custom02 separate note images were supplied with
 OJskImage (renderer/static/notes_new). See game/vendor/LICENSE.txt and
 game/vendor/source/README.md. These are shared with the timeline;

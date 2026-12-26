@@ -1,11 +1,50 @@
-import { defineConfig } from 'vite';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { defineConfig, normalizePath, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import tailwindcss from '@tailwindcss/vite';
 import { frontendSourcePlugin } from '../scripts/frontend-source.mjs';
 
+// Only encode the three large backgrounds during the production build. Keep
+// the editable PNGs, sprite sheets and the resources used by Sonolus intact.
+function backgroundAssets(): Plugin {
+  return {
+    name: 'ojsk-background-assets',
+    apply: 'build',
+    async config() {
+      const { default: sharp } = await import('sharp');
+      const cache = new URL('./node_modules/.vite/ojsk-backgrounds/', import.meta.url);
+      await mkdir(cache, { recursive: true });
+      const paths = [
+        'assets/game/sekai-background',
+        'features/tools/editor/chartmaker/editor/stage',
+        'features/tools/editor/chartmaker/editor/default',
+      ];
+      const alias = await Promise.all(
+        paths.map(async (path) => {
+          const source = fileURLToPath(new URL('./src/' + path + '.png', import.meta.url));
+          const target = fileURLToPath(new URL(path.split('/').at(-1) + '.webp', cache));
+          const options =
+            path === 'assets/game/sekai-background'
+              ? { quality: 100, smartSubsample: true, effort: 5 }
+              : { lossless: true, effort: 5 };
+          const data = await sharp(source).webp(options).toBuffer();
+          await writeFile(target, data);
+          const tail = path.split('/').slice(-3).join('/');
+          return {
+            find: new RegExp('^(?:.*/)?' + tail + '\\.png(?=\\?|$)'),
+            replacement: normalizePath(target),
+          };
+        }),
+      );
+      return { resolve: { alias } };
+    },
+  };
+}
+
 export default defineConfig({
   base: '/next/',
-  plugins: [vue(), tailwindcss(), frontendSourcePlugin()],
+  plugins: [vue(), tailwindcss(), backgroundAssets(), frontendSourcePlugin()],
   build: {
     manifest: true,
     sourcemap: false,
@@ -23,9 +62,12 @@ export default defineConfig({
   server: {
     strictPort: true,
     // Opt-in loopback bridge only. No production data or credential proxy.
-    proxy: process.env.OJSK_DEV_API
-      ? { '/web-api': { target: process.env.OJSK_DEV_API } }
-      : undefined,
+    proxy: {
+      ...(process.env.OJSK_DEV_API && { '/web-api': { target: process.env.OJSK_DEV_API } }),
+      ...(process.env.OJSK_DEV_LIVE === '1' && {
+        '/editor-live': { target: 'ws://127.0.0.1:8796', ws: true },
+      }),
+    },
     fs: { strict: true },
   },
 });

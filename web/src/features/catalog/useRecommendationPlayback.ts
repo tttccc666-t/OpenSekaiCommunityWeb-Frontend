@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { computed, ref, watch } from 'vue';
 import { chartTrack, usePreview } from '../charts/previewSession';
 import { useChart } from '../charts/useChart';
@@ -35,7 +36,7 @@ export function useRecommendationPlayback() {
     const data = detail.result.value;
     const song = data && data.chart.id === id && chartTrack(data);
     if (!song) {
-      playbackError.value = detail.error.value || '这张谱面暂无可用的试听音频。';
+      playbackError.value = detail.error.value || tr('这张谱面暂无可用的试听音频。');
       return;
     }
     await preview.toggle(song);

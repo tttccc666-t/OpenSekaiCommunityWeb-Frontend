@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
@@ -85,16 +87,16 @@ async function recheck() {
     newEmail.value = '';
     open.value = true;
     await change.load();
-    notice.value = '账户仍可登录，请确认当前绑定邮箱后重新开始验证。';
+    notice.value = tr('账户仍可登录，请确认当前绑定邮箱后重新开始验证。');
   } else {
-    notice.value = '当前会话已失效，请重新登录检查绑定邮箱。未确认结果前不要重复改绑。';
+    notice.value = tr('当前会话已失效，请重新登录检查绑定邮箱。未确认结果前不要重复改绑。');
   }
 }
 async function perform(action: EmailChangeAction) {
   localError.value = '';
   notice.value = '';
   if (!token.value) {
-    localError.value = '请先完成人机验证。';
+    localError.value = tr('请先完成人机验证。');
     return;
   }
   const email = newEmail.value.trim().toLowerCase();
@@ -102,15 +104,15 @@ async function perform(action: EmailChangeAction) {
     action === 'send-current' &&
     (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
   ) {
-    localError.value = '请填写有效的新邮箱。';
+    localError.value = tr('请填写有效的新邮箱。');
     return;
   }
   if (action === 'verify-current' && !/^\d{6}$/.test(currentCode.value)) {
-    localError.value = '请填写当前邮箱收到的六位验证码。';
+    localError.value = tr('请填写当前邮箱收到的六位验证码。');
     return;
   }
   if (action === 'complete' && !/^\d{6}$/.test(newCode.value)) {
-    localError.value = '请填写新邮箱收到的六位验证码。';
+    localError.value = tr('请填写新邮箱收到的六位验证码。');
     return;
   }
   const fields: Record<string, string> =
@@ -145,19 +147,21 @@ async function perform(action: EmailChangeAction) {
     destination.value = null;
     verified.value = false;
     currentCode.value = '';
-    notice.value = '验证码已发送到当前绑定邮箱。新邮箱还未生效。';
+    notice.value = tr('验证码已发送到当前绑定邮箱。新邮箱还未生效。');
   } else if (result.action === 'verify-current') {
     verified.value = true;
     currentCode.value = '';
-    notice.value = '当前邮箱已验证。请继续发送新邮箱验证码。';
+    notice.value = tr('当前邮箱已验证。请继续发送新邮箱验证码。');
   } else if (result.action === 'send-new') {
     destination.value = result;
     newRetryUntil.value = Date.now() + result.retryAfter * 1000;
     newCode.value = '';
-    notice.value = '验证码已发送到新邮箱，确认完成后才会改绑。';
+    notice.value = tr('验证码已发送到新邮箱，确认完成后才会改绑。');
   } else {
     finished.value = true;
-    notice.value = '邮箱已更换。所有设备已退出登录，请使用新邮箱重新登录；GitHub 仍指向原账号。';
+    notice.value = tr(
+      '邮箱已更换。所有设备已退出登录，请使用新邮箱重新登录；GitHub 仍指向原账号。',
+    );
     clearFlow();
     emit('completed');
     await account.refresh();
@@ -168,8 +172,8 @@ async function perform(action: EmailChangeAction) {
   <section class="email-change-panel" aria-labelledby="email-change-title">
     <header>
       <div>
-        <h2 id="email-change-title"><AppIcon name="mail" :size="20" />更换绑定邮箱</h2>
-        <p>双邮箱验证，保护账号与谱师资料。</p>
+        <h2 id="email-change-title"><AppIcon name="mail" :size="20" />{{ tr('更换绑定邮箱') }}</h2>
+        <p>{{ tr('双邮箱验证，保护账号与谱师资料。') }}</p>
       </div>
       <UiButton
         type="button"
@@ -179,18 +183,18 @@ async function perform(action: EmailChangeAction) {
         :aria-expanded="open"
         @click="expand"
       >
-        {{ open ? '收起' : '更换邮箱' }}
+        {{ open ? tr('收起') : tr('更换邮箱') }}
       </UiButton>
     </header>
     <p v-if="notice" class="email-change-notice" role="status">{{ notice }}</p>
     <div v-if="open && !finished" class="email-change-body" :aria-busy="change.busy.value">
       <p v-if="change.data.value">{{ change.data.value.reason }}</p>
-      <p v-if="change.busy.value" role="status">正在处理验证请求，请勿重复提交…</p>
+      <p v-if="change.busy.value" role="status">{{ tr('正在处理验证请求，请勿重复提交…') }}</p>
       <form v-if="change.data.value?.canChange && !change.uncertain.value" @submit.prevent>
         <p class="email-change-current">
-          当前邮箱：<span>{{ change.data.value.email }}</span>
+          {{ tr('当前邮箱：') }}<span>{{ change.data.value.email }}</span>
         </p>
-        <label for="email-change-target">新邮箱</label>
+        <label for="email-change-target">{{ tr('新邮箱') }}</label>
         <input
           id="email-change-target"
           v-model="newEmail"
@@ -199,16 +203,21 @@ async function perform(action: EmailChangeAction) {
           maxlength="254"
           autocomplete="email"
           :disabled="change.busy.value || !!current"
-          placeholder="推荐 QQ 邮箱"
+          :placeholder="tr('推荐 QQ 邮箱')"
         />
         <p class="email-change-hint">
-          暂不支持
-          Gmail。验证完成前不会更改邮箱。原邮箱无法收信时，请通过工单联系管理员，不提供绕过验证入口。
+          {{
+            tr(
+              '暂不支持 Gmail。验证完成前不会更改邮箱。原邮箱无法收信时，请通过工单联系管理员，不提供绕过验证入口。',
+            )
+          }}
         </p>
         <ol class="email-change-steps">
           <li :class="{ done: verified }">
-            <h3><AppIcon :name="verified ? 'check' : 'lock'" :size="17" />验证当前邮箱</h3>
-            <p>验证码发送至当前绑定邮箱，用于确认是本人操作。</p>
+            <h3>
+              <AppIcon :name="verified ? 'check' : 'lock'" :size="17" />{{ tr('验证当前邮箱') }}
+            </h3>
+            <p>{{ tr('验证码发送至当前绑定邮箱，用于确认是本人操作。') }}</p>
             <UiButton
               type="button"
               class="btn btn-outline"
@@ -219,14 +228,14 @@ async function perform(action: EmailChangeAction) {
             >
               {{
                 currentCooldown
-                  ? `${currentCooldown} 秒后可重发`
+                  ? tr('{0} 秒后可重发', currentCooldown)
                   : current
-                    ? '重新发送当前邮箱验证码'
-                    : '发送当前邮箱验证码'
+                    ? tr('重新发送当前邮箱验证码')
+                    : tr('发送当前邮箱验证码')
               }}
             </UiButton>
             <template v-if="current && !verified">
-              <label for="email-change-current-code">当前邮箱验证码</label>
+              <label for="email-change-current-code">{{ tr('当前邮箱验证码') }}</label>
               <input
                 id="email-change-current-code"
                 v-model="currentCode"
@@ -243,13 +252,13 @@ async function perform(action: EmailChangeAction) {
                 :disabled="change.busy.value || !token || currentCode.length !== 6"
                 @click="perform('verify-current')"
               >
-                验证当前邮箱
+                {{ tr('验证当前邮箱') }}
               </UiButton>
             </template>
           </li>
           <li :class="{ done: !!destination }">
-            <h3><AppIcon name="mail" :size="17" />验证新邮箱</h3>
-            <p>当前邮箱通过后，才能向所填写的新地址发送验证码。</p>
+            <h3><AppIcon name="mail" :size="17" />{{ tr('验证新邮箱') }}</h3>
+            <p>{{ tr('当前邮箱通过后，才能向所填写的新地址发送验证码。') }}</p>
             <UiButton
               type="button"
               class="btn btn-outline"
@@ -258,14 +267,14 @@ async function perform(action: EmailChangeAction) {
             >
               {{
                 newCooldown
-                  ? `${newCooldown} 秒后可重发`
+                  ? tr('{0} 秒后可重发', newCooldown)
                   : destination
-                    ? '重新发送新邮箱验证码'
-                    : '发送新邮箱验证码'
+                    ? tr('重新发送新邮箱验证码')
+                    : tr('发送新邮箱验证码')
               }}
             </UiButton>
             <template v-if="destination">
-              <label for="email-change-new-code">新邮箱验证码</label>
+              <label for="email-change-new-code">{{ tr('新邮箱验证码') }}</label>
               <input
                 id="email-change-new-code"
                 v-model="newCode"
@@ -282,7 +291,7 @@ async function perform(action: EmailChangeAction) {
                 :disabled="change.busy.value || !token || newCode.length !== 6"
                 @click="perform('complete')"
               >
-                确认更换并退出所有设备
+                {{ tr('确认更换并退出所有设备') }}
               </UiButton>
             </template>
           </li>
@@ -303,7 +312,7 @@ async function perform(action: EmailChangeAction) {
             newEmail = '';
           "
         >
-          重新开始
+          {{ tr('重新开始') }}
         </UiButton>
       </form>
       <p v-if="localError || change.error.value" class="email-change-error" role="alert">
@@ -316,7 +325,7 @@ async function perform(action: EmailChangeAction) {
         :disabled="account.pending.value"
         @click="recheck"
       >
-        重新检查账户状态
+        {{ tr('重新检查账户状态') }}
       </UiButton>
       <UiButton
         type="button"
@@ -324,7 +333,7 @@ async function perform(action: EmailChangeAction) {
         class="btn btn-outline"
         @click="change.load"
       >
-        重新检查
+        {{ tr('重新检查') }}
       </UiButton>
     </div>
   </section>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
+import { levelLabel } from '../catalog/types';
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
@@ -26,6 +29,7 @@ import {
   type AdminDomain,
 } from './contract';
 import AdminUserDialog from './AdminUserDialog.vue';
+import PendingDot from './PendingDot.vue';
 import ListingReview from './ListingReview.vue';
 import ChartReportReview from './ChartReportReview.vue';
 import DomainPanel from './DomainPanel.vue';
@@ -73,6 +77,17 @@ const selectedCharts = ref<number[]>([]),
 const result = api.result,
   pending = api.pending,
   busy = api.busy;
+const badges = computed<Record<string, number | undefined>>(() => {
+  const c = result.value?.counts;
+  return {
+    'comment-reports': c?.commentReports,
+    'chart-reports': c?.chartReports,
+    listings: c?.listings,
+    events: c?.events,
+    tickets: c?.tickets,
+    translations: (c?.translationReports ?? 0) + (c?.contributions ?? 0),
+  };
+});
 const domains = computed(() =>
   result.value?.tab === 'domains' ? (result.value.items as AdminDomain[]) : [],
 );
@@ -134,7 +149,7 @@ async function save(action: string, fields: Record<string, unknown>) {
 async function chartsDeleted() {
   selectedCharts.value = [];
   cleanupVersion.value++;
-  localNotice.value = '谱面已移除，云端资源将由后台独立清理。';
+  localNotice.value = tr('谱面已移除，云端资源将由后台独立清理。');
   await load();
 }
 function selectPage(checked: boolean) {
@@ -174,39 +189,40 @@ onMounted(async () => {
   <section class="admin-page">
     <header class="page-heading">
       <div>
-        <h1>管理后台</h1>
-        <p class="admin-muted">审核与社区管理。</p>
+        <h1>{{ tr('管理后台') }}</h1>
+        <p class="admin-muted">{{ tr('审核与社区管理。') }}</p>
       </div>
       <div v-if="canAccess" class="admin-action-wrap">
         <UiLink to="/admin-events" class="btn btn-outline"
-          ><AppIcon name="trophy" />活动评审</UiLink
-        >
+          ><AppIcon name="trophy" />{{ tr('活动评审') }}<PendingDot :count="badges.events"
+        /></UiLink>
         <UiLink to="/admin-content" class="btn btn-outline"
-          ><AppIcon name="settings" />内容管理</UiLink
+          ><AppIcon name="settings" />{{ tr('内容管理') }}</UiLink
         ><UiLink to="/admin-translations" class="btn btn-outline"
-          ><AppIcon name="users" />译名审核</UiLink
+          ><AppIcon name="users" />{{ tr('译名审核')
+          }}<PendingDot :count="badges.translations" /></UiLink
         ><UiLink to="/tickets?scope=all" class="btn btn-outline"
-          ><AppIcon name="mail" />处理工单</UiLink
-        >
+          ><AppIcon name="mail" />{{ tr('处理工单') }}<PendingDot :count="badges.tickets"
+        /></UiLink>
       </div>
     </header>
     <div v-if="account.pending.value && !account.session.value" class="loading-row" role="status">
-      正在检查管理权限…
+      {{ tr('正在检查管理权限…') }}
     </div>
     <div v-else-if="!canAccess" class="empty-state">
       <AppIcon name="lock" :size="32" />
-      <h2>需要管理员权限</h2>
-      <p>请使用有管理权限的账户登录。</p>
+      <h2>{{ tr('需要管理员权限') }}</h2>
+      <p>{{ tr('请使用有管理权限的账户登录。') }}</p>
       <UiLink
         variant="filled"
         class="btn btn-primary"
         :to="{ path: '/login', query: { return: '/admin' } }"
-        >登录社区</UiLink
+        >{{ tr('登录社区') }}</UiLink
       >
     </div>
     <template v-else>
       <div v-glass-panel class="admin-workspace">
-        <nav ref="tabBar" class="admin-tabs" aria-label="管理类别">
+        <nav ref="tabBar" class="admin-tabs" :aria-label="tr('管理类别')">
           <UiButton
             v-for="item in adminTabs"
             :key="item.id"
@@ -217,7 +233,7 @@ onMounted(async () => {
             :disabled="busy"
             @click="switchTab(item.id)"
           >
-            {{ item.label }}
+            {{ item.label }}<PendingDot :count="badges[item.id]" />
           </UiButton>
         </nav>
         <form class="admin-toolbar" @submit.prevent="navigate()">
@@ -226,8 +242,10 @@ onMounted(async () => {
             v-model="q"
             kind="search"
             class="admin-glass-search"
-            label="搜索管理记录"
-            :placeholder="tab === 'users' ? '搜索用户名、邮箱或用户编号' : '搜索谱面、谱师或内容'"
+            :label="tr('搜索管理记录')"
+            :placeholder="
+              tab === 'users' ? tr('搜索用户名、邮箱或用户编号') : tr('搜索谱面、谱师或内容')
+            "
             :max-length="100"
             :disabled="busy"
           />
@@ -235,19 +253,21 @@ onMounted(async () => {
             ><AppIcon name="search" /><input
               v-model="q"
               class="input"
-              :placeholder="tab === 'users' ? '搜索用户名、邮箱或用户编号' : '搜索谱面、谱师或内容'"
+              :placeholder="
+                tab === 'users' ? tr('搜索用户名、邮箱或用户编号') : tr('搜索谱面、谱师或内容')
+              "
               maxlength="100"
-              aria-label="搜索管理记录"
+              :aria-label="tr('搜索管理记录')"
           /></label>
           <UiSelect
             v-if="tab === 'charts'"
             v-model="zone"
-            label="谱面分区"
-            :options="{ all: '全部分区', ...zoneLabels }"
+            :label="tr('谱面分区')"
+            :options="{ all: tr('全部分区'), ...zoneLabels }"
             :disabled="busy"
           />
           <UiButton variant="filled" class="btn btn-primary" :disabled="pending || busy">
-            <AppIcon name="search" :size="17" />搜索
+            <AppIcon name="search" :size="17" />{{ tr('搜索') }}
           </UiButton>
           <UiButton
             class="btn btn-outline admin-refresh"
@@ -255,18 +275,21 @@ onMounted(async () => {
             :disabled="pending || busy"
             @click="load"
           >
-            <AppIcon name="refresh" :size="17" />刷新
+            <AppIcon name="refresh" :size="17" />{{ tr('刷新') }}
           </UiButton>
         </form>
         <p v-if="localNotice" role="status" class="admin-success">{{ localNotice }}</p>
         <p v-if="api.error.value" class="admin-error" role="alert">{{ api.error.value }}</p>
         <p v-if="pending" class="admin-muted admin-loading" role="status">
-          <span class="loading loading-spinner loading-xs" />正在加载管理记录…
+          <span class="loading loading-spinner loading-xs" />{{ tr('正在加载管理记录…') }}
         </p>
         <template v-if="result">
           <div v-if="tab === 'users'" class="admin-table" :aria-busy="pending">
             <div class="admin-table-head admin-user-row" aria-hidden="true">
-              <span>用户</span><span>权限与状态</span><span>当日上传</span><span>操作</span>
+              <span>{{ tr('用户') }}</span
+              ><span>{{ tr('权限与状态') }}</span
+              ><span>{{ tr('当日上传') }}</span
+              ><span>{{ tr('操作') }}</span>
             </div>
             <article v-for="u in users" :key="u.id" class="admin-user-row admin-record">
               <div class="admin-identity">
@@ -282,13 +305,13 @@ onMounted(async () => {
                 </div>
               </div>
               <p class="admin-user-status">
-                {{ u.isOwner ? '站长' : u.isAdmin ? '管理员' : '用户' }} ·
+                {{ u.isOwner ? tr('站长') : u.isAdmin ? tr('管理员') : tr('用户') }} ·
                 <span :class="{ 'admin-danger-text': u.isBanned }">{{
-                  u.isBanned ? '已封禁' : '正常'
+                  u.isBanned ? tr('已封禁') : tr('正常')
                 }}</span>
               </p>
               <p class="admin-quota">
-                <span class="admin-mobile-label">今日上传 </span>{{ u.usedCount }} / 5
+                <span class="admin-mobile-label">{{ tr('今日上传') }} </span>{{ u.usedCount }} / 5
               </p>
               <UiButton
                 class="btn btn-ghost admin-row-action"
@@ -296,7 +319,7 @@ onMounted(async () => {
                 :disabled="busy || pending"
                 @click="selected = u"
               >
-                查看与管理<AppIcon name="arrow" :size="16" />
+                {{ tr('查看与管理') }}<AppIcon name="arrow" :size="16" />
               </UiButton>
             </article>
           </div>
@@ -309,9 +332,11 @@ onMounted(async () => {
                   :checked="charts.length > 0 && selectedCharts.length === charts.length"
                   :disabled="pending || busy || !charts.length"
                   @change="selectPage(($event.target as HTMLInputElement).checked)"
-                />选择本页</label
+                />{{ tr('选择本页') }}</label
               >
-              <span class="admin-muted">已选 {{ selectedCharts.length }} 个</span>
+              <span class="admin-muted"
+                >{{ tr('已选') }} {{ selectedCharts.length }} {{ tr('个') }}</span
+              >
               <DeleteChartsButton :chart-ids="selectedCharts" @deleted="chartsDeleted" />
             </div>
             <article v-for="c in charts" :key="c.id" class="admin-chart-row admin-record">
@@ -321,7 +346,7 @@ onMounted(async () => {
                   type="checkbox"
                   class="checkbox checkbox-sm admin-chart-checkbox"
                   :value="c.id"
-                  :aria-label="`选择 ${c.title}`"
+                  :aria-label="tr('选择 {0}', c.title)"
                   :disabled="pending || busy"
                 />
                 <img v-if="c.coverUrl" :src="c.coverUrl" alt="" loading="lazy" /><AppIcon
@@ -337,11 +362,12 @@ onMounted(async () => {
                 >
                 <p class="admin-muted">{{ c.scoreTitle }}</p>
                 <p>
-                  {{ c.difficulty.toUpperCase() }} · {{ c.playLevel }}
+                  {{ c.difficulty.toUpperCase() }} · {{ levelLabel(c) }}
                   <span class="admin-zone">{{ zoneLabels[c.zone] }}</span>
                 </p>
                 <p class="admin-muted">
-                  {{ c.author.username }} · {{ c.views }} 浏览 / {{ c.downloads }} 下载
+                  {{ c.author.username }} · {{ c.views }} {{ tr('浏览 /') }} {{ c.downloads }}
+                  {{ tr('下载') }}
                 </p>
                 <div v-if="c.canEdit" class="admin-revisions"><RevisionLinks :id="c.id" /></div>
               </div>
@@ -351,7 +377,7 @@ onMounted(async () => {
                   :src="c.imageUrl"
                   :title="c.title"
                   compact
-                /><span v-else class="admin-muted">确认图暂不可用</span>
+                /><span v-else class="admin-muted">{{ tr('确认图暂不可用') }}</span>
               </div>
               <div class="admin-chart-actions">
                 <ChartGovernancePanel :chart-id="c.id" @updated="load" />
@@ -362,8 +388,8 @@ onMounted(async () => {
                   class="btn btn-outline"
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="在新标签页打开 WebSekai"
-                  ><AppIcon name="play" :size="16" />在线预览</UiLink
+                  :title="tr('在新标签页打开 WebSekai')"
+                  ><AppIcon name="play" :size="16" />{{ tr('在线预览') }}</UiLink
                 >
                 <form
                   v-if="c.status === 'published' && c.canEdit !== false"
@@ -376,13 +402,13 @@ onMounted(async () => {
                     v-model="choices[c.id]"
                     :options="zoneLabels"
                     :disabled="busy"
-                    :placeholder="`当前：${zoneLabels[c.zone]}`"
-                    :label="`${c.title} 的分区`"
+                    :placeholder="tr('当前：{0}', zoneLabels[c.zone])"
+                    :label="tr('{0} 的分区', c.title)"
                   /><UiButton
                     class="btn btn-secondary"
                     :disabled="busy || pending || !choices[c.id]"
                   >
-                    保存分区
+                    {{ tr('保存分区') }}
                   </UiButton>
                 </form>
               </div>
@@ -401,10 +427,14 @@ onMounted(async () => {
                   ><h3>{{ r.chartTitle }}</h3></RouterLink
                 >
                 <p class="admin-muted">
-                  {{ r.reporterName }} 举报 {{ r.authorName }} 的评论 · {{ r.createdAt }}
+                  {{ r.reporterName }} {{ tr('举报') }} {{ r.authorName }} {{ tr('的评论 ·') }}
+                  {{ r.createdAt }}
                 </p>
-                <blockquote>{{ r.body || '此评论内容已不可见' }}</blockquote>
-                <p><b>举报理由：</b>{{ r.reason }}</p>
+                <blockquote>{{ r.body || tr('此评论内容已不可见') }}</blockquote>
+                <p>
+                  <b>{{ tr('举报理由：') }}</b
+                  >{{ r.reason }}
+                </p>
               </div>
               <form
                 class="admin-review-actions"
@@ -413,16 +443,17 @@ onMounted(async () => {
                 "
               >
                 <label
-                  >处理结果<UiSelect
+                  >{{ tr('处理结果')
+                  }}<UiSelect
                     v-model="choices[r.id]"
-                    label="处理结果"
-                    placeholder="请选择处理结果"
-                    :options="{ keep: '保留评论', remove: '移除评论' }"
+                    :label="tr('处理结果')"
+                    :placeholder="tr('请选择处理结果')"
+                    :options="{ keep: tr('保留评论'), remove: tr('移除评论') }"
                     required
                     :disabled="busy" /></label
-                ><UiButton variant="filled" class="btn btn-primary" :disabled="busy || pending"
-                  >确认处理</UiButton
-                >
+                ><UiButton variant="filled" class="btn btn-primary" :disabled="busy || pending">{{
+                  tr('确认处理')
+                }}</UiButton>
               </form>
             </article>
             <ChartReportReview
@@ -445,16 +476,18 @@ onMounted(async () => {
           </div>
           <div v-if="!result.items.length && !pending" class="empty-state">
             <AppIcon name="check" :size="32" />
-            <h3>{{ ['users', 'charts'].includes(tab) ? '没有匹配的记录' : '暂无待处理记录' }}</h3>
-            <p>可调整搜索条件，或稍后刷新。</p>
+            <h3>
+              {{ ['users', 'charts'].includes(tab) ? tr('没有匹配的记录') : tr('暂无待处理记录') }}
+            </h3>
+            <p>{{ tr('可调整搜索条件，或稍后刷新。') }}</p>
           </div>
           <footer class="admin-list-footer">
-            <p class="admin-muted">共 {{ result.total }} 条记录</p>
+            <p class="admin-muted">{{ tr('共') }} {{ result.total }} {{ tr('条记录') }}</p>
             <ArtistPagination
               :page="result.page"
               :pages="result.pages"
               :pending="pending || busy"
-              label="管理记录分页"
+              :label="tr('管理记录分页')"
               @navigate="navigate($event)"
             />
           </footer>

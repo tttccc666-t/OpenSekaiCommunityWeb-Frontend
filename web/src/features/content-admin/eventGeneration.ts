@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { parseCampaignCss } from '../community/campaignCss';
 import { postJson, RequestError } from '../../lib/http';
 import { isEventDesign, type EventDesign } from '../community/eventDesign';
@@ -6,29 +7,59 @@ import type { EventDraft } from './eventDraft';
 
 export const tasks = {
   summary: {
-    generate: '生成简介',
-    apply: '使用简介',
-    prompt: '用 Gemini 写简介',
+    get generate() {
+      return tr('生成简介');
+    },
+    get apply() {
+      return tr('使用简介');
+    },
+    get prompt() {
+      return tr('用 Gemini 写简介');
+    },
   },
   campaign: {
-    generate: '设计宣传页',
-    apply: '使用宣传页',
-    prompt: '描述宣传页风格',
+    get generate() {
+      return tr('设计宣传页');
+    },
+    get apply() {
+      return tr('使用宣传页');
+    },
+    get prompt() {
+      return tr('描述宣传页风格');
+    },
   },
   stylesheet: {
-    generate: '生成 CSS',
-    apply: '使用样式表',
-    prompt: '描述想要的配色、排版或手机样式',
+    get generate() {
+      return tr('生成 CSS');
+    },
+    get apply() {
+      return tr('使用样式表');
+    },
+    get prompt() {
+      return tr('描述想要的配色、排版或手机样式');
+    },
   },
   banner: {
-    generate: '生成头图',
-    apply: '使用头图',
-    prompt: '描述头图画面',
+    get generate() {
+      return tr('生成头图');
+    },
+    get apply() {
+      return tr('使用头图');
+    },
+    get prompt() {
+      return tr('描述头图画面');
+    },
   },
   title: {
-    generate: '生成标题图',
-    apply: '使用标题图',
-    prompt: '描述标题字样式',
+    get generate() {
+      return tr('生成标题图');
+    },
+    get apply() {
+      return tr('使用标题图');
+    },
+    get prompt() {
+      return tr('描述标题字样式');
+    },
   },
 } as const;
 export type Task = keyof typeof tasks;
@@ -77,7 +108,7 @@ async function imageDraft(
   signal: AbortSignal,
 ): Promise<Proposal> {
   const { base64, mime, removeGreen } = response;
-  const err = new Error('生成图片无效或超过 10 MiB，已保留原图。');
+  const err = new Error(tr('生成图片无效或超过 10 MiB，已保留原图。'));
   if (
     typeof base64 !== 'string' ||
     base64.length > 13981016 ||
@@ -118,7 +149,7 @@ async function imageDraft(
         );
         if (!result || result.size > 10485760) throw err;
         blob = result;
-      } else warning = '没有检测到统一绿幕，已保留原图。请检查背景是否遮住头图。';
+      } else warning = tr('没有检测到统一绿幕，已保留原图。请检查背景是否遮住头图。');
     }
   } catch {
     throw err;
@@ -138,12 +169,12 @@ export async function generate(
   csrf: string | undefined,
   signal: AbortSignal,
 ): Promise<Proposal> {
-  if (!csrf) throw new Error('请重新登录管理员账号。');
-  if (!title.trim()) throw new Error('请先填写活动标题。');
+  if (!csrf) throw new Error(tr('请重新登录管理员账号。'));
+  if (!title.trim()) throw new Error(tr('请先填写活动标题。'));
   if (draft.mode === 'theme' && !draft.theme.trim())
-    throw new Error('请填写创作主题，方便设计活动。');
-  if (draft.mode === 'limited' && !draft.songs.trim()) throw new Error('请先填写指定曲目。');
-  if (kind === 'stylesheet' && !draft.campaign) throw new Error('请先创建活动宣传页。');
+    throw new Error(tr('请填写创作主题，方便设计活动。'));
+  if (draft.mode === 'limited' && !draft.songs.trim()) throw new Error(tr('请先填写指定曲目。'));
+  if (kind === 'stylesheet' && !draft.campaign) throw new Error(tr('请先创建活动宣传页。'));
   const data = await postJson<Record<string, unknown>>(
     '/web-api/content-admin.php',
     {
@@ -168,9 +199,10 @@ export async function generate(
         (error.code === 'NON_JSON_RESPONSE' && error.status >= 500))
     )
       throw new Error(
-        '未收到完整的生成结果（HTTP ' +
+        tr('未收到完整的生成结果（HTTP') +
+          ' ' +
           error.status +
-          '）。原稿已保留，服务端可能已计费，请勿连续重试。',
+          tr('）。原稿已保留，服务端可能已计费，请勿连续重试。'),
       );
     throw error;
   });
@@ -195,5 +227,5 @@ export async function generate(
       return { kind, design: { ...draft.campaign, css: data.css }, warning };
     if (kind === 'title' || kind === 'banner') return imageDraft(kind, data, signal);
   }
-  throw new Error('生成内容不完整，原稿已保留。');
+  throw new Error(tr('生成内容不完整，原稿已保留。'));
 }

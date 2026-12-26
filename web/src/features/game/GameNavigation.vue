@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
@@ -13,8 +15,20 @@ const tabs = community.slice(0, 4);
 const user = computed(() => account.session.value?.user);
 const tiles = computed(() => [
   user.value
-    ? { to: '/account', label: '我的账户', icon: 'user' }
-    : { to: '/login', label: '登录社区', icon: 'login' },
+    ? {
+        to: '/account',
+        get label() {
+          return tr('我的账户');
+        },
+        icon: 'user',
+      }
+    : {
+        to: '/login',
+        get label() {
+          return tr('登录社区');
+        },
+        icon: 'login',
+      },
   ...creation,
   ...community.slice(tabs.length),
   ...more.filter((link) => link.to !== '/settings'),
@@ -39,12 +53,12 @@ watch(() => route.fullPath, close);
     <RouterLink
       class="game-brand"
       to="/"
-      aria-label="Open Sekai Community Web 首页"
-      title="Open Sekai Community Web 首页"
+      :aria-label="tr('Open Sekai Community Web 首页')"
+      :title="tr('Open Sekai Community Web 首页')"
     >
       <AppIcon name="music" />
     </RouterLink>
-    <nav aria-label="主导航">
+    <nav :aria-label="tr('主导航')">
       <RouterLink
         v-for="link in tabs"
         :key="link.to"
@@ -52,32 +66,33 @@ watch(() => route.fullPath, close);
         :aria-label="link.label"
         :class="{ active: active(link, route.path) }"
       >
-        <template v-if="link.to === '/'"><span>谱面</span>广场</template>
-        <template v-else>{{ link.label }}</template>
+        <AppIcon class="compact-tab-icon" :name="link.icon" />
+        <span class="game-tab-label">{{ link.label }}</span>
+        <span v-if="link.to === '/'" class="game-tab-short">{{ tr('广场') }}</span>
       </RouterLink>
     </nav>
-    <RouterLink to="/settings" class="game-settings" aria-label="网站设置">
-      <AppIcon name="settings" /><span>设置</span>
+    <RouterLink to="/settings" class="game-settings" :aria-label="tr('网站设置')">
+      <AppIcon name="settings" /><span>{{ tr('设置') }}</span>
     </RouterLink>
     <button
       type="button"
       class="game-menu-toggle"
-      aria-label="更多社区入口"
+      :aria-label="tr('更多社区入口')"
       aria-haspopup="dialog"
       @click="menu?.showModal()"
     >
       <AppIcon name="menu" />
     </button>
   </header>
-  <dialog ref="menu" class="game-menu" aria-label="更多社区入口" @click.self="close">
+  <dialog ref="menu" class="game-menu" :aria-label="tr('更多社区入口')" @click.self="close">
     <div>
       <header>
-        <h2>更多社区入口</h2>
-        <button type="button" aria-label="关闭菜单" @click="close">
+        <h2>{{ tr('更多社区入口') }}</h2>
+        <button type="button" :aria-label="tr('关闭菜单')" @click="close">
           <AppIcon name="close" :size="32" />
         </button>
       </header>
-      <nav aria-label="更多社区入口">
+      <nav :aria-label="tr('更多社区入口')">
         <RouterLink
           v-for="tile in tiles"
           :key="tile.to"
@@ -88,7 +103,7 @@ watch(() => route.fullPath, close);
           }"
           @click="close"
         >
-          <span>{{ tile.to === '/following' ? '关注的谱师' : tile.label }}</span>
+          <span>{{ tile.to === '/following' ? tr('关注的谱师') : tile.label }}</span>
           <b v-if="tile.to === '/account' || tile.to === '/login'" aria-hidden="true">{{
             user ? 'PROFILE' : 'LOGIN'
           }}</b>
@@ -186,6 +201,19 @@ watch(() => route.fullPath, close);
   transform: scaleX(0);
   transition: transform 0.18s ease-out;
 }
+.game-navigation > nav :is(.compact-tab-icon, .game-tab-short) {
+  display: none;
+}
+@media (max-width: 860px) {
+  :root:not(:lang(zh), :lang(ja), :lang(ko)) .game-navigation > nav .compact-tab-icon {
+    display: block;
+    width: 22px;
+    height: 22px;
+  }
+  :root:not(:lang(zh), :lang(ja), :lang(ko)) .game-navigation > nav .game-tab-label {
+    display: none;
+  }
+}
 .game-navigation > nav a:is(.active, :hover, :focus-visible) {
   color: #fff;
 }
@@ -216,8 +244,11 @@ watch(() => route.fullPath, close);
   .game-navigation > nav a {
     font-size: clamp(0.81rem, 3.8vw, 1rem);
   }
-  .game-navigation > nav a span {
+  .game-navigation > nav a:first-child .game-tab-label {
     display: none;
+  }
+  :root:is(:lang(zh), :lang(ja), :lang(ko)) .game-navigation > nav .game-tab-short {
+    display: inline;
   }
 }
 :global(body:has(.game-menu[open])) {

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { checkNote, mirrorNote, moveNote, type Note } from './model';
@@ -46,7 +48,7 @@ async function sync(update?: (items: Preset[]) => Preset[]) {
     available.value = true;
     return true;
   } catch {
-    if (seq === serial) emit('error', '无法读写预设库，请检查浏览器存储空间。');
+    if (seq === serial) emit('error', tr('无法读写预设库，请检查浏览器存储空间。'));
     return false;
   } finally {
     if (seq === serial) loading.value = false;
@@ -65,11 +67,11 @@ watch(
 );
 function edit(row?: Preset) {
   if (!row && !props.selection.length) {
-    emit('error', '请先选择要保存的音符。');
+    emit('error', tr('请先选择要保存的音符。'));
     return;
   }
   if (!row && props.selection.length > 4096) {
-    emit('error', '每个预设最多可以保存 4096 个音符。');
+    emit('error', tr('每个预设最多可以保存 4096 个音符。'));
     return;
   }
   editing.value = row?.id || 'new';
@@ -82,11 +84,11 @@ async function save() {
     id = editing.value;
   if (!title || !id || loading.value || !available.value) return;
   if (id === 'new' && rows.value.length >= 48) {
-    emit('error', '本地预设已满，请先移除一个预设。');
+    emit('error', tr('本地预设已满，请先移除一个预设。'));
     return;
   }
   if (id === 'new' && !props.selection.length) {
-    emit('error', '请先选择要保存的音符。');
+    emit('error', tr('请先选择要保存的音符。'));
     return;
   }
   const delta = -(props.selection[0]?.tick ?? 0);
@@ -105,7 +107,7 @@ async function save() {
   }
 }
 function remove(row: Preset) {
-  if (window.confirm('移除预设「' + row.name + '」？已放置的音符不会受影响。'))
+  if (window.confirm(tr('移除预设「') + row.name + tr('」？已放置的音符不会受影响。')))
     void sync((list) => list.filter((p) => p.id !== row.id));
 }
 </script>
@@ -117,44 +119,51 @@ function remove(row: Preset) {
         ref="input"
         maxlength="40"
         v-model="name"
-        placeholder="预设名称"
-        aria-label="预设名称"
+        :placeholder="tr('预设名称')"
+        :aria-label="tr('预设名称')"
         required
       />
-      <button type="submit" :disabled="!name.trim() || loading || !available">保存预设</button>
-      <button type="button" @click="editing = ''">取消</button>
+      <button type="submit" :disabled="!name.trim() || loading || !available">
+        {{ tr('保存预设') }}
+      </button>
+      <button type="button" @click="editing = ''">{{ tr('取消') }}</button>
     </form>
     <div v-else>
       <input
         v-if="rows.length"
         type="search"
         v-model="query"
-        placeholder="搜索预设"
-        aria-label="搜索预设"
+        :placeholder="tr('搜索预设')"
+        :aria-label="tr('搜索预设')"
       />
       <button :disabled="!selection.length || loading || !available" @click="edit()">
-        <Icon name="plus" />从选中音符创建
+        <Icon name="plus" />{{ tr('从选中音符创建') }}
       </button>
     </div>
-    <p v-if="!available">{{ loading ? '正在读取…' : '本地预设不可用' }}</p>
-    <p v-else-if="!matches.length && query">未找到符合条件的预设。</p>
-    <p v-else>{{ rows.length }} / 48 · 保存在此浏览器，点击插入到播放线。</p>
+    <p v-if="!available">{{ loading ? tr('正在读取…') : tr('本地预设不可用') }}</p>
+    <p v-else-if="!matches.length && query">{{ tr('未找到符合条件的预设。') }}</p>
+    <p v-else>{{ rows.length }} {{ tr('/ 48 · 保存在此浏览器，点击插入到播放线。') }}</p>
     <div v-for="row in matches" :key="row.id">
       <button @click="emit('insert', row.notes)" :title="row.name">
         <span>{{ row.name }}</span
-        ><small>{{ row.notes.length }} 键</small>
+        ><small>{{ row.notes.length }} {{ tr('键') }}</small>
       </button>
       <button
-        aria-label="镜像插入"
-        title="镜像插入"
+        :aria-label="tr('镜像插入')"
+        :title="tr('镜像插入')"
         @click="emit('insert', row.notes.map(mirrorNote))"
       >
         <Icon name="mirror" />
       </button>
-      <button aria-label="重命名预设" title="重命名" @click="edit(row)">
+      <button :aria-label="tr('重命名预设')" :title="tr('重命名')" @click="edit(row)">
         <Icon name="sliders" />
       </button>
-      <button aria-label="删除预设" title="删除预设" :disabled="loading" @click="remove(row)">
+      <button
+        :aria-label="tr('删除预设')"
+        :title="tr('删除预设')"
+        :disabled="loading"
+        @click="remove(row)"
+      >
         <Icon name="delete" />
       </button>
     </div>

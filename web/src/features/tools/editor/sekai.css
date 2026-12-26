@@ -152,6 +152,8 @@ dialog.pulse-editor:is(.sekai-mode, .sekai-preview)[open] {
   background: none;
 }
 .sk-title > span {
+  max-width: 100%;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -254,6 +256,10 @@ dialog.pulse-editor:is(.sekai-mode, .sekai-preview)[open] {
   width: 16px;
 }
 
+.pulse-editor .sk-ui .sk-file button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .pulse-editor .sk-ui .sk-file button,
 .pulse-editor .sk-ui .sk-events {
   min-height: clamp(36px, 10dvh, 56px);
@@ -545,8 +551,8 @@ dialog.pulse-editor:is(.sekai-mode, .sekai-preview)[open] {
     --pad: clamp(6px, 2.25vw, 16px);
     --button: clamp(36px, 10vw, 50px);
     grid-template-columns: minmax(0, 1fr) clamp(20px, 5vw, 33px);
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'head head' 'score rail' 'play play' 'tray tray';
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'head head' 'rating rating' 'score rail' 'play play' 'tray tray';
   }
   .pulse-editor .sk-ui .sk-left,
   .pulse-editor .sk-ui .sk-quick,
@@ -556,8 +562,8 @@ dialog.pulse-editor:is(.sekai-mode, .sekai-preview)[open] {
   .pulse-editor .sk-ui .sk-head {
     grid-area: head;
     padding: var(--pad);
+    padding-bottom: 5px;
     background: #10112cd9;
-    border-bottom: 1px solid #626a986e;
   }
   .pulse-editor .sk-ui .sk-head button:not(.sk-title) {
     min-width: var(--button);
@@ -719,6 +725,16 @@ dialog.pulse-editor:is(.sekai-mode, .sekai-preview)[open] {
   }
 }
 @media (max-width: 355px) and (max-aspect-ratio: 11/10) {
+  .pulse-editor .sk-ui .sk-head {
+    gap: 4px;
+  }
+  .pulse-editor .sk-ui .sk-head .sk-title {
+    margin-inline: 2px;
+    font-size: 14px;
+  }
+  .pulse-editor .sk-ui .sk-head button.sk-save {
+    padding-inline: 6px;
+  }
   .pulse-editor .sk-ui .sk-keys {
     grid-auto-columns: calc((100% - 4 * var(--gap)) / 5);
   }
@@ -967,7 +983,7 @@ dialog.pulse-editor:is(.sekai-mode, .sekai-preview)[open] {
   background: #1d2041;
 }
 @media (max-height: 500px) and (min-width: 500px) {
-  .pulse-editor.sekai-mode .sk-sheet[aria-label='事件'] {
+  .pulse-editor.sekai-mode .sk-sheet[data-sheet='事件'] {
     width: min(530px, 94vw);
   }
   .pulse-editor.sekai-mode .sk-sheet:has(.sk-mixer, .sk-tools) {
@@ -986,7 +1002,7 @@ dialog.pulse-editor:is(.sekai-mode, .sekai-preview)[open] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .pulse-editor .sk-ui .sk-mixer + .sk-actions,
-  .pulse-editor .sk-ui .sk-sheet[aria-label='选区与剪贴板'] .sk-actions {
+  .pulse-editor .sk-ui .sk-sheet[data-sheet='选区与剪贴板'] .sk-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
@@ -150,7 +152,7 @@ onBeforeUnmount(() => {
       v-if="tourOpen"
       ref="dialog"
       class="tour-dialog"
-      aria-label="新手引导"
+      :aria-label="tr('新手引导')"
       aria-describedby="tour-step-title tour-step-copy"
       @cancel.prevent="dismiss"
       @keydown.stop
@@ -170,19 +172,19 @@ onBeforeUnmount(() => {
         <section ref="card" v-glass-panel class="tour-card" :style="placement?.card">
           <header>
             <span class="tour-symbol"><AppIcon :name="step.icon" :size="21" /></span>
-            <b>新手引导</b>
+            <b>{{ tr('新手引导') }}</b>
             <span class="tour-count">{{ index + 1 }} / {{ steps.length }}</span>
             <UiButton type="button" size="sm" class="btn btn-ghost" @click="dismiss">{{
-              last ? '关闭' : '跳过'
+              last ? tr('关闭') : tr('跳过')
             }}</UiButton>
           </header>
-          <nav class="tour-progress" aria-label="选择引导步骤">
+          <nav class="tour-progress" :aria-label="tr('选择引导步骤')">
             <button
               v-for="(item, n) in steps"
               :key="item.label"
               type="button"
               :aria-current="index === n ? 'step' : undefined"
-              :aria-label="item.label + '，第' + (n + 1) + '步：' + item.title"
+              :aria-label="item.label + tr('，第') + (n + 1) + tr('步：') + item.title"
               @click="go(n)"
             >
               {{ item.label }}
@@ -190,14 +192,17 @@ onBeforeUnmount(() => {
           </nav>
           <div aria-live="polite" aria-atomic="true">
             <div :key="step.title" class="tour-copy">
-              <span class="sr-only">第 {{ index + 1 }} 步，共 {{ steps.length }} 步</span>
+              <span class="sr-only"
+                >{{ tr('第') }} {{ index + 1 }} {{ tr('步，共') }} {{ steps.length }}
+                {{ tr('步') }}</span
+              >
               <h2 id="tour-step-title">{{ step.title }}</h2>
               <p id="tour-step-copy">{{ step.body }}</p>
             </div>
           </div>
           <footer>
             <UiButton v-if="index" type="button" class="btn btn-ghost" @click="go(index - 1)">
-              上一步
+              {{ tr('上一步') }}
             </UiButton>
             <UiButton
               v-else-if="route.path === '/settings'"
@@ -206,7 +211,7 @@ onBeforeUnmount(() => {
               :disabled="plazaDemo"
               @click="demonstrate"
             >
-              去广场演示
+              {{ tr('去广场演示') }}
             </UiButton>
             <UiButton
               ref="primary"
@@ -214,7 +219,7 @@ onBeforeUnmount(() => {
               class="btn btn-primary"
               @click="last ? dismiss() : go(index + 1)"
             >
-              {{ last ? '完成导览' : '下一步'
+              {{ last ? tr('完成导览') : tr('下一步')
               }}<AppIcon :name="last ? 'check' : 'arrow'" :size="16" />
             </UiButton>
           </footer>
@@ -328,6 +333,7 @@ onBeforeUnmount(() => {
 }
 .tour-count {
   margin-inline-end: auto;
+  white-space: nowrap;
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   color: color-mix(in srgb, var(--color-base-content) 70%, transparent);
@@ -338,6 +344,8 @@ onBeforeUnmount(() => {
 }
 .tour-progress button {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   position: relative;
   padding-block: 6px 10px;
   font-size: 0.8125rem;
@@ -389,6 +397,12 @@ html[data-theme='ojsk-game'] .tour-card {
   border-color: color-mix(in srgb, var(--color-primary) 54%, transparent);
 }
 @media (max-width: 380px) {
+  .tour-symbol {
+    display: none;
+  }
+  .tour-card header {
+    flex-wrap: wrap;
+  }
   .tour-card header,
   .tour-card footer {
     gap: 6px;

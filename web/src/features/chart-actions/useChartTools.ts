@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { readonly, shallowRef, watch } from 'vue';
 import { readJson, postJson } from '../../lib/http';
 import { useSocialOwner } from '../social/useSocial';
@@ -68,14 +69,14 @@ export function useChartTools() {
       result.value = ack.state;
       owner.notice.value =
         action === 'edit-description'
-          ? '简介和标签已保存。'
+          ? tr('简介和标签已保存。')
           : action === 'contribute-translation'
             ? ack.replayed
-              ? '你已有一份待审核的译名建议。'
-              : '译名建议已提交，采纳结果会通过站内消息通知。'
+              ? tr('你已有一份待审核的译名建议。')
+              : tr('译名建议已提交，采纳结果会通过站内消息通知。')
             : ack.replayed
-              ? '你已举报过此内容，原举报记录保持不变。'
-              : '举报已提交，管理员审核后会通过站内消息告知结果。';
+              ? tr('你已举报过此内容，原举报记录保持不变。')
+              : tr('举报已提交，管理员审核后会通过站内消息告知结果。');
     }
     return ack;
   }

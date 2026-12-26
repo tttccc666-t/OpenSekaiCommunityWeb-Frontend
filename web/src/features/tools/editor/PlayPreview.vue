@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type { EditorChart } from './model';
@@ -12,8 +14,10 @@ import { usePreviewAssets } from './previewAssets';
 import PreviewTransport from './PreviewTransport.vue';
 import Icon from './EditorIcon.vue';
 import { createMesh } from './previewMesh';
+import type { HandHints } from './handHints';
 const props = defineProps<{
   chart: EditorChart;
+  hints?: HandHints;
   time: number;
   tick: number;
   playing: boolean;
@@ -142,6 +146,7 @@ function paint() {
   const ctx = context(canvas.value);
   if (!ctx) return;
   paintFrame(ctx, view.value, frame.value, {
+    hints: props.hints,
     skin,
     mesh: mesh.device,
     get,
@@ -187,6 +192,7 @@ watch(
     frame,
     animated,
     hud,
+    () => props.hints,
     () => props.simultaneous,
     () => props.playing,
     () => props.simpleEffects,
@@ -250,21 +256,24 @@ const pauseStyle = computed(() => {
         @error="back = ''"
       />
       <canvas ref="base" aria-hidden="true" />
-      <canvas ref="canvas" role="img" aria-label="十二轨谱面播放预览，跟随音频播放位置" />
+      <canvas ref="canvas" role="img" :aria-label="tr('十二轨谱面播放预览，跟随音频播放位置')" />
       <button
         v-if="hud.life"
         class="life-pause"
         :style="pauseStyle"
-        :aria-label="playing ? '生命条暂停' : '生命条播放'"
-        :title="playing ? '暂停' : '播放'"
+        :aria-label="playing ? tr('生命条暂停') : tr('生命条播放')"
+        :title="playing ? tr('暂停') : tr('播放')"
         @click="emit('play')"
       />
       <div class="sr-preview">
-        <span class="readout">{{ frame.label }} {{ frame.played }} / {{ frame.total }} 键</span>
-        <span v-if="hud.score"
-          >分数 {{ frame.gauge.score }} 评级 {{ frame.gauge.rank.toUpperCase() }}</span
+        <span class="readout"
+          >{{ frame.label }} {{ frame.played }} / {{ frame.total }} {{ tr('键') }}</span
         >
-        <span v-if="hud.life">生命 1000</span>
+        <span v-if="hud.score"
+          >{{ tr('分数') }} {{ frame.gauge.score }} {{ tr('评级') }}
+          {{ frame.gauge.rank.toUpperCase() }}</span
+        >
+        <span v-if="hud.life">{{ tr('生命 1000') }}</span>
         <span v-if="hud.combo && frame.combo" class="preview-combo">COMBO {{ frame.combo }}</span>
         <span v-if="hud.perfect && judgeScale(frame.since, hud.motion)" class="preview-judge"
           >PERFECT</span
@@ -288,8 +297,10 @@ const pauseStyle = computed(() => {
         @settings="emit('settings')"
       />
       <div v-else-if="focus" class="escape-row">
-        <button aria-label="全屏预览设置" @click="emit('settings')"><Icon name="sliders" /></button>
-        <button aria-label="退出专注预览" @click="emit('focusMode')">
+        <button :aria-label="tr('全屏预览设置')" @click="emit('settings')">
+          <Icon name="sliders" />
+        </button>
+        <button :aria-label="tr('退出专注预览')" @click="emit('focusMode')">
           <Icon name="collapse" />
         </button>
       </div>
@@ -298,7 +309,7 @@ const pauseStyle = computed(() => {
       class="timeline-scroll"
       role="slider"
       tabindex="0"
-      aria-label="谱面纵向位置"
+      :aria-label="tr('谱面纵向位置')"
       aria-orientation="vertical"
       :aria-valuenow="Math.round(Math.min(tick, score.maxTicks))"
       :aria-valuemax="score.maxTicks"

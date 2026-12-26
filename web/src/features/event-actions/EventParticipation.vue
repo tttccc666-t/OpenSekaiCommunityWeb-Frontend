@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
@@ -26,10 +28,10 @@ const user = computed(() => account.session.value?.user),
   canSubmit = computed(() => Boolean(event.value?.canSubmit && user.value && !locked.value));
 const phaseText = computed(() =>
   event.value?.phase === 'upcoming'
-    ? '活动尚未开始，报名将在开放后启用。'
+    ? tr('活动尚未开始，报名将在开放后启用。')
     : event.value?.phase === 'ended'
-      ? '报名已经结束，仍可查看自己的参赛记录。'
-      : '当前活动暂不接受报名。',
+      ? tr('报名已经结束，仍可查看自己的参赛记录。')
+      : tr('当前活动暂不接受报名。'),
 );
 const login = computed(() => ({
   path: '/login',
@@ -80,12 +82,14 @@ if (!account.session.value && !account.pending.value) void account.refresh();
   <section v-glass-panel class="event-participation" aria-labelledby="event-participation-heading">
     <header class="event-participation-heading">
       <div>
-        <h2 id="event-participation-heading"><AppIcon name="upload" :size="21" />参加活动</h2>
+        <h2 id="event-participation-heading">
+          <AppIcon name="upload" :size="21" />{{ tr('参加活动') }}
+        </h2>
         <p>
           {{
             limited
-              ? '仅显示符合限定曲目的作品，按谱面包中 manifest.json 的 title 匹配。'
-              : '从自己发布的谱面中，选择一份作品加入征集。'
+              ? tr('仅显示符合限定曲目的作品，按谱面包中 manifest.json 的 title 匹配。')
+              : tr('从自己发布的谱面中，选择一份作品加入征集。')
           }}
         </p>
       </div>
@@ -93,17 +97,17 @@ if (!account.session.value && !account.pending.value) void account.refresh();
         v-if="user?.isAdmin || user?.isOwner"
         class="btn btn-outline"
         :to="{ path: '/admin-events', query: { id: eventId } }"
-        ><AppIcon name="shield" :size="17" />评审管理</UiLink
+        ><AppIcon name="shield" :size="17" />{{ tr('评审管理') }}</UiLink
       >
     </header>
     <p v-if="account.pending.value && !user" class="event-participation-muted" role="status">
-      正在检查登录状态…
+      {{ tr('正在检查登录状态…') }}
     </p>
     <div v-else-if="!user" class="event-sign-in">
       <AppIcon name="users" :size="24" />
-      <p>登录后可提交自己的公开谱面，并随时查看参赛进度。</p>
+      <p>{{ tr('登录后可提交自己的公开谱面，并随时查看参赛进度。') }}</p>
       <UiLink variant="filled" class="btn btn-primary" :to="login"
-        ><AppIcon name="login" :size="17" />登录报名</UiLink
+        ><AppIcon name="login" :size="17" />{{ tr('登录报名') }}</UiLink
       >
     </div>
     <template v-else>
@@ -117,7 +121,7 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           :disabled="locked"
           @click="choices.load(eventId, appliedSearch, choices.data.value?.page ?? 1)"
         >
-          重新检查
+          {{ tr('重新检查') }}
         </UiButton>
       </p>
       <p v-if="event && !event.canSubmit" class="event-phase-note">
@@ -125,38 +129,40 @@ if (!account.session.value && !account.pending.value) void account.refresh();
       </p>
       <template v-if="event?.canSubmit">
         <form class="event-choice-search" role="search" @submit.prevent="searchCharts">
-          <label class="sr-only" :for="`event-chart-search-${eventId}`">搜索自己的谱面</label
+          <label class="sr-only" :for="`event-chart-search-${eventId}`">{{
+            tr('搜索自己的谱面')
+          }}</label
           ><input
             :id="`event-chart-search-${eventId}`"
             v-model="search"
             class="input"
             maxlength="100"
-            placeholder="搜索自己上传的曲名或谱面标题…"
+            :placeholder="tr('搜索自己上传的曲名或谱面标题…')"
           /><UiButton class="btn btn-outline" :disabled="locked">
-            <AppIcon name="search" :size="18" />搜索
+            <AppIcon name="search" :size="18" />{{ tr('搜索') }}
           </UiButton>
         </form>
         <p class="event-participation-muted">
-          未上架、上架及抽象区的公开谱面均可报名；不能代替共同作者提交。
+          {{ tr('未上架、上架及抽象区的公开谱面均可报名；不能代替共同作者提交。') }}
         </p>
         <div
           v-if="choices.pending.value && !choices.data.value"
           class="event-participation-loading"
           role="status"
         >
-          <span class="loading loading-spinner loading-sm" />正在查找可报名谱面…
+          <span class="loading loading-spinner loading-sm" />{{ tr('正在查找可报名谱面…') }}
         </div>
         <p v-else-if="choices.data.value?.items.length === 0" class="event-participation-muted">
           {{
             limited
-              ? '没找到符合条件的公开谱面。请核对谱面包曲名，译名和谱面标题不参与匹配。'
-              : '没有找到可报名的公开谱面，可更换关键词或先发布作品。'
+              ? tr('没找到符合条件的公开谱面。请核对谱面包曲名，译名和谱面标题不参与匹配。')
+              : tr('没有找到可报名的公开谱面，可更换关键词或先发布作品。')
           }}
         </p>
         <div
           class="event-choice-list"
           role="group"
-          aria-label="选择参赛谱面"
+          :aria-label="tr('选择参赛谱面')"
           :aria-busy="choices.pending.value"
         >
           <div
@@ -170,7 +176,7 @@ if (!account.session.value && !account.pending.value) void account.refresh();
               class="btn"
               :class="selected === item.chart.id ? 'btn-primary' : 'btn-outline'"
               :aria-pressed="selected === item.chart.id"
-              :aria-label="`选择 ${item.chart.title ?? '谱面'} 报名`"
+              :aria-label="tr('选择 {0} 报名', item.chart.title ?? tr('谱面'))"
               :disabled="
                 locked || item.registered || joinedIds.has(item.chart.id) || !item.chart.available
               "
@@ -185,10 +191,10 @@ if (!account.session.value && !account.pending.value) void account.refresh();
                 :size="17"
               />{{
                 item.registered || joinedIds.has(item.chart.id)
-                  ? '已报名'
+                  ? tr('已报名')
                   : selected === item.chart.id
-                    ? '已选择'
-                    : '选择'
+                    ? tr('已选择')
+                    : tr('选择')
               }}
             </UiButton>
           </div>
@@ -198,14 +204,14 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           :page="choices.data.value.page"
           :pages="choices.data.value.pages"
           :pending="locked"
-          label="可报名谱面分页"
+          :label="tr('可报名谱面分页')"
           @navigate="choices.load(eventId, appliedSearch, $event)"
         />
         <div class="event-join-footer">
           <span>{{
             selected === null
-              ? '请选择一首谱面后确认报名。'
-              : `已选择谱面 #${selected}，报名不会消耗上传次数。`
+              ? tr('请选择一首谱面后确认报名。')
+              : tr('已选择谱面 #{0}，报名不会消耗上传次数。', selected)
           }}</span
           ><UiButton
             variant="filled"
@@ -217,22 +223,22 @@ if (!account.session.value && !account.pending.value) void account.refresh();
               v-else
               name="upload"
               :size="17"
-            />确认报名
+            />{{ tr('确认报名') }}
           </UiButton>
         </div>
       </template>
       <div v-if="choices.pending.value && !event" class="event-participation-loading" role="status">
-        <span class="loading loading-spinner loading-sm" />正在读取报名状态…
+        <span class="loading loading-spinner loading-sm" />{{ tr('正在读取报名状态…') }}
       </div>
       <section class="event-my-entries" aria-labelledby="event-my-entries-heading">
         <div class="event-my-heading">
-          <h3 id="event-my-entries-heading">我的参赛记录</h3>
+          <h3 id="event-my-entries-heading">{{ tr('我的参赛记录') }}</h3>
           <UiButton
             class="btn btn-ghost"
             :disabled="mine.pending.value || choices.busy.value"
             @click="mine.load(eventId)"
           >
-            <AppIcon name="refresh" :size="16" />刷新
+            <AppIcon name="refresh" :size="16" />{{ tr('刷新') }}
           </UiButton>
         </div>
         <p v-if="mine.error.value" class="event-participation-error" role="alert">
@@ -243,10 +249,10 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           class="event-participation-muted"
           role="status"
         >
-          正在读取参赛记录…
+          {{ tr('正在读取参赛记录…') }}
         </p>
         <p v-else-if="mine.data.value?.items.length === 0" class="event-participation-muted">
-          还没有报名作品。提交后会在这里显示。
+          {{ tr('还没有报名作品。提交后会在这里显示。') }}
         </p>
         <ul class="event-my-list">
           <li v-for="entry in mine.data.value?.items" :key="`${entry.eventId}:${entry.chartId}`">
@@ -255,13 +261,15 @@ if (!account.session.value && !account.pending.value) void account.refresh();
               <span class="event-review-badge" :class="entry.reviewStatus ?? 'pending'">{{
                 entry.reviewStatus
                   ? reviewStatusLabels[entry.reviewStatus as ReviewStatus]
-                  : '评审尚未公开'
+                  : tr('评审尚未公开')
               }}</span
-              ><strong v-if="entry.reviewScore !== null">{{ entry.reviewScore }} 分</strong
-              ><time>{{ entry.submittedAt.slice(0, 16) }} 提交</time>
+              ><strong v-if="entry.reviewScore !== null"
+                >{{ entry.reviewScore }} {{ tr('分') }}</strong
+              ><time>{{ entry.submittedAt.slice(0, 16) }} {{ tr('提交') }}</time>
             </div>
             <p v-if="entry.reviewComment" class="event-own-review">
-              <b>评审备注</b>{{ entry.reviewComment }}
+              <b>{{ tr('评审备注') }}</b
+              >{{ entry.reviewComment }}
             </p>
           </li>
         </ul>
@@ -270,7 +278,7 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           :page="mine.data.value.page"
           :pages="mine.data.value.pages"
           :pending="mine.pending.value"
-          label="我的参赛记录分页"
+          :label="tr('我的参赛记录分页')"
           @navigate="mine.load(eventId, '', $event)"
         />
       </section>

@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onScopeDispose, readonly, ref, shallowRef } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
@@ -28,7 +29,7 @@ export function useInteractions() {
     return reason instanceof RequestError ||
       (reason instanceof Error && /格式异常/.test(reason.message))
       ? reason.message
-      : '互动服务暂时不可用，请稍后重新加载。';
+      : tr('互动服务暂时不可用，请稍后重新加载。');
   }
   function reset() {
     generation++;
@@ -56,7 +57,11 @@ export function useInteractions() {
       const timer = setTimeout(() => {
         finish(() =>
           reject(
-            new RequestError('请求超时，请先刷新状态确认结果，勿重复提交。', 0, 'REQUEST_TIMEOUT'),
+            new RequestError(
+              tr('请求超时，请先刷新状态确认结果，勿重复提交。'),
+              0,
+              'REQUEST_TIMEOUT',
+            ),
           ),
         );
         if (controller?.signal === signal) controller.abort();
@@ -94,7 +99,8 @@ export function useInteractions() {
     );
     if (disposed || own !== generation || signal.aborted || currentUser() !== owner) return null;
     if (data.viewer.userId !== owner) {
-      if (data.viewer.userId !== null) throw new Error('互动数据格式异常，请重新检查登录状态。');
+      if (data.viewer.userId !== null)
+        throw new Error(tr('互动数据格式异常，请重新检查登录状态。'));
       reauthNeeded.value = owner !== null;
     }
     result.value = data;
@@ -144,7 +150,7 @@ export function useInteractions() {
     const session = account.session.value,
       userId = session?.user?.id;
     if (!session?.csrf || !userId || result.value?.viewer.userId !== userId || reauthNeeded.value) {
-      error.value = '请重新检查登录状态后再操作。';
+      error.value = tr('请重新检查登录状态后再操作。');
       reauthNeeded.value = true;
       return null;
     }
@@ -175,14 +181,14 @@ export function useInteractions() {
       if (result.value) result.value = { ...result.value, stats: ack.stats, viewer: ack.viewer };
       notice.value =
         action === 'report-comment'
-          ? '举报已提交，管理员审核后会决定是否移除。'
+          ? tr('举报已提交，管理员审核后会决定是否移除。')
           : action === 'delete-comment'
-            ? '评论已删除；为保留对话，已有回复仍可查看。'
+            ? tr('评论已删除；为保留对话，已有回复仍可查看。')
             : action === 'comment'
               ? ack.replayed
-                ? '这条评论此前已发布，已恢复服务器结果。'
-                : '评论已发布。'
-              : '反馈已更新。';
+                ? tr('这条评论此前已发布，已恢复服务器结果。')
+                : tr('评论已发布。')
+              : tr('反馈已更新。');
       try {
         await fetchPage(id, page ?? result.value?.page ?? 1, signal, own, userId);
       } catch (reason) {
@@ -191,7 +197,7 @@ export function useInteractions() {
           own === generation &&
           (!signal.aborted || (reason instanceof RequestError && reason.code === 'REQUEST_TIMEOUT'))
         )
-          error.value = `操作已完成，但列表暂未刷新。${message(reason)}`;
+          error.value = tr('操作已完成，但列表暂未刷新。{0}', message(reason));
       }
       return disposed || own !== generation || currentUser() !== userId ? null : ack;
     } catch (reason) {

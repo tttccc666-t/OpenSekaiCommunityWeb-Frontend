@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import type { CSSProperties } from 'vue';
 
 // CSS is data here. Never create a <style> element, call querySelector with a
@@ -36,8 +37,8 @@ export type CampaignSheet = { rules: Rule[]; error: string };
 export function parseCampaignCss(css = ''): CampaignSheet {
   const rules: Rule[] = [];
   const invalid = (error: string): CampaignSheet => ({ rules: [], error });
-  if (cssBytes(css) > cssLimit) return invalid('样式表不能超过 6 KiB。');
-  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(css)) return invalid('样式表含有控制字符。');
+  if (cssBytes(css) > cssLimit) return invalid(tr('样式表不能超过 6 KiB。'));
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(css)) return invalid(tr('样式表含有控制字符。'));
   let input = css.replace(/\/\*[\s\S]*?\*\//g, ' ').trim();
   if (!input) return { rules, error: '' };
   let maxWidth = 0;
@@ -46,7 +47,7 @@ export function parseCampaignCss(css = ''): CampaignSheet {
       !maxWidth && input.match(/^@media\s*\(\s*max-width\s*:\s*([1-9][0-9]{2,3})px\s*\)\s*\{/i);
     if (media) {
       maxWidth = Number(media[1]);
-      if (maxWidth < 320 || maxWidth > 1280) return invalid('媒体查询宽度须为 320–1280px。');
+      if (maxWidth < 320 || maxWidth > 1280) return invalid(tr('媒体查询宽度须为 320–1280px。'));
       input = input.slice(media[0].length).trimStart();
       continue;
     }
@@ -55,12 +56,13 @@ export function parseCampaignCss(css = ''): CampaignSheet {
       input = input.slice(1).trimStart();
       continue;
     }
-    if (rules.length >= 48) return invalid('样式表最多包含 48 条规则。');
+    if (rules.length >= 48) return invalid(tr('样式表最多包含 48 条规则。'));
     const match = input.match(/^([^{}]+)\{([^{}]*)\}/);
-    const at = '第 ' + (rules.length + 1) + ' 条规则：';
-    if (!match) return invalid(at + '请检查选择器和大括号。');
+    const at = tr('第') + ' ' + (rules.length + 1) + ' ' + tr('条规则：');
+    if (!match) return invalid(at + tr('请检查选择器和大括号。'));
     const selectors = match[1]!.split(',').map((x) => x.replace(/\s+/g, ' ').trim());
-    if (selectors.some((x) => !selector.test(x))) return invalid(at + '请选择宣传页支持的类名。');
+    if (selectors.some((x) => !selector.test(x)))
+      return invalid(at + tr('请选择宣传页支持的类名。'));
     const declarations: Record<string, string> = {};
     for (const line of match[2]!.split(';')) {
       if (!line.trim()) continue;
@@ -70,15 +72,15 @@ export function parseCampaignCss(css = ''): CampaignSheet {
         .slice(colon + 1)
         .replace(/\s+/g, ' ')
         .trim();
-      if (colon < 1 || !property.test(name)) return invalid(at + '含有不支持的属性。');
-      if (!validValue(name, value)) return invalid(at + name + ' 的值不受支持。');
+      if (colon < 1 || !property.test(name)) return invalid(at + tr('含有不支持的属性。'));
+      if (!validValue(name, value)) return invalid(at + name + ' ' + tr('的值不受支持。'));
       declarations[name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())] = value;
     }
-    if (!Object.keys(declarations).length) return invalid(at + '请填写 CSS 属性。');
+    if (!Object.keys(declarations).length) return invalid(at + tr('请填写 CSS 属性。'));
     rules.push({ selectors, maxWidth, declarations });
     input = input.slice(match[0].length).trimStart();
   }
-  if (maxWidth || !rules.length) return invalid('请检查媒体查询的大括号和内容。');
+  if (maxWidth || !rules.length) return invalid(tr('请检查媒体查询的大括号和内容。'));
   return { rules, error: '' };
 }
 

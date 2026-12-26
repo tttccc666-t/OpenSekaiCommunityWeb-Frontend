@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
@@ -115,7 +117,7 @@ async function react(value: -1 | 1) {
 async function submit() {
   if (!canWrite.value) return;
   if (!body.value.trim() || count.value > 1000) {
-    localError.value = '请填写 1–1000 个字符的评论。';
+    localError.value = tr('请填写 1–1000 个字符的评论。');
     return;
   }
   // Server clamps this reviewed maximum to the real last page, including
@@ -168,7 +170,7 @@ async function confirmDialog() {
       ? reportDetail.value.trim()
       : `${reportReason.value}${reportDetail.value.trim() ? `：${reportDetail.value.trim()}` : ''}`;
   if (kind === 'report' && (!reason || Array.from(reason).length > 300)) {
-    dialogError.value = '请填写 1–300 字的举报理由（含原因名称）。';
+    dialogError.value = tr('请填写 1–300 字的举报理由（含原因名称）。');
     return;
   }
   closeDialog();
@@ -183,9 +185,10 @@ async function confirmDialog() {
   <section id="comments" class="chart-community" aria-labelledby="community-title">
     <header class="community-heading">
       <h2 id="community-title">
-        社区评论 <span v-if="data" class="community-count">{{ data.stats.commentsCount }}</span>
+        {{ tr('社区评论') }}
+        <span v-if="data" class="community-count">{{ data.stats.commentsCount }}</span>
       </h2>
-      <div v-if="data" class="community-feedback" aria-label="谱面反馈">
+      <div v-if="data" class="community-feedback" :aria-label="tr('谱面反馈')">
         <div class="community-reactions">
           <UiButton
             type="button"
@@ -194,7 +197,7 @@ async function confirmDialog() {
             :variant="data.viewer.reaction === 1 ? 'filled' : 'glass'"
             :disabled="!canWrite"
             :aria-pressed="data.viewer.reaction === 1"
-            aria-label="点赞谱面"
+            :aria-label="tr('点赞谱面')"
             @click="react(1)"
           >
             <InteractionIcon name="like" :size="18" /><span>{{ data.stats.likes }}</span>
@@ -206,7 +209,7 @@ async function confirmDialog() {
             :variant="data.viewer.reaction === -1 ? 'filled' : 'glass'"
             :disabled="!canWrite"
             :aria-pressed="data.viewer.reaction === -1"
-            aria-label="点踩谱面"
+            :aria-label="tr('点踩谱面')"
             @click="react(-1)"
           >
             <InteractionIcon name="dislike" :size="18" /><span>{{ data.stats.dislikes }}</span>
@@ -214,9 +217,9 @@ async function confirmDialog() {
         </div>
         <div class="community-score">
           <AppIcon name="star" :size="20" /><b>{{
-            data.stats.ratingAverage === null ? '暂无评分' : data.stats.ratingAverage.toFixed(1)
+            data.stats.ratingAverage === null ? tr('暂无评分') : data.stats.ratingAverage.toFixed(1)
           }}</b
-          ><span>{{ data.stats.ratingCount }} 人评价 · 满分 5 星</span>
+          ><span>{{ data.stats.ratingCount }} {{ tr('人评价 · 满分 5 星') }}</span>
         </div>
       </div>
     </header>
@@ -233,16 +236,16 @@ async function confirmDialog() {
       :disabled="account.pending.value || account.busy.value"
       @click="recheck"
     >
-      重新检查登录状态
+      {{ tr('重新检查登录状态') }}
     </UiButton>
     <div v-if="!user && !account.pending.value" v-glass-panel class="community-guest">
       <AppIcon name="users" :size="23" />
       <div>
-        <b>加入这场交流</b>
-        <p>登录后可评论、评分、点赞或举报；访客也能浏览全部公开评论。</p>
+        <b>{{ tr('加入这场交流') }}</b>
+        <p>{{ tr('登录后可评论、评分、点赞或举报；访客也能浏览全部公开评论。') }}</p>
       </div>
       <UiLink class="btn btn-primary" :to="loginUrl"
-        ><AppIcon name="login" :size="17" />登录参与</UiLink
+        ><AppIcon name="login" :size="17" />{{ tr('登录参与') }}</UiLink
       >
     </div>
     <form
@@ -256,23 +259,30 @@ async function confirmDialog() {
         <PublicAvatar :url="user.avatarUrl ?? ''" :name="user.username" :size="34" /><span>{{
           user.username
         }}</span
-        ><small>友善交流，让好谱被听见。</small>
+        ><small>{{ tr('友善交流，让好谱被听见。') }}</small>
       </div>
       <div v-if="reply" class="composer-reply">
         <InteractionIcon name="reply" :size="16" /><span
-          >回复 {{ reply.author?.username ?? '这条评论' }}</span
-        ><UiButton type="button" :disabled="blocked" aria-label="取消回复" @click="reply = null">
+          >{{ tr('回复') }} {{ reply.author?.username ?? tr('这条评论') }}</span
+        ><UiButton
+          type="button"
+          :disabled="blocked"
+          :aria-label="tr('取消回复')"
+          @click="reply = null"
+        >
           <AppIcon name="close" :size="16" />
         </UiButton>
       </div>
       <fieldset v-if="!reply" class="comment-rating" :disabled="!canWrite">
-        <legend>随评论评分 <small>可选</small></legend>
+        <legend>
+          {{ tr('随评论评分') }} <small>{{ tr('可选') }}</small>
+        </legend>
         <div class="rating-choices">
           <UiButton
             v-for="star in 5"
             :key="star"
             type="button"
-            :aria-label="`${star} 星`"
+            :aria-label="tr('{0} 星', star)"
             :aria-pressed="rating === star"
             :variant="rating !== null && star <= rating ? 'filled' : 'glass'"
             :disabled="!canWrite"
@@ -286,19 +296,19 @@ async function confirmDialog() {
             :disabled="rating === null"
             @click="rating = null"
           >
-            不评分
+            {{ tr('不评分') }}
           </UiButton>
         </div>
         <p>
           {{
             data?.viewer.rating
-              ? `你此前评分 ${data.viewer.rating} 星；随新评论评分会更新你的评价。`
-              : '评分须与评论一同发布；不选星级也可单独评论。'
+              ? tr('你此前评分 {0} 星；随新评论评分会更新你的评价。', data.viewer.rating)
+              : tr('评分须与评论一同发布；不选星级也可单独评论。')
           }}
         </p>
       </fieldset>
       <label class="sr-only" :for="`comment-body-${chartId}`">{{
-        reply ? '回复内容' : '评论内容'
+        reply ? tr('回复内容') : tr('评论内容')
       }}</label>
       <textarea
         :id="`comment-body-${chartId}`"
@@ -309,7 +319,7 @@ async function confirmDialog() {
         rows="4"
         :disabled="blocked"
         required
-        :placeholder="reply ? '继续这段对话…' : '说说你对这张谱面的想法…'"
+        :placeholder="reply ? tr('继续这段对话…') : tr('说说你对这张谱面的想法…')"
       />
       <div class="composer-footer">
         <span :class="{ 'comment-too-long': count > 1000 }">{{ count }} / 1000</span
@@ -322,24 +332,26 @@ async function confirmDialog() {
           <span
             v-if="interactions.busy.value && !glass"
             class="loading loading-spinner loading-xs"
-          /><InteractionIcon v-else name="send" :size="17" />{{ reply ? '发送回复' : '发布评论' }}
+          /><InteractionIcon v-else name="send" :size="17" />{{
+            reply ? tr('发送回复') : tr('发布评论')
+          }}
         </UiButton>
       </div>
     </form>
     <div v-if="interactions.pending.value && !data" class="community-loading" role="status">
-      <span class="loading loading-spinner loading-sm" />正在加载评论…
+      <span class="loading loading-spinner loading-sm" />{{ tr('正在加载评论…') }}
     </div>
     <div v-else-if="!data" class="community-empty">
       <InteractionIcon name="comment" :size="30" />
-      <p>评论暂时未能加载，其他谱面功能不受影响。</p>
-      <UiButton type="button" class="btn btn-outline" @click="interactions.load(chartId)"
-        >重新加载评论</UiButton
-      >
+      <p>{{ tr('评论暂时未能加载，其他谱面功能不受影响。') }}</p>
+      <UiButton type="button" class="btn btn-outline" @click="interactions.load(chartId)">{{
+        tr('重新加载评论')
+      }}</UiButton>
     </div>
     <template v-else>
       <div v-if="!data.items.length" class="community-empty">
-        <InteractionIcon name="comment" :size="32" /><b>还没有公开评论</b>
-        <p>留下第一段游玩心得吧。</p>
+        <InteractionIcon name="comment" :size="32" /><b>{{ tr('还没有公开评论') }}</b>
+        <p>{{ tr('留下第一段游玩心得吧。') }}</p>
       </div>
       <div v-else v-glass-panel class="comment-list" :aria-busy="interactions.pending.value">
         <article
@@ -351,7 +363,7 @@ async function confirmDialog() {
         >
           <template v-if="item.status === 'deleted'"
             ><InteractionIcon name="delete" :size="18" />
-            <p>此评论已由作者删除。相关回复仍保留。</p></template
+            <p>{{ tr('此评论已由作者删除。相关回复仍保留。') }}</p></template
           >
           <template v-else-if="item.author">
             <header>
@@ -377,9 +389,9 @@ async function confirmDialog() {
             <p v-if="item.replyTo" class="comment-quote">
               <InteractionIcon name="reply" :size="14" /><span
                 v-if="item.replyTo.status === 'deleted'"
-                >回复的评论已删除</span
+                >{{ tr('回复的评论已删除') }}</span
               ><span v-else
-                >回复 {{ item.replyTo.username || '社区成员'
+                >{{ tr('回复') }} {{ item.replyTo.username || tr('社区成员')
                 }}<span v-if="item.replyTo.bodyPreview"
                   >：{{ item.replyTo.bodyPreview }}</span
                 ></span
@@ -388,7 +400,7 @@ async function confirmDialog() {
             <p
               v-if="item.rating !== null"
               class="comment-published-rating"
-              :aria-label="`评分 ${item.rating} 星`"
+              :aria-label="tr('评分 {0} 星', item.rating)"
             >
               <AppIcon v-for="star in item.rating" :key="star" name="star" :size="14" /><small
                 >{{ item.rating }} / 5</small
@@ -397,7 +409,7 @@ async function confirmDialog() {
             <p class="comment-body">{{ item.body }}</p>
             <footer>
               <UiButton v-if="user" type="button" :disabled="!canWrite" @click="startReply(item)">
-                <InteractionIcon name="reply" :size="15" />回复</UiButton
+                <InteractionIcon name="reply" :size="15" />{{ tr('回复') }}</UiButton
               ><UiButton
                 v-if="item.canDelete"
                 type="button"
@@ -405,7 +417,7 @@ async function confirmDialog() {
                 :disabled="!canWrite"
                 @click="openDialog('delete', item)"
               >
-                <InteractionIcon name="delete" :size="15" />删除</UiButton
+                <InteractionIcon name="delete" :size="15" />{{ tr('删除') }}</UiButton
               ><UiButton
                 v-if="item.canReport"
                 type="button"
@@ -413,9 +425,9 @@ async function confirmDialog() {
                 @click="openDialog('report', item)"
               >
                 <InteractionIcon name="report" :size="15" />{{
-                  item.reported ? '已举报' : '举报'
+                  item.reported ? tr('已举报') : tr('举报')
                 }}</UiButton
-              ><span v-else-if="item.reported">已举报，等待审核</span>
+              ><span v-else-if="item.reported">{{ tr('已举报，等待审核') }}</span>
             </footer>
           </template>
         </article>
@@ -424,7 +436,7 @@ async function confirmDialog() {
         :page="data.page"
         :pages="data.pages"
         :pending="blocked"
-        label="评论分页"
+        :label="tr('评论分页')"
         @navigate="interactions.load(chartId, $event)"
       />
       <UiButton
@@ -434,29 +446,34 @@ async function confirmDialog() {
         :disabled="blocked"
         @click="interactions.load(chartId, data.page)"
       >
-        <AppIcon name="shuffle" :size="16" />刷新评论状态
+        <AppIcon name="shuffle" :size="16" />{{ tr('刷新评论状态') }}
       </UiButton>
     </template>
     <GlisseSurface
       v-if="glass && dialogKind === 'delete'"
       kind="dialog"
       :open="true"
-      title="删除这条评论？"
-      :description="`删除后无法恢复原文与该条评分。已有回复将继续保留，以便其他人理解对话。${selected ? '\n\n' + selected.body : ''}`"
+      :title="tr('删除这条评论？')"
+      :description="
+        tr(
+          '删除后无法恢复原文与该条评分。已有回复将继续保留，以便其他人理解对话。{0}',
+          selected ? '\n\n' + selected.body : '',
+        )
+      "
       @update:open="
         (open: boolean) => {
           if (!open) closeDialog();
         }
       "
     >
-      <UiButton type="button" class="btn btn-ghost" @click="closeDialog">取消</UiButton>
+      <UiButton type="button" class="btn btn-ghost" @click="closeDialog">{{ tr('取消') }}</UiButton>
       <UiButton
         type="button"
         class="btn btn-outline"
         destructive
         :disabled="!canWrite"
         @click="confirmDialog"
-        >确认删除</UiButton
+        >{{ tr('确认删除') }}</UiButton
       >
     </GlisseSurface>
     <component
@@ -465,7 +482,7 @@ async function confirmDialog() {
       ref="dialog"
       :class="glassDialog ? 'community-glass-dialog' : 'community-dialog'"
       v-bind="
-        glassDialog ? { kind: 'modal', open: true, title: '举报评论', closeButton: true } : {}
+        glassDialog ? { kind: 'modal', open: true, title: tr('举报评论'), closeButton: true } : {}
       "
       :aria-labelledby="glassDialog ? undefined : 'comment-dialog-title'"
       @update:open="
@@ -484,45 +501,46 @@ async function confirmDialog() {
           <InteractionIcon :name="dialogKind === 'delete' ? 'delete' : 'report'" :size="26" />
         </div>
         <h2 v-if="!glassDialog" id="comment-dialog-title">
-          {{ dialogKind === 'delete' ? '删除这条评论？' : '举报评论' }}
+          {{ dialogKind === 'delete' ? tr('删除这条评论？') : tr('举报评论') }}
         </h2>
         <p>
           {{
             dialogKind === 'delete'
-              ? '删除后无法恢复原文与该条评分。已有回复将继续保留，以便其他人理解对话。'
-              : '请说明问题。管理员审核后会决定是否移除，不会仅因收到举报自动隐藏评论。'
+              ? tr('删除后无法恢复原文与该条评分。已有回复将继续保留，以便其他人理解对话。')
+              : tr('请说明问题。管理员审核后会决定是否移除，不会仅因收到举报自动隐藏评论。')
           }}
         </p>
         <blockquote v-if="selected">{{ selected.body }}</blockquote>
         <template v-if="dialogKind === 'report'"
-          ><label for="comment-report-reason">举报原因</label
+          ><label for="comment-report-reason">{{ tr('举报原因') }}</label
           ><GlisseControl
             v-if="glass"
             id="comment-report-reason"
             v-model="reportReason"
             kind="select"
-            label="举报原因"
-            :items="reportReasons.map((value) => ({ value, label: value }))"
+            :label="tr('举报原因')"
+            :items="reportReasons.map((value) => ({ value, label: tr(value) }))"
           /><select v-else id="comment-report-reason" v-model="reportReason" class="select">
-            <option>不友善或攻击性内容</option>
-            <option>广告或垃圾信息</option>
-            <option>违法违规或不适宜内容</option>
-            <option>泄露隐私</option>
-            <option>其他原因</option></select
+            <option v-for="value in reportReasons" :key="value" :value="value">
+              {{ tr(value) }}
+            </option></select
           ><label for="comment-report-detail"
-            >补充说明{{ reportReason === '其他原因' ? '（必填）' : '（可选）' }}</label
+            >{{ tr('补充说明')
+            }}{{ reportReason === '其他原因' ? tr('（必填）') : tr('（可选）') }}</label
           ><textarea
             id="comment-report-detail"
             v-model="reportDetail"
             class="textarea"
             rows="3"
             maxlength="300"
-            placeholder="提供具体情况，方便管理员判断…"
+            :placeholder="tr('提供具体情况，方便管理员判断…')"
           />
         </template>
         <p v-if="dialogError" class="community-error" role="alert">{{ dialogError }}</p>
         <div class="dialog-actions">
-          <UiButton class="btn btn-ghost" type="button" @click="closeDialog">取消</UiButton
+          <UiButton class="btn btn-ghost" type="button" @click="closeDialog">{{
+            tr('取消')
+          }}</UiButton
           ><UiButton
             class="btn"
             :class="dialogKind === 'delete' ? 'btn-outline' : 'btn-primary'"
@@ -534,7 +552,7 @@ async function confirmDialog() {
             "
             @click="confirmDialog"
           >
-            {{ dialogKind === 'delete' ? '确认删除' : '提交举报' }}
+            {{ dialogKind === 'delete' ? tr('确认删除') : tr('提交举报') }}
           </UiButton>
         </div>
       </div>
@@ -640,6 +658,17 @@ async function confirmDialog() {
 }
 .community-guest > div {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.community-guest > .btn {
+  max-width: 48%;
+  height: auto;
+  min-height: 40px;
+  padding-block: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
 }
 .community-guest b {
   font-size: 0.875rem;
@@ -1063,6 +1092,7 @@ a.comment-person:hover {
   }
   .community-guest > .btn {
     margin-left: 38px;
+    max-width: calc(100% - 38px);
   }
   .composer-person small {
     display: none;

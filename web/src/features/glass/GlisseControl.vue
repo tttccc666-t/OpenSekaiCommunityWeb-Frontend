@@ -1,4 +1,6 @@
 <script setup lang="ts" generic="T extends string | number | boolean">
+import { tr } from '../../i18n';
+
 import {
   nextTick,
   onBeforeUnmount,
@@ -240,7 +242,7 @@ defineExpose({
         >
           <AppIcon v-if="icon" :name="icon" /><span v-if="!iconOnly"
             ><slot>{{ label }}</slot></span
-          ><span v-if="loading" role="status">处理中…</span>
+          ><span v-if="loading" role="status">{{ tr('处理中…') }}</span>
         </button>
         <button
           v-else-if="kind === 'switch'"
@@ -257,7 +259,7 @@ defineExpose({
           "
           @keydown="keydown"
         >
-          {{ modelValue ? '开启' : '关闭' }}
+          {{ modelValue ? tr('开启') : tr('关闭') }}
         </button>
         <select
           v-else-if="kind === 'select'"

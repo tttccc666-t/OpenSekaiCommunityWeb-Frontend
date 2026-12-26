@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import {
   createContext,
   createElement as h,
@@ -34,7 +35,7 @@ import {
   ToolbarTitle,
   useSidebar,
 } from 'glisse';
-import { iconPaths } from '../../components/iconPaths';
+import { iconPathProps } from '../../components/iconPaths';
 import { active, community, navigationGroups, type Entry } from '../../lib/navigation';
 
 export interface NavigationState {
@@ -74,7 +75,7 @@ function icon(name: string) {
       strokeLinejoin: 'round',
       'aria-hidden': true,
     },
-    h('path', { d: iconPaths[name] ?? iconPaths.info }),
+    h('path', iconPathProps(name)),
   );
 }
 export function isPlainNavigation(
@@ -213,18 +214,37 @@ function NavigationContents() {
     return () => window.removeEventListener('resize', close);
   }, [sidebar.setOpenMobile]);
   const accountTo = state.authenticated ? '/account' : '/login';
-  const accountLabel = state.authenticated ? '我的账户' : '登录社区';
+  const accountLabel = state.authenticated ? tr('我的账户') : tr('登录社区');
   const tabs: Entry[] = [
     community[0]!,
     community[1]!,
-    { to: '/upload', label: '发布', icon: 'add-square' },
-    { to: '/inbox', label: '消息', icon: 'bell' },
-    { to: accountTo, label: '我的', icon: 'user', aliases: ['/account', '/login'] },
+    {
+      to: '/upload',
+      get label() {
+        return tr('发布');
+      },
+      icon: 'add-square',
+    },
+    {
+      to: '/inbox',
+      get label() {
+        return tr('消息');
+      },
+      icon: 'bell',
+    },
+    {
+      to: accountTo,
+      get label() {
+        return tr('我的');
+      },
+      icon: 'user',
+      aliases: ['/account', '/login'],
+    },
   ];
   const tabItems = tabs.map((entry, index) => ({
     value: entry.to,
     href: state.href(entry.to),
-    label: index === 0 ? '广场' : entry.label,
+    label: index === 0 ? tr('广场') : entry.label,
     icon: icon(index === 0 ? 'home' : entry.icon),
   }));
   const gameTabs = community.slice(0, 4);
@@ -243,10 +263,11 @@ function NavigationContents() {
     key: 'menu',
     icon: icon('menu'),
     size: 'lg',
-    'aria-label': '打开社区导航',
+    className: 'community-menu-trigger',
+    'aria-label': tr('打开社区导航'),
   });
   const toolbar = h(Toolbar, {
-    'aria-label': '社区工具栏',
+    'aria-label': tr('社区工具栏'),
     onClickCapture: toolbarClick,
     items: [
       trigger,
@@ -257,9 +278,23 @@ function NavigationContents() {
       ),
       'spacer',
       [
-        { label: '搜索社区', href: state.href('/#catalog-search'), icon: icon('search') },
+        {
+          get label() {
+            return tr('搜索社区');
+          },
+          href: state.href('/#catalog-search'),
+          icon: icon('search'),
+        },
         ...(state.game
-          ? [{ label: '网站设置', href: state.href('/settings'), icon: icon('settings') }]
+          ? [
+              {
+                get label() {
+                  return tr('网站设置');
+                },
+                href: state.href('/settings'),
+                icon: icon('settings'),
+              },
+            ]
           : [{ label: accountLabel, href: state.href(accountTo), icon: icon('user') }]),
       ],
     ],
@@ -269,7 +304,7 @@ function NavigationContents() {
     null,
     h(
       Sidebar,
-      { ref: panelRef, value: state.path, 'aria-label': '社区导航' },
+      { ref: panelRef, value: state.path, 'aria-label': tr('社区导航') },
       h(
         SidebarHeader,
         { className: 'glisse-navigation-sidebar-header' },
@@ -278,7 +313,7 @@ function NavigationContents() {
           {
             href: state.href('/'),
             className: 'glisse-navigation-brand',
-            'aria-label': 'Open Sekai Community Web 首页',
+            'aria-label': tr('Open Sekai Community Web 首页'),
           },
           icon('music'),
           h(ToolbarTitle, { title: 'Open Sekai', subtitle: 'Community Web' }),
@@ -287,7 +322,7 @@ function NavigationContents() {
           ? h(Button, {
               size: 'lg',
               icon: icon('close'),
-              'aria-label': '关闭社区导航',
+              'aria-label': tr('关闭社区导航'),
               onClick: () => sidebar.setOpenMobile(false),
             })
           : null,
@@ -346,7 +381,7 @@ function NavigationContents() {
           toolbar,
           state.game
             ? h(TabBar, {
-                'aria-label': '主导航',
+                'aria-label': tr('主导航'),
                 link: RouterAnchor,
                 items: gameTabs.map((entry) => ({
                   value: entry.to,
@@ -365,7 +400,7 @@ function NavigationContents() {
           'nav',
           {
             className: 'glisse-navigation-tabs',
-            'aria-label': '快捷导航',
+            'aria-label': tr('快捷导航'),
             'data-glisse-refraction': 'off',
           },
           h(TabBar, {

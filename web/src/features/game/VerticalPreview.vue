@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { onBeforeUnmount, onMounted, ref, toValue, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
@@ -8,7 +10,7 @@ import GlisseSurface from '../glass/GlisseSurface.vue';
 import { mountVerticalPreview, type VerticalPreview } from './vendor/vertical-preview.js';
 import sourceUrl from 'virtual:frontend-source';
 const props = defineProps<{ chartId: number; time: number | (() => number) }>();
-const speedOptions = previewSpeeds.map((value) => ({ value, label: `流速 ${value}×` }));
+const speedOptions = previewSpeeds.map((value) => ({ value, label: tr('流速 {0}×', value) }));
 const emit = defineEmits<{ seek: [seconds: number] }>();
 const host = ref<HTMLElement>();
 const error = ref('');
@@ -65,16 +67,16 @@ async function load() {
     if (!response.ok)
       throw new Error(
         response.status === 413
-          ? '谱面超过本地预览上限，请使用 3D 预览。'
+          ? tr('谱面超过本地预览上限，请使用 3D 预览。')
           : response.status === 429
-            ? '预览请求较多，请稍后重试。'
-            : '谱面暂时无法读取，可先试听音频或打开 3D 预览。',
+            ? tr('预览请求较多，请稍后重试。')
+            : tr('谱面暂时无法读取，可先试听音频或打开 3D 预览。'),
       );
     if (
       !response.headers.get('Content-Type')?.toLowerCase().includes('application/json') ||
       !response.body
     )
-      throw new Error('谱面响应格式不正确。');
+      throw new Error(tr('谱面响应格式不正确。'));
     const reader = response.body.getReader();
     const chunks: Uint8Array[] = [];
     let length = 0;
@@ -83,7 +85,7 @@ async function load() {
         const { done, value } = await reader.read();
         if (done) break;
         length += value.length;
-        if (length > 8 * 1024 * 1024) throw new Error('谱面超过 8 MiB 本地预览上限。');
+        if (length > 8 * 1024 * 1024) throw new Error(tr('谱面超过 8 MiB 本地预览上限。'));
         chunks.push(value);
       }
     } finally {
@@ -100,6 +102,7 @@ async function load() {
     renderer = mountVerticalPreview(host.value, score, {
       signal,
       sourceUrl,
+      translate: tr,
       speed: previewSpeed.value,
       onSpeedChange: (value) => {
         if (previewSpeed.value !== value) previewSpeed.value = value;
@@ -110,7 +113,7 @@ async function load() {
   } catch (reason) {
     if (current === generation)
       error.value =
-        reason instanceof Error && !signal.aborted ? reason.message : '谱面读取超时，请重试。';
+        reason instanceof Error && !signal.aborted ? reason.message : tr('谱面读取超时，请重试。');
   } finally {
     clearTimeout(timeout);
     if (current === generation) pending.value = false;
@@ -145,41 +148,41 @@ onBeforeUnmount(() => {
       v-if="surfaceStyle === 'glass' && !pending && !error"
       class="game-preview-glass-controls"
       role="group"
-      aria-label="音符流速，数字越大音符越快，音乐速度和判定时间不变"
+      :aria-label="tr('音符流速，数字越大音符越快，音乐速度和判定时间不变')"
     >
       <GlisseControl
         v-model="previewSpeed"
         kind="select"
-        label="音符流速"
+        :label="tr('音符流速')"
         :items="speedOptions"
         class="game-preview-flow-select"
       />
       <GlisseControl
         kind="button"
-        label="重置流速"
+        :label="tr('重置流速')"
         icon="refresh"
         :disabled="previewSpeed === 1"
         @activate="previewSpeed = 1"
       />
     </div>
     <div v-if="pending" class="game-preview-state" role="status">
-      <AppIcon name="music" :size="32" /><span>正在读取谱面</span
+      <AppIcon name="music" :size="32" /><span>{{ tr('正在读取谱面') }}</span
       ><span class="game-loading-stars" aria-hidden="true">✦ ✦ ✦ ✦</span>
     </div>
     <div v-else-if="error" class="game-preview-state" role="status">
       <AppIcon name="info" :size="28" />
       <p>{{ error }}</p>
-      <UiButton class="btn btn-sm" @click="load">重新读取</UiButton>
+      <UiButton class="btn btn-sm" @click="load">{{ tr('重新读取') }}</UiButton>
     </div>
     <GlisseSurface
       v-if="surfaceStyle === 'glass'"
       v-model:open="sourceOpen"
       kind="dialog"
-      title="下载这份源码？"
-      description="下载当前版本的前端源码 ZIP，包含 AGPL 前端和 GPL 纵向渲染器。"
+      :title="tr('下载这份源码？')"
+      :description="tr('下载当前版本的前端源码 ZIP，包含 AGPL 前端和 GPL 纵向渲染器。')"
     >
-      <UiButton type="button" @click="sourceOpen = false">取消</UiButton>
-      <UiButton type="button" variant="filled" @click="downloadSource">下载</UiButton>
+      <UiButton type="button" @click="sourceOpen = false">{{ tr('取消') }}</UiButton>
+      <UiButton type="button" variant="filled" @click="downloadSource">{{ tr('下载') }}</UiButton>
     </GlisseSurface>
   </div>
 </template>

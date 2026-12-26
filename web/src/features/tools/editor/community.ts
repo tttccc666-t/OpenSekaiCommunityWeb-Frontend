@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Target } from '../../publishing/replacement';
 import type { ZipSettings } from '../downloads';
@@ -88,37 +89,61 @@ export function syncDetails(
 }
 
 // Only read conventional files in one folder, never a path or URL supplied by the manifest.
-export async function readPackage(file: File, signal: AbortSignal) {
+export async function readPackage(file: File, signal: AbortSignal, reviewed?: Target['fields']) {
   const zip = await openZip(file, signal);
   let data: unknown;
   const text = await (await zip.get('manifest.json', 'application/json')).text();
   try {
     data = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch {
-    throw Error('无法解析 manifest.json。');
+    throw Error(tr('无法解析 manifest.json。'));
   }
   if (!data || typeof data !== 'object' || Array.isArray(data))
-    throw Error('谱面包清单格式不正确。');
+    throw Error(tr('谱面包清单格式不正确。'));
   const manifest = data as Record<string, unknown>;
+  if (reviewed) {
+    const {
+      difficulty,
+      title,
+      scoreTitle,
+      playLevel,
+      isPlus,
+      composer,
+      singer,
+      lyricist,
+      arranger,
+    } = reviewed;
+    Object.assign(manifest, {
+      musicDifficultyType: difficulty,
+      title,
+      scoreTitle,
+      playLevel,
+      isPlus,
+      composer,
+      singer,
+      lyricist,
+      arranger,
+    });
+  }
   function field(key: string, max = 128) {
     const value = manifest[key] ?? '';
     if (typeof value !== 'string' || Array.from(value).length > max)
-      throw Error('清单字段无效：' + key);
+      throw Error(tr('清单字段无效：') + key);
     return value;
   }
   function seconds(key: string) {
     const n = manifest[key] ?? 0;
     if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 86400)
-      throw Error('清单时间无效：' + key);
+      throw Error(tr('清单时间无效：') + key);
     return n;
   }
   function media(pattern: RegExp, label: string) {
     const matches = zip.names.filter((x) => pattern.test(x));
-    if (matches.length !== 1) throw Error('谱面包需包含且仅包含一个' + label + '。');
+    if (matches.length !== 1) throw Error(tr('谱面包需包含且仅包含一个') + label + '。');
     return matches[0];
   }
-  const audioName = media(/^audio\.(mp3|wav|ogg)$/, '音频');
-  const coverName = media(/^jacket\.(jpe?g|png)$/, '封面');
+  const audioName = media(/^audio\.(mp3|wav|ogg)$/, tr('音频'));
+  const coverName = media(/^jacket\.(jpe?g|png)$/, tr('封面'));
   const filler = seconds('fillerSec'),
     title = field('title'),
     composer = field('composer'),
@@ -126,6 +151,7 @@ export async function readPackage(file: File, signal: AbortSignal) {
   const level = manifest.playLevel,
     difficulty = field('musicDifficultyType').toLowerCase();
   if (
+    (manifest.isPlus !== undefined && typeof manifest.isPlus !== 'boolean') ||
     !title.trim() ||
     typeof level !== 'number' ||
     !Number.isSafeInteger(level) ||
@@ -133,10 +159,10 @@ export async function readPackage(file: File, signal: AbortSignal) {
     level > 2147483647 ||
     !difficulties.some((d) => d === difficulty)
   )
-    throw Error('请检查清单的曲名、难度和定数。');
+    throw Error(tr('请检查清单的曲名、难度和定数。'));
   const scoreFile = await zip.get('score.json', 'application/json');
   const source = await readChart(scoreFile);
-  if (source.kind !== 'Maker JSON') throw Error('社区 ZIP 中的 score.json 应为 Maker 格式。');
+  if (source.kind !== 'Maker JSON') throw Error(tr('社区 ZIP 中的 score.json 应为 Maker 格式。'));
   // Maker timestamps are relative to the score origin. The editor clock uses milliseconds
   // subtracted from beat time, whereas the app adds fillerSec seconds to it.
   const chart = asEditorChart({
@@ -177,6 +203,7 @@ export async function readPackage(file: File, signal: AbortSignal) {
     description: field('description', 2000),
     difficulty,
     level,
+    isPlus: manifest.isPlus === true,
     previewStartSec: manifest.previewStartTimeSec == null ? null : seconds('previewStartTimeSec'),
     choice: 'none',
     cover,

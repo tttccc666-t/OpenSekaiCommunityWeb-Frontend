@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
@@ -18,7 +19,9 @@ function bounded<T>(
     const abort = () => finish(() => reject(new DOMException('Request aborted', 'AbortError')));
     const timer = setTimeout(() => {
       finish(() =>
-        reject(new RequestError('请求超时，请重新加载资料确认保存结果。', 0, 'REQUEST_TIMEOUT')),
+        reject(
+          new RequestError(tr('请求超时，请重新加载资料确认保存结果。'), 0, 'REQUEST_TIMEOUT'),
+        ),
       );
       controller.abort();
     }, milliseconds);
@@ -88,13 +91,13 @@ export function profileImageRequest(
     };
     xhr.onerror = () =>
       finish(() =>
-        reject(new RequestError('网络连接中断，图片可能已保存。请先重新加载资料确认。', 0)),
+        reject(new RequestError(tr('网络连接中断，图片可能已保存。请先重新加载资料确认。'), 0)),
       );
     xhr.ontimeout = () =>
       finish(() =>
         reject(
           new RequestError(
-            '图片保存超时，请先重新加载资料确认，不要连续重复上传。',
+            tr('图片保存超时，请先重新加载资料确认，不要连续重复上传。'),
             0,
             'REQUEST_TIMEOUT',
           ),
@@ -107,8 +110,8 @@ export function profileImageRequest(
           reject(
             new RequestError(
               xhr.status === 413
-                ? '图片超过服务器接收限制，请尝试缩小后上传。'
-                : '服务器暂未返回有效结果，请重新加载资料确认。',
+                ? tr('图片超过服务器接收限制，请尝试缩小后上传。')
+                : tr('服务器暂未返回有效结果，请重新加载资料确认。'),
               xhr.status,
             ),
           );
@@ -121,7 +124,7 @@ export function profileImageRequest(
               new RequestError(
                 typeof body?.error?.message === 'string'
                   ? body.error.message
-                  : '图片保存未完成，请重试。',
+                  : tr('图片保存未完成，请重试。'),
                 xhr.status,
                 typeof body?.error?.code === 'string' ? body.error.code : undefined,
               ),
@@ -130,13 +133,13 @@ export function profileImageRequest(
           }
           resolve(body.data);
         } catch {
-          reject(new RequestError('响应数据不完整，请先重新加载资料确认。', xhr.status));
+          reject(new RequestError(tr('响应数据不完整，请先重新加载资料确认。'), xhr.status));
         }
       });
     try {
       xhr.send(file);
     } catch {
-      finish(() => reject(new RequestError('图片暂时无法上传，请重试。', 0)));
+      finish(() => reject(new RequestError(tr('图片暂时无法上传，请重试。'), 0)));
     }
   });
 }
@@ -172,11 +175,11 @@ export function useProfile() {
   async function failure(reason: unknown, own: number, marker: string, signal: AbortSignal) {
     if (disposed || own !== generation || marker !== identity()) return;
     error.value = signal.aborted
-      ? '请求已中断，请先重新加载资料确认保存结果。'
+      ? tr('请求已中断，请先重新加载资料确认保存结果。')
       : reason instanceof RequestError ||
           (reason instanceof Error && /格式异常/.test(reason.message))
         ? reason.message
-        : '个人资料暂时不可用，请稍后重试。';
+        : tr('个人资料暂时不可用，请稍后重试。');
     if (reason instanceof RequestError && [401, 403, 419].includes(reason.status))
       await account.refresh();
   }
@@ -260,7 +263,7 @@ export function useProfile() {
       marker = identity();
     busy.value = true;
     error.value = '';
-    stage.value = '正在校验图片';
+    stage.value = tr('正在校验图片');
     progress.value = 0;
     try {
       const hash = await bounded(request, 20000, async () =>
@@ -270,7 +273,7 @@ export function useProfile() {
         ).join(''),
       );
       if (!current(own, marker, request.signal)) return false;
-      stage.value = '正在上传图片';
+      stage.value = tr('正在上传图片');
       const result = parseEditableProfile(
         await bounded(request, 125000, () =>
           profileImageRequest(

@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onScopeDispose, readonly, ref, shallowRef, watch } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
@@ -78,11 +79,11 @@ export function useSocialOwner() {
     } catch (reason) {
       if (!disposed && own === generation && (!request.signal.aborted || timedOut)) {
         error.value = timedOut
-          ? '请求超时，请刷新状态确认结果后再操作。'
+          ? tr('请求超时，请刷新状态确认结果后再操作。')
           : reason instanceof RequestError ||
               (reason instanceof Error && /格式异常/.test(reason.message))
             ? reason.message
-            : '消息服务暂时不可用，请稍后重试。';
+            : tr('消息服务暂时不可用，请稍后重试。');
         if (reason instanceof RequestError && [401, 419].includes(reason.status)) {
           void account.refresh();
         }
@@ -156,12 +157,12 @@ export function useInbox() {
         id === undefined || item.id === id ? { ...item, isRead: true } : item,
       ),
     };
-    owner.notice.value = '已标记为已读。';
+    owner.notice.value = tr('已标记为已读。');
     if (snapshot.filter === 'unread') {
       const refreshed = await load(snapshot.page, snapshot.filter);
       owner.notice.value = refreshed
-        ? '已标记为已读。'
-        : '已标记为已读；列表暂未刷新，可稍后重新加载。';
+        ? tr('已标记为已读。')
+        : tr('已标记为已读；列表暂未刷新，可稍后重新加载。');
     }
     return true;
   }
@@ -230,7 +231,7 @@ export function useFollowing() {
     );
     if (next) {
       result.value = next;
-      owner.notice.value = next.following ? '已关注这位谱师。' : '已取消关注。';
+      owner.notice.value = next.following ? tr('已关注这位谱师。') : tr('已取消关注。');
     }
     return next;
   }

@@ -1,3 +1,4 @@
+import { locale, tr } from '../../i18n';
 import type { LocationQuery } from 'vue-router';
 import { eventMode } from './eventProfile';
 import type { CommunityResource, EventPhase, ListFilter } from './types';
@@ -43,10 +44,18 @@ export function listQuery(
   return query;
 }
 export const phaseLabel: Record<EventPhase, string> = {
-  upcoming: '即将开始',
-  active: '进行中',
-  ended: '已结束',
-  unknown: '时间待定',
+  get upcoming() {
+    return tr('即将开始');
+  },
+  get active() {
+    return tr('进行中');
+  },
+  get ended() {
+    return tr('已结束');
+  },
+  get unknown() {
+    return tr('时间待定');
+  },
 };
 export function dateText(value: string, includeTime = false): string {
   // Legacy timestamps are Shanghai wall time. Never reinterpret them in a visitor's time zone.
@@ -55,7 +64,7 @@ export function dateText(value: string, includeTime = false): string {
     /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/.exec(
       normalized,
     );
-  if (!parts) return '时间未提供';
+  if (!parts) return tr('时间未提供');
   const [year, month, day, hour, minute, second] = parts.slice(1).map((part) => Number(part ?? 0));
   if (
     !year ||
@@ -67,7 +76,7 @@ export function dateText(value: string, includeTime = false): string {
     minute! > 59 ||
     second! > 59
   )
-    return '时间未提供';
+    return tr('时间未提供');
   const timestamp = Date.parse(
     /^\d{4}-\d{2}-\d{2}$/.test(normalized)
       ? `${normalized}T00:00:00+08:00`
@@ -75,8 +84,8 @@ export function dateText(value: string, includeTime = false): string {
         ? `${normalized}+08:00`
         : normalized,
   );
-  if (!Number.isFinite(timestamp)) return '时间未提供';
-  return new Intl.DateTimeFormat('zh-CN', {
+  if (!Number.isFinite(timestamp)) return tr('时间未提供');
+  return new Intl.DateTimeFormat(locale.value, {
     timeZone: 'Asia/Shanghai',
     year: 'numeric',
     month: '2-digit',

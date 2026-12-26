@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { nextTick, ref, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
@@ -21,11 +23,11 @@ watch([() => props.active, () => props.marks.length], async ([index, count], [, 
 });
 </script>
 <template>
-  <aside aria-label="审核批注" class="review-panel">
+  <aside :aria-label="tr('审核批注')" class="review-panel">
     <header>
       <h3>
-        <AppIcon name="comment" :size="18" />审核批注
-        <small>{{ marks.length }}{{ editable ? ' / ' + maxAnnotations : ' 处' }}</small>
+        <AppIcon name="comment" :size="18" />{{ tr('审核批注') }}
+        <small>{{ marks.length }}{{ editable ? ' / ' + maxAnnotations : ' ' + tr('处') }}</small>
       </h3>
       <UiButton
         v-if="editable"
@@ -34,11 +36,11 @@ watch([() => props.active, () => props.marks.length], async ([index, count], [, 
         size="sm"
         variant="filled"
         @click="emit('finish')"
-        ><AppIcon name="check" :size="16" />完成</UiButton
+        ><AppIcon name="check" :size="16" />{{ tr('完成') }}</UiButton
       >
     </header>
     <p v-if="!marks.length" class="instruction">
-      在确认图上拖出矩形，填写这处的修改建议。可以标记多处，批注将随审核结果一起发送。
+      {{ tr('在确认图上拖出矩形，填写这处的修改建议。可以标记多处，批注将随审核结果一起发送。') }}
     </p>
     <ol v-else ref="list">
       <li v-for="(mark, index) in marks" :key="index" :class="{ selected: active === index }">
@@ -46,12 +48,12 @@ watch([() => props.active, () => props.marks.length], async ([index, count], [, 
           class="locate"
           type="button"
           :aria-current="active === index ? 'true' : undefined"
-          :aria-label="'定位批注 ' + (index + 1) + '：' + (mark.text || '待填写')"
+          :aria-label="tr('定位批注') + ' ' + (index + 1) + '：' + (mark.text || tr('待填写'))"
           @click="emit('select', index)"
         >
           <span>{{ index + 1 }}</span>
-          <strong v-if="editable && active === index">批注说明</strong>
-          <span v-else class="mark-text">{{ mark.text.trim() || '待填写批注' }}</span>
+          <strong v-if="editable && active === index">{{ tr('批注说明') }}</strong>
+          <span v-else class="mark-text">{{ mark.text.trim() || tr('待填写批注') }}</span>
           <AppIcon name="expand" :size="16" />
         </button>
         <div v-if="editable && active === index" class="editor">
@@ -59,14 +61,14 @@ watch([() => props.active, () => props.marks.length], async ([index, count], [, 
             :maxlength="maxAnnotationText"
             rows="3"
             :value="mark.text"
-            aria-label="批注说明"
-            placeholder="描述这里的问题或修改建议…"
+            :aria-label="tr('批注说明')"
+            :placeholder="tr('描述这里的问题或修改建议…')"
             @input="emit('edit', ($event.target as HTMLTextAreaElement).value)"
           ></textarea>
           <div>
             <small>{{ mark.text.length }} / {{ maxAnnotationText }}</small>
             <UiButton type="button" class="remove" size="sm" destructive @click="emit('remove')"
-              ><AppIcon name="trash" :size="15" />删除此处</UiButton
+              ><AppIcon name="trash" :size="15" />{{ tr('删除此处') }}</UiButton
             >
           </div>
         </div>

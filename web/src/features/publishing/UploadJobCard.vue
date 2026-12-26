@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
@@ -8,13 +10,27 @@ import type { UploadJob, UploadStatus } from './contract';
 defineProps<{ job: UploadJob; busy: boolean }>();
 defineEmits<{ action: [action: 'continue' | 'cancel' | 'retry' | 'dismiss', job: UploadJob] }>();
 const labels: Record<UploadStatus, string> = {
-  uploading: '接收文件',
-  pending: '队列中',
-  processing: '正在处理',
-  cancel_requested: '等待撤销',
-  done: '已发布',
-  failed: '处理失败',
-  cancelled: '已撤销',
+  get uploading() {
+    return tr('接收文件');
+  },
+  get pending() {
+    return tr('队列中');
+  },
+  get processing() {
+    return tr('正在处理');
+  },
+  get cancel_requested() {
+    return tr('等待撤销');
+  },
+  get done() {
+    return tr('已发布');
+  },
+  get failed() {
+    return tr('处理失败');
+  },
+  get cancelled() {
+    return tr('已撤销');
+  },
 };
 const icons: Record<UploadStatus, string> = {
   uploading: 'upload',
@@ -38,7 +54,7 @@ const size = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MiB`;
       <span class="upload-status">{{ labels[job.status] }}</span>
     </div>
     <div class="upload-job-stage">
-      <span>{{ job.stage || labels[job.status] }}</span
+      <span>{{ job.stage ? tr(job.stage) : labels[job.status] }}</span
       ><span v-if="['uploading', 'processing'].includes(job.status)"
         >{{ Math.floor(job.progress) }}%</span
       >
@@ -50,9 +66,9 @@ const size = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MiB`;
       :value="job.progress"
       :aria-label="`${job.fileName}：${labels[job.status]}`"
     />
-    <p v-if="job.error" class="upload-job-error">{{ job.error }}</p>
+    <p v-if="job.error" class="upload-job-error">{{ tr(job.error) }}</p>
     <p v-if="job.status === 'cancel_requested'" class="upload-job-hint">
-      后台正在安全停止；收到最终撤销状态前，请勿重复创建相同任务。
+      {{ tr('后台正在安全停止；收到最终撤销状态前，请勿重复创建相同任务。') }}
     </p>
     <div class="upload-job-actions">
       <UiLink
@@ -63,14 +79,15 @@ const size = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MiB`;
           path: '/chart-history',
           query: { id: job.chartId, revision: job.committedRevision },
         }"
-        ><AppIcon name="history" :size="16" />查看第 {{ job.committedRevision }} 版差异</UiLink
+        ><AppIcon name="history" :size="16" />{{ tr('查看第') }} {{ job.committedRevision }}
+        {{ tr('版差异') }}</UiLink
       >
       <UiLink
         v-else-if="job.status === 'done' && job.chartId"
         variant="filled"
         class="btn btn-primary btn-sm"
         :to="{ path: '/chart', query: { id: job.chartId } }"
-        ><AppIcon name="music" :size="16" />查看谱面</UiLink
+        ><AppIcon name="music" :size="16" />{{ tr('查看谱面') }}</UiLink
       >
       <UiButton
         v-if="job.status === 'uploading'"
@@ -79,7 +96,7 @@ const size = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MiB`;
         @click="$emit('action', 'continue', job)"
       >
         <AppIcon name="upload" :size="15" />{{
-          job.bytesReceived === job.bytesTotal ? '继续入队' : '继续传输'
+          job.bytesReceived === job.bytesTotal ? tr('继续入队') : tr('继续传输')
         }}
       </UiButton>
       <UiButton
@@ -88,7 +105,7 @@ const size = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MiB`;
         :disabled="busy"
         @click="$emit('action', 'retry', job)"
       >
-        <AppIcon name="shuffle" :size="15" />重试处理
+        <AppIcon name="shuffle" :size="15" />{{ tr('重试处理') }}
       </UiButton>
       <UiButton
         v-if="job.canCancel"
@@ -96,7 +113,7 @@ const size = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MiB`;
         :disabled="busy"
         @click="$emit('action', 'cancel', job)"
       >
-        <AppIcon name="close" :size="15" />撤销
+        <AppIcon name="close" :size="15" />{{ tr('撤销') }}
       </UiButton>
       <UiButton
         v-if="job.canDismiss"
@@ -104,7 +121,7 @@ const size = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MiB`;
         :disabled="busy"
         @click="$emit('action', 'dismiss', job)"
       >
-        <AppIcon name="close" :size="15" />关闭记录
+        <AppIcon name="close" :size="15" />{{ tr('关闭记录') }}
       </UiButton>
     </div>
   </article>

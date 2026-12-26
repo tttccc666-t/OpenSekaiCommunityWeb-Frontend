@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { surfaceStyle } from '../../lib/preferences';
@@ -103,10 +105,10 @@ onBeforeUnmount(stop);
           class="loading loading-spinner loading-xs"
         /><AppIcon v-else name="refresh" :size="16" />{{
           active
-            ? '后台重绘中'
+            ? tr('后台重绘中')
             : render.job.value?.status === 'failed' && render.job.value.canRetry
-              ? '重试确认图'
-              : '重绘确认图'
+              ? tr('重试确认图')
+              : tr('重绘确认图')
         }}
       </UiButton>
       <UiButton
@@ -118,16 +120,16 @@ onBeforeUnmount(stop);
           status();
         "
       >
-        查看状态
+        {{ tr('查看状态') }}
       </UiButton>
     </div>
     <div v-if="expanded" class="chart-render-status" role="status" aria-live="polite">
       <b v-if="render.job.value">{{ renderLabels[render.job.value.status] }}</b>
       <p v-if="render.job.value?.status === 'failed'">{{ renderProblem(render.job.value) }}</p>
-      <p v-else-if="active">在后台独立处理，可以离开页面。完成前保留原确认图。</p>
-      <p v-else-if="render.job.value?.status === 'done'">新的确认图已保存。</p>
+      <p v-else-if="active">{{ tr('在后台独立处理，可以离开页面。完成前保留原确认图。') }}</p>
+      <p v-else-if="render.job.value?.status === 'done'">{{ tr('新的确认图已保存。') }}</p>
       <p v-else-if="!render.busy.value && !render.error.value">
-        尚无重绘任务。新请求不会覆盖原文件。
+        {{ tr('尚无重绘任务。新请求不会覆盖原文件。') }}
       </p>
       <p v-if="render.error.value" role="alert" class="chart-render-error">
         {{ render.error.value }}

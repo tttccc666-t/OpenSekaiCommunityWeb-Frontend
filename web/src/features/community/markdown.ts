@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import createDOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { safeMarkdownImage, safeWebUrl } from './urls';
@@ -40,7 +41,7 @@ export function renderMarkdown(
   source: string,
   browserWindow: Window & typeof globalThis = window,
 ): string {
-  if (source.length > 500_000) throw new Error('正文较长，暂时无法安全显示。');
+  if (source.length > 500_000) throw new Error(tr('正文较长，暂时无法安全显示。'));
   const purifier = createDOMPurify(browserWindow);
   const html = marked.parse(source, { async: false, gfm: true, breaks: false });
   const fragment = purifier.sanitize(html, {
@@ -62,11 +63,14 @@ export function renderMarkdown(
     } else if (safeWebUrl(src, true)) {
       const link = browserWindow.document.createElement('a');
       link.setAttribute('href', src);
-      link.textContent = `查看外部图片${image.getAttribute('alt') ? `：${image.getAttribute('alt')}` : ''}`;
+      link.textContent = tr(
+        '查看外部图片{0}',
+        image.getAttribute('alt') ? `：${image.getAttribute('alt')}` : '',
+      );
       image.replaceWith(link);
     } else {
       image.replaceWith(
-        browserWindow.document.createTextNode(image.getAttribute('alt') || '图片不可用'),
+        browserWindow.document.createTextNode(image.getAttribute('alt') || tr('图片不可用')),
       );
     }
   }

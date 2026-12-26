@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 
 import { computed, ref, watch } from 'vue';
@@ -20,7 +22,7 @@ watch(
 );
 function go(target: number) {
   if (!isPageTarget(target, props.pages)) {
-    validation.value = `请输入 1–${props.pages} 之间的整数页码。`;
+    validation.value = tr('请输入 1–{0} 之间的整数页码。', props.pages);
     return;
   }
   validation.value = '';
@@ -34,7 +36,7 @@ function go(target: number) {
         <UiButton
           class="btn btn-square"
           :disabled="page <= 1 || pending"
-          aria-label="上一页"
+          :aria-label="tr('上一页')"
           @click="go(page - 1)"
         >
           <AppIcon name="arrow" class="rotate-arrow" />
@@ -49,7 +51,7 @@ function go(target: number) {
             class="btn btn-square"
             :class="{ 'btn-primary': item === page }"
             :aria-current="item === page ? 'page' : undefined"
-            :aria-label="`第 ${item} 页`"
+            :aria-label="tr('第 {0} 页', item)"
             :disabled="pending"
             @click="go(item)"
           >
@@ -59,7 +61,7 @@ function go(target: number) {
         <UiButton
           class="btn btn-square"
           :disabled="page >= pages || pending"
-          aria-label="下一页"
+          :aria-label="tr('下一页')"
           @click="go(page + 1)"
         >
           <AppIcon name="arrow" />
@@ -67,14 +69,14 @@ function go(target: number) {
       </nav>
       <form class="page-jump" @submit.prevent="go(jump)">
         <label
-          >跳至
+          >{{ tr('跳至') }}
           <GlisseControl
             v-if="surfaceStyle === 'glass'"
             v-model="jump"
             kind="input"
             type="number"
             class="glass-page-target"
-            label="目标页码"
+            :label="tr('目标页码')"
             :min="1"
             :max="pages"
             :step="1"
@@ -88,10 +90,12 @@ function go(target: number) {
             :max="pages"
             step="1"
             required
-            aria-label="目标页码"
+            :aria-label="tr('目标页码')"
             :disabled="pending" /></label
-        ><span>/ {{ pages }} 页</span
-        ><UiButton class="btn btn-ghost" type="submit" :disabled="pending">前往</UiButton>
+        ><span>/ {{ pages }} {{ tr('页') }}</span
+        ><UiButton class="btn btn-ghost" type="submit" :disabled="pending">{{
+          tr('前往')
+        }}</UiButton>
       </form>
     </div>
     <p v-if="validation" class="inline-error" role="alert">{{ validation }}</p>

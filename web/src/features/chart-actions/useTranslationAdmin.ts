@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { readonly, shallowRef, watch } from 'vue';
 import { postJson, readJson } from '../../lib/http';
 import { useSocialOwner } from '../social/useSocial';
@@ -39,7 +40,7 @@ const int = (value: unknown, min = 0): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value >= min;
 const text = (value: unknown): value is string => typeof value === 'string';
 function invalid(): never {
-  throw new Error('译名审核数据格式异常，请重新加载。');
+  throw new Error(tr('译名审核数据格式异常，请重新加载。'));
 }
 export function parseTranslationPage(
   value: unknown,
@@ -158,7 +159,7 @@ export function useTranslationAdmin() {
         invalid();
       return { chartId: expectedChartId, replayed: value.replayed };
     });
-    if (ack) owner.notice.value = '译名审核结果已保存，相关用户将收到站内消息。';
+    if (ack) owner.notice.value = tr('译名审核结果已保存，相关用户将收到站内消息。');
     return ack;
   }
   return {

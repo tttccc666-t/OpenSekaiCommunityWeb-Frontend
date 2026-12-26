@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 
 import { ref, watch } from 'vue';
@@ -28,13 +30,18 @@ function add() {
 </script>
 <template>
   <form class="domain-form" @submit.prevent="add">
-    <h2><AppIcon name="shield" />添加邮箱域黑名单</h2>
+    <h2><AppIcon name="shield" />{{ tr('添加邮箱域黑名单') }}</h2>
     <p class="admin-muted">
-      同时匹配子域。规则会限制使用该域的账号登录与注册；不能影响自己、站长或无权管理的管理员。
+      {{
+        tr(
+          '同时匹配子域。规则会限制使用该域的账号登录与注册；不能影响自己、站长或无权管理的管理员。',
+        )
+      }}
     </p>
     <div class="admin-fields">
       <label
-        >邮箱域<input
+        >{{ tr('邮箱域')
+        }}<input
           v-model="domain"
           class="input"
           placeholder="spam.example"
@@ -42,7 +49,8 @@ function add() {
           required
           :disabled="busy" /></label
       ><label
-        >原因（可选）<input v-model="reason" class="input" maxlength="200" :disabled="busy"
+        >{{ tr('原因（可选）')
+        }}<input v-model="reason" class="input" maxlength="200" :disabled="busy"
       /></label>
     </div>
     <label class="domain-checkbox"
@@ -51,17 +59,17 @@ function add() {
         type="checkbox"
         class="checkbox checkbox-sm"
         :disabled="busy"
-      />同时封禁匹配的已有账号（默认不勾选）</label
+      />{{ tr('同时封禁匹配的已有账号（默认不勾选）') }}</label
     >
     <UiButton variant="filled" class="btn btn-primary" :disabled="busy">
-      <AppIcon name="plus" :size="16" />添加规则
+      <AppIcon name="plus" :size="16" />{{ tr('添加规则') }}
     </UiButton>
   </form>
   <div class="domain-list">
     <article v-for="item in items" :key="item.id" class="domain-record admin-record">
       <div>
         <h3>{{ item.domain }}</h3>
-        <p class="admin-muted">{{ item.reason || '未填写原因' }} · {{ item.createdAt }}</p>
+        <p class="admin-muted">{{ item.reason || tr('未填写原因') }} · {{ item.createdAt }}</p>
       </div>
       <UiButton
         v-if="confirm !== item.id"
@@ -69,18 +77,20 @@ function add() {
         :disabled="busy"
         @click="confirm = item.id"
       >
-        移出黑名单
+        {{ tr('移出黑名单') }}
       </UiButton>
       <div v-else class="domain-remove-confirm">
-        <p>移出规则不会解除账号已有的封禁。</p>
+        <p>{{ tr('移出规则不会解除账号已有的封禁。') }}</p>
         <div class="admin-action-wrap">
-          <UiButton class="btn btn-ghost" :disabled="busy" @click="confirm = null">取消</UiButton
+          <UiButton class="btn btn-ghost" :disabled="busy" @click="confirm = null">{{
+            tr('取消')
+          }}</UiButton
           ><UiButton
             class="btn btn-secondary"
             :disabled="busy"
             @click="emit('save', 'domain-remove', { domainId: item.id })"
           >
-            确认移出
+            {{ tr('确认移出') }}
           </UiButton>
         </div>
       </div>

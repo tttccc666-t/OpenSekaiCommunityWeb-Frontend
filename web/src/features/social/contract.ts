@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export interface InboxItem {
   id: number;
   type: string;
@@ -49,7 +50,7 @@ const integer = (value: unknown, minimum = 0): value is number =>
 const text = (value: unknown, maximum: number): value is string =>
   typeof value === 'string' && value.length <= maximum;
 function invalid(): never {
-  throw new Error('消息数据格式异常，请重新加载。');
+  throw new Error(tr('消息数据格式异常，请重新加载。'));
 }
 /** Defense in depth: even a malformed stored message can never navigate to an
  * action endpoint, another host, encoded redirect, or an unmigrated PHP page. */

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // EffectView::addNoteEffects dispatch, lifetimes from res/effect/0.
-// The web editor composites its own lightweight 2D primitives; no particle
-// atlas, external scene, timer or random state is required to scrub the chart.
+// The sheet is optional: use lightweight lights while loading or in simplified mode.
+import { holdContact, particleImpact } from './particleSheet';
 import { keyTint } from './noteSkins';
 import { clamp, type Key, type PreviewFrame, type TimedPoint } from './previewScore';
 import type { Ctx, Stage } from './stage';
@@ -115,6 +115,7 @@ export function aboveKeys(
   frame: PreviewFrame,
   anchors: TimedPoint[],
   light: boolean,
+  atlas?: HTMLImageElement,
 ) {
   const row = v.row(0),
     u = v.unit;
@@ -125,6 +126,10 @@ export function aboveKeys(
     const x = row.x(a.lane + a.width / 2),
       w = a.width * u;
     const t = frame.time - a.at;
+    if (atlas && !light) {
+      holdContact(c, atlas, a, x, w, u, Math.max(0, t));
+      continue;
+    }
     const tint = keyTint(a, true);
     glow(c, x, 0, w * 0.62, u * 0.5, tint, 0.64 + 0.12 * Math.cos(t * 4 * Math.PI));
     if (!light && t > 0.07) {
@@ -142,11 +147,15 @@ export function aboveKeys(
       }
     }
   }
-  for (const k of frame.effects) {
+  for (const k of frame.effects.slice(-56)) {
     const { p, relay } = k;
     const fx = impact(k, v.mirror);
     const age = Math.max(0, frame.time - p.at);
     const x = row.x(p.lane + p.width / 2);
+    if (atlas && !light) {
+      particleImpact(c, atlas, p, relay ? 'step' : k.hold ? 'hold' : 'tap', age, x, 0, u, v.mirror);
+      continue;
+    }
     if (fx.centered) {
       const t = clamp(age / (relay ? 0.3 : 0.35));
       glow(c, x, 0, u * 0.94, u * 0.68, fx.tint, 1 - age / 0.2);

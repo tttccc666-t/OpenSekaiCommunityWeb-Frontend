@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { ref, shallowRef, onBeforeUnmount, watch } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
@@ -13,7 +14,7 @@ function bounded<T>(
     const abort = () => finish(() => reject(new DOMException('Request aborted', 'AbortError')));
     const timer = setTimeout(() => {
       finish(() =>
-        reject(new RequestError('请求超时，请刷新确认操作结果。', 0, 'REQUEST_TIMEOUT')),
+        reject(new RequestError(tr('请求超时，请刷新确认操作结果。'), 0, 'REQUEST_TIMEOUT')),
       );
       controller.abort();
     }, milliseconds);
@@ -58,7 +59,7 @@ export function useTickets() {
   const message = (reason: unknown) =>
     reason instanceof RequestError || (reason instanceof Error && /格式异常/.test(reason.message))
       ? reason.message
-      : '工单服务暂时不可用，请稍后重试。';
+      : tr('工单服务暂时不可用，请稍后重试。');
   function reset() {
     generation++;
     controller?.abort();
@@ -99,7 +100,7 @@ export function useTickets() {
         data.value = value;
     } catch (reason) {
       if (!disposed && generation === own && identity() === ownerIdentity) {
-        error.value = signal.aborted ? '加载超时，请重新加载。' : message(reason);
+        error.value = signal.aborted ? tr('加载超时，请重新加载。') : message(reason);
         if (reason instanceof RequestError && [401, 403, 419].includes(reason.status))
           await account.refresh();
       }
@@ -115,7 +116,7 @@ export function useTickets() {
     const session = account.session.value;
     const ownerIdentity = identity();
     if (!session?.user) {
-      error.value = '请先登录。';
+      error.value = tr('请先登录。');
       return null;
     }
     controller?.abort();
@@ -144,7 +145,7 @@ export function useTickets() {
     } catch (reason) {
       if (!disposed && generation === own && identity() === ownerIdentity) {
         error.value = signal.aborted
-          ? '请求超时，工单可能已保存。请先刷新列表确认，不要重复发起新工单。'
+          ? tr('请求超时，工单可能已保存。请先刷新列表确认，不要重复发起新工单。')
           : message(reason);
         if (reason instanceof RequestError && [401, 403, 419].includes(reason.status))
           await account.refresh();

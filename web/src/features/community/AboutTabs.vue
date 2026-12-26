@@ -1,8 +1,11 @@
+<script setup lang="ts">
+import { tr } from '../../i18n';
+</script>
 <template>
-  <nav class="community-tabs" aria-label="关于社区">
-    <RouterLink to="/about" exact-active-class="current">关于社区</RouterLink>
-    <RouterLink to="/friends" exact-active-class="current">友情链接</RouterLink>
-    <RouterLink to="/sponsors" exact-active-class="current">赞助者</RouterLink>
+  <nav class="community-tabs" :aria-label="tr('关于社区')">
+    <RouterLink to="/about" exact-active-class="current">{{ tr('关于社区') }}</RouterLink>
+    <RouterLink to="/friends" exact-active-class="current">{{ tr('友情链接') }}</RouterLink>
+    <RouterLink to="/sponsors" exact-active-class="current">{{ tr('赞助者') }}</RouterLink>
   </nav>
 </template>
 <style scoped>

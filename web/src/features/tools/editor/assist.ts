@@ -1,10 +1,11 @@
+import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import { meterGrid, gridClock } from '../engine/timing';
 import { snapped, controls, moveBounds } from './roll';
 import { moveNote, type Note, type Point, type EditorChart } from './model';
 
 export function quantize(notes: Note[], chart: EditorChart, step: number) {
-  if (!Number.isInteger(step) || step < 1) throw Error('请先设置吸附精度。');
+  if (!Number.isInteger(step) || step < 1) throw Error(tr('请先设置吸附精度。'));
   const grid = meterGrid(chart.meters);
   const snap = <T extends Point>(p: T) => ({ ...p, tick: snapped(grid, p.tick, step) });
   return notes.map((n) => {
@@ -13,13 +14,13 @@ export function quantize(notes: Note[], chart: EditorChart, step: number) {
     const next = { ...start, steps: start.steps.map(snap), end: snap(start.end) };
     const pts = controls(next);
     if (pts.some((p, i) => i > 0 && p.tick <= pts[i - 1].tick))
-      throw Error('量化会使长按节点重叠。请改用更细的网格。');
+      throw Error(tr('量化会使长按节点重叠。请改用更细的网格。'));
     return next;
   });
 }
 export function nudge(notes: Note[], tick: number, lane: number) {
   const { dt, dl } = moveBounds(notes, tick, lane);
-  if (dt !== tick || dl !== lane) throw Error('已到达时间轴或轨道边界。');
+  if (dt !== tick || dl !== lane) throw Error(tr('已到达时间轴或轨道边界。'));
   return notes.map((n) => moveNote(n, dt, dl));
 }
 export type Finding = { tick: number; ids: string[]; message: string };
@@ -31,9 +32,21 @@ export function inspectScore(chart: EditorChart, duration?: number) {
     if (note.type === 'hold' && note.start_type === 'guide') continue;
     const end = note.type === 'hold' ? note.end : note;
     if (clock.seconds(note.tick) < -0.001)
-      found.push({ tick: note.tick, ids: [note.id], message: '早于音频起点' });
+      found.push({
+        tick: note.tick,
+        ids: [note.id],
+        get message() {
+          return tr('早于音频起点');
+        },
+      });
     if (duration != null && clock.seconds(end.tick) > duration + 0.05)
-      found.push({ tick: end.tick, ids: [note.id], message: '超出音频末尾' });
+      found.push({
+        tick: end.tick,
+        ids: [note.id],
+        get message() {
+          return tr('超出音频末尾');
+        },
+      });
     const points =
       note.type === 'hold'
         ? [
@@ -53,9 +66,16 @@ export function inspectScore(chart: EditorChart, duration?: number) {
     }
   }
   for (const [tick, { ids, conflict }] of slots) {
-    if (conflict) found.push({ tick, ids: [...new Set(ids)], message: '同一位置存在重叠音符' });
+    if (conflict)
+      found.push({
+        tick,
+        ids: [...new Set(ids)],
+        get message() {
+          return tr('同一位置存在重叠音符');
+        },
+      });
     if (ids.length >= 3)
-      found.push({ tick, ids: [...new Set(ids)], message: ids.length + ' 键同时判定' });
+      found.push({ tick, ids: [...new Set(ids)], message: ids.length + ' ' + tr('键同时判定') });
   }
   return found.sort((a, b) => a.tick - b.tick);
 }

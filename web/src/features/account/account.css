@@ -281,8 +281,36 @@
   color: color-mix(in srgb, var(--color-base-content) 55%, transparent);
   margin-top: 15px;
 }
+.account-artwork::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgb(10 12 27 / 76%) 0 39%, transparent 76%);
+  mask-image: linear-gradient(to right, #000 208px, rgb(0 0 0 / 48%) min(86%, 660px));
+}
+.account-artwork + .account-heading {
+  align-items: flex-start;
+  min-height: calc(var(--page-banner-height) - 92px);
+  margin-block-end: 0;
+  color: white;
+}
+.account-artwork + .account-heading > div {
+  text-shadow: 0 1px 5px rgb(0 0 0 / 68%);
+}
+.account-artwork + .account-heading .account-muted,
+.account-artwork + .account-heading .ui-link-content {
+  color: white;
+}
+.account-artwork + .account-heading :is(.btn, .ui-link) {
+  background: rgb(10 12 27 / 58%);
+  color: white;
+  border-radius: 100px;
+}
+.account-artwork + .account-heading .btn:hover {
+  background: rgb(10 12 27 / 76%);
+}
 .account-overview {
-  max-width: 1000px;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 20px;
   margin-bottom: 60px;
@@ -292,13 +320,17 @@
   align-items: center;
   gap: 20px;
 }
+.account-identity .public-avatar {
+  box-shadow:
+    0 0 0 3px var(--color-base-100),
+    0 4px 20px rgb(0 0 0 / 16%);
+}
 .account-identity-copy {
   min-width: 0;
 }
 .account-identity-copy h2 {
   overflow-wrap: anywhere;
-  font-size: 1.5625rem;
-  margin-top: 4px;
+  font-size: 1.75rem;
 }
 .account-identity-copy p {
   overflow-wrap: anywhere;
@@ -320,6 +352,11 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
+}
+.account-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .account-card-heading {
   display: flex;
@@ -369,9 +406,8 @@
 }
 .account-entry-copy {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 @keyframes account-enter {
   from {
@@ -405,6 +441,22 @@
   }
   .account-intro > .account-text-button {
     margin-top: 10px;
+  }
+}
+@media (max-width: 560px) {
+  .account-artwork + .account-heading {
+    min-height: calc(var(--page-banner-height) - 60px);
+  }
+  .account-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .account-heading > div {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .account-heading .account-muted {
+    max-width: 14em;
   }
 }
 @media (max-width: 520px) {

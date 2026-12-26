@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
@@ -56,10 +57,10 @@ export function useAdmin() {
       if (own !== generation || (signal.aborted && !timedOut)) return;
       result.value = null;
       error.value = timedOut
-        ? '加载超时，请重试。'
+        ? tr('加载超时，请重试。')
         : e instanceof Error
           ? e.message
-          : '暂时无法读取管理数据。';
+          : tr('暂时无法读取管理数据。');
       if (e instanceof RequestError && [401, 403, 419].includes(e.status)) void account.refresh();
     } finally {
       clearTimeout(timer);
@@ -91,21 +92,25 @@ export function useAdmin() {
         !Number.isSafeInteger(ack.id) ||
         typeof ack.replayed !== 'boolean'
       )
-        throw new Error('操作回执异常，请刷新确认结果，勿重复提交。');
+        throw new Error(tr('操作回执异常，请刷新确认结果，勿重复提交。'));
       notice.value =
         action === 'chart-review'
           ? ack.replayed
-            ? '举报已被处理，本次未重复执行。'
-            : '举报已处理，相关通知已发送。'
-          : '操作已保存。';
+            ? tr('举报已被处理，本次未重复执行。')
+            : tr('举报已处理，相关通知已发送。')
+          : action === 'listing-review' && fields.edits
+            ? ack.replayed
+              ? tr('这份申请已被处理，请查看最新状态。')
+              : tr('修改提议已发送，等待投稿人确认后上架。')
+            : tr('操作已保存。');
       return true;
     } catch (e) {
       if (own === generation && actor === identity()) {
         error.value = mutation.signal.aborted
-          ? '请求超时，请刷新确认结果，勿重复提交。'
+          ? tr('请求超时，请刷新确认结果，勿重复提交。')
           : e instanceof Error
             ? e.message
-            : '操作未完成，请重试。';
+            : tr('操作未完成，请重试。');
         if (e instanceof RequestError && [401, 403, 419].includes(e.status)) void account.refresh();
       }
       return false;

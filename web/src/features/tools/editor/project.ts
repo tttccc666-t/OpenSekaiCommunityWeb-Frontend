@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import { blankChart, readChart, writeMaker, writeSus, type Chart } from '../engine/timing';
 import { readMmws, writeMmws } from '../engine/mmws';
@@ -31,10 +32,16 @@ export async function openChart(file: File) {
 }
 
 export const formats = {
-  'pjsk.json': '工程 JSON · 保留编辑数据',
-  mmws: 'MMWS · 桌面制谱器',
-  sus: 'SUS · 交换谱面',
-  json: 'Maker JSON · 不含音频偏移',
+  'pjsk.json': tr('工程 JSON · 保留编辑数据'),
+  get mmws() {
+    return tr('MMWS · 桌面制谱器');
+  },
+  get sus() {
+    return tr('SUS · 交换谱面');
+  },
+  get json() {
+    return tr('Maker JSON · 不含音频偏移');
+  },
 };
 export type Format = keyof typeof formats;
 export function serialize(chart: EditorChart, format: Format) {

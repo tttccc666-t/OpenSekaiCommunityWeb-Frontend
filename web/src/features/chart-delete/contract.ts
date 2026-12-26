@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export interface DeletionJob {
   chartId: number;
   title: string;
@@ -32,7 +33,7 @@ const integer = (value: unknown, min = 0): value is number =>
 const text = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.length <= max && !/[\u0000-\u001f]/.test(value);
 function invalid(): never {
-  throw new Error('谱面删除数据格式异常，请刷新后确认。');
+  throw new Error(tr('谱面删除数据格式异常，请刷新后确认。'));
 }
 function job(value: unknown): value is DeletionJob {
   return (
@@ -101,23 +102,45 @@ export function parseDeletionPage(
   return value as unknown as DeletionPage;
 }
 export const deletionLabels = {
-  pending: '等待云端清理',
-  processing: '正在清理',
-  failed: '等待管理员处理',
-  done: '清理完成',
+  get pending() {
+    return tr('等待云端清理');
+  },
+  get processing() {
+    return tr('正在清理');
+  },
+  get failed() {
+    return tr('等待管理员处理');
+  },
+  get done() {
+    return tr('清理完成');
+  },
 } as const;
 export function deletionProblem(code: string): string {
   return (
     (
       {
-        STORAGE_KEYS_UNRESOLVED: '部分历史资源尚未迁移，请先核对云端迁移记录。',
-        STORAGE_CONFIG_CHANGED: '存储配置已改变，请核对原有 Bucket 和目录。',
-        CHART_CHANGED: '谱面记录已改变，为保护新版本资源已停止清理。',
-        INVALID_DELETE_SNAPSHOT: '清理快照不一致，需要管理员核对。',
-        CLEANUP_STORAGE_UNAVAILABLE: '云端暂时无法连接，请稍后重试。',
-        CLEANUP_RETRIES_EXHAUSTED: '自动重试已用尽，请核对后手动重试。',
-        DELETE_LEASE_LOST: '清理任务已由其他进程接管，请刷新查看。',
+        get STORAGE_KEYS_UNRESOLVED() {
+          return tr('部分历史资源尚未迁移，请先核对云端迁移记录。');
+        },
+        get STORAGE_CONFIG_CHANGED() {
+          return tr('存储配置已改变，请核对原有 Bucket 和目录。');
+        },
+        get CHART_CHANGED() {
+          return tr('谱面记录已改变，为保护新版本资源已停止清理。');
+        },
+        get INVALID_DELETE_SNAPSHOT() {
+          return tr('清理快照不一致，需要管理员核对。');
+        },
+        get CLEANUP_STORAGE_UNAVAILABLE() {
+          return tr('云端暂时无法连接，请稍后重试。');
+        },
+        get CLEANUP_RETRIES_EXHAUSTED() {
+          return tr('自动重试已用尽，请核对后手动重试。');
+        },
+        get DELETE_LEASE_LOST() {
+          return tr('清理任务已由其他进程接管，请刷新查看。');
+        },
       } as Record<string, string>
-    )[code] ?? '云端清理暂未完成，请管理员核对后重试。'
+    )[code] ?? tr('云端清理暂未完成，请管理员核对后重试。')
   );
 }

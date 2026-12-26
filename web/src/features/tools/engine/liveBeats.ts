@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 // Work on the onset list from the spectral worker. One point is a musical
 // boundary, not a note: moving it changes time on either side, never note ticks.
@@ -170,12 +171,12 @@ function fillMissing(points: Beat[]) {
   }
 }
 function checkLength(size: number) {
-  if (size > MAX_BEATS) throw Error('拍点数量过多，请降低参考 BPM 或缩短音频。');
+  if (size > MAX_BEATS) throw Error(tr('拍点数量过多，请降低参考 BPM 或缩短音频。'));
 }
 
 export function trackLive(hits: Attack[], duration: number, source: Chart, hint?: number) {
   const events = usable(hits, duration);
-  if (events.length < 4) throw Error('起音不足，可改用手动校准。');
+  if (events.length < 4) throw Error(tr('起音不足，可改用手动校准。'));
   const bars = meterGrid(source.meters),
     first = bars.atMeasure(0);
   const seed = ((60 / source.bpms[0].bpm) * first.beatLength) / ppq;
@@ -259,7 +260,7 @@ export function trackLive(hits: Attack[], duration: number, source: Chart, hint?
     period = clamp((period * (beat.next - tick)) / (tick - prev.tick), 0.08, 3);
   }
   checkLength(points.length);
-  if (points.length < 3) throw Error('节拍证据不足，请调整参考 BPM 或手动跟拍。');
+  if (points.length < 3) throw Error(tr('节拍证据不足，请调整参考 BPM 或手动跟拍。'));
   fillMissing(points);
   return points;
 }
@@ -287,7 +288,7 @@ export function refineGrid(hits: Attack[], duration: number, source: Chart) {
     tick = next;
   }
   if (closestBeat(points, 0, duration) < 0)
-    throw Error('谱面拍线都在音频范围外，请先校准偏移或选择自动逐拍识别。');
+    throw Error(tr('谱面拍线都在音频范围外，请先校准偏移或选择自动逐拍识别。'));
   return points.map((p, j) => {
     if (p.boundary || p.time < 0 || p.time >= duration) return p;
     const radius = Math.min(
@@ -388,7 +389,7 @@ export function liveChart(source: Chart, map: LiveMap): Chart {
     const a = keys[i - 1],
       b = keys[i];
     const bpm = +(((b.tick - a.tick) * 60) / (ppq * (b.time - a.time))).toFixed(8);
-    if (!Number.isFinite(bpm) || bpm <= 0) throw Error('相邻拍点间距异常，请重新校准。');
+    if (!Number.isFinite(bpm) || bpm <= 0) throw Error(tr('相邻拍点间距异常，请重新校准。'));
     if (bpms.at(-1)?.bpm !== bpm) bpms.push({ tick: a.tick, bpm });
   }
   const end = keys.at(-1)!.tick;

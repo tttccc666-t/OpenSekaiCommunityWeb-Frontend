@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { usePlaybackFocus } from '../../lib/playbackFocus';
 import AppIcon from '../../components/AppIcon.vue';
@@ -142,7 +144,8 @@ async function toggle() {
   try {
     await media.play();
   } catch {
-    if (attempt === playAttempt && !error.value) error.value = '音频暂时无法播放，请点播放重试。';
+    if (attempt === playAttempt && !error.value)
+      error.value = tr('音频暂时无法播放，请点播放重试。');
   } finally {
     if (attempt === playAttempt) waiting.value = false;
   }
@@ -170,8 +173,8 @@ function seekTo(value: number) {
 function failed() {
   paused();
   error.value = unsupported.value
-    ? '当前浏览器不支持此音频格式。'
-    : '音频资源暂时不可用，请点播放重试。';
+    ? tr('当前浏览器不支持此音频格式。')
+    : tr('音频资源暂时不可用，请点播放重试。');
 }
 function checkSupport() {
   unsupported.value = Boolean(props.mimeType && audio.value?.canPlayType(props.mimeType) === '');
@@ -325,7 +328,7 @@ onBeforeUnmount(() => {
     class="audio-bar"
     :class="{ expanded, 'has-error': !!error }"
     @keydown.esc="collapse"
-    aria-label="谱面音频试听"
+    :aria-label="tr('谱面音频试听')"
   >
     <audio
       ref="audio"
@@ -354,7 +357,7 @@ onBeforeUnmount(() => {
         kind="button"
         icon-only
         variant="filled"
-        :label="playing ? '暂停音频' : '播放音频'"
+        :label="playing ? tr('暂停音频') : tr('播放音频')"
         :icon="playing ? 'pause' : 'play'"
         :disabled="unsupported"
         :loading="waiting"
@@ -366,7 +369,7 @@ onBeforeUnmount(() => {
         type="button"
         class="audio-play"
         :disabled="unsupported"
-        :aria-label="playing ? '暂停音频' : '播放音频'"
+        :aria-label="playing ? tr('暂停音频') : tr('播放音频')"
         :aria-pressed="playing"
         @click="toggle"
       >
@@ -383,7 +386,7 @@ onBeforeUnmount(() => {
         type="button"
         class="audio-icon audio-step"
         :class="{ back: step < 0 }"
-        :aria-label="step < 0 ? '后退 10 秒' : '前进 10 秒'"
+        :aria-label="step < 0 ? tr('后退 10 秒') : tr('前进 10 秒')"
         :disabled="!ready || unsupported || duration === null"
         @click="skip(step)"
       >
@@ -415,7 +418,7 @@ onBeforeUnmount(() => {
         v-if="surfaceStyle === 'glass'"
         class="detail-audio-glass-range"
         kind="slider"
-        label="音频播放进度"
+        :label="tr('音频播放进度')"
         :model-value="Math.min(current, duration ?? current)"
         :min="0"
         :max="duration ?? 0"
@@ -435,7 +438,7 @@ onBeforeUnmount(() => {
         :max="duration ?? 0"
         step="0.1"
         :disabled="duration === null || !ready || unsupported"
-        aria-label="音频播放进度"
+        :aria-label="tr('音频播放进度')"
         :aria-valuetext="`${formatAudioTime(current)} / ${formatAudioTime(duration)}`"
         @input="seek"
         @keydown="seekWithKeyboard"
@@ -448,8 +451,8 @@ onBeforeUnmount(() => {
       class="audio-options"
       type="button"
       :aria-expanded="expanded"
-      aria-label="试听设置"
-      title="试听设置"
+      :aria-label="tr('试听设置')"
+      :title="tr('试听设置')"
       @click="expanded = !expanded"
     >
       <span>{{ formatAudioTime(current) }} / {{ formatAudioTime(duration) }}</span>
@@ -462,7 +465,7 @@ onBeforeUnmount(() => {
           class="detail-audio-glass-button"
           kind="button"
           icon-only
-          :label="silent ? '取消静音' : '静音音频'"
+          :label="silent ? tr('取消静音') : tr('静音音频')"
           :icon="silent ? 'volume-off' : 'volume'"
           :aria-pressed="silent"
           @activate="toggleMute"
@@ -471,25 +474,25 @@ onBeforeUnmount(() => {
           v-else
           type="button"
           class="audio-icon detail-audio-mute"
-          :aria-label="silent ? '取消静音' : '静音音频'"
+          :aria-label="silent ? tr('取消静音') : tr('静音音频')"
           :aria-pressed="silent"
           @click="toggleMute"
         >
           <AppIcon :name="silent ? 'volume-off' : 'volume'" :size="19" />
         </button>
         <label class="detail-audio-volume-label">
-          <span class="detail-audio-volume-caption">音量</span>
+          <span class="detail-audio-volume-caption">{{ tr('音量') }}</span>
           <GlisseControl
             v-if="surfaceStyle === 'glass'"
             class="detail-audio-glass-range"
             kind="slider"
-            label="音频音量"
+            :label="tr('音频音量')"
             :model-value="Math.round(volume * 100)"
             :min="0"
             :max="100"
             :step="1"
             :disabled="deviceVolume"
-            :aria-valuetext="silent ? '已静音' : `${Math.round(volume * 100)}%`"
+            :aria-valuetext="silent ? tr('已静音') : `${Math.round(volume * 100)}%`"
             @update:model-value="setVolumePercent"
           />
           <input
@@ -502,13 +505,13 @@ onBeforeUnmount(() => {
             max="100"
             step="1"
             :disabled="deviceVolume"
-            aria-label="音频音量"
-            :aria-valuetext="silent ? '已静音' : `${Math.round(volume * 100)}%`"
+            :aria-label="tr('音频音量')"
+            :aria-valuetext="silent ? tr('已静音') : `${Math.round(volume * 100)}%`"
             @input="changeVolume"
           />
         </label>
 
-        <output aria-live="off">{{ silent ? '静音' : `${Math.round(volume * 100)}%` }}</output>
+        <output aria-live="off">{{ silent ? tr('静音') : `${Math.round(volume * 100)}%` }}</output>
       </div>
       <div v-if="fillerSec > 0 || deviceVolume" class="audio-preferences">
         <label v-if="fillerSec > 0" class="detail-audio-preference"
@@ -516,16 +519,13 @@ onBeforeUnmount(() => {
             v-if="surfaceStyle === 'glass'"
             v-model="skipFiller"
             kind="switch"
-            label="跳过前置静音"
-          /><input
-            v-else
-            v-model="skipFiller"
-            class="checkbox checkbox-xs"
-            type="checkbox"
-          />跳过前置静音</label
+            :label="tr('跳过前置静音')"
+          /><input v-else v-model="skipFiller" class="checkbox checkbox-xs" type="checkbox" />{{
+            tr('跳过前置静音')
+          }}</label
         >
 
-        <p v-if="deviceVolume">此浏览器的音量由设备控制，请使用系统音量键。</p>
+        <p v-if="deviceVolume">{{ tr('此浏览器的音量由设备控制，请使用系统音量键。') }}</p>
       </div>
     </div>
     <slot name="close" />

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed } from 'vue';
 import { renderMarkdown } from './markdown';
 const props = defineProps<{ source: string }>();
@@ -6,7 +8,12 @@ const content = computed(() => {
   try {
     return { html: renderMarkdown(props.source), error: '' };
   } catch {
-    return { html: '', error: '正文暂时无法显示，请稍后重新加载。' };
+    return {
+      html: '',
+      get error() {
+        return tr('正文暂时无法显示，请稍后重新加载。');
+      },
+    };
   }
 });
 </script>

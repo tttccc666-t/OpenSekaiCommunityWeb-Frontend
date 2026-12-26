@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, ref, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import { accentPresets, contrast, parseAccent } from '../../lib/accent';
@@ -46,8 +48,8 @@ function pick(event: Event) {
 <template>
   <div class="accent-row">
     <div class="accent-copy">
-      <b id="accent-title">主题色</b>
-      <small>文字和按钮会随明暗模式调整颜色。</small>
+      <b id="accent-title">{{ tr('主题色') }}</b>
+      <small>{{ tr('文字和按钮会随明暗模式调整颜色。') }}</small>
     </div>
     <div role="radiogroup" aria-labelledby="accent-title" class="accent-swatches">
       <label
@@ -77,8 +79,13 @@ function pick(event: Event) {
     <div class="custom-wrap">
       <div class="custom-accent" :class="{ selected: custom, glass: surfaceStyle === 'glass' }">
         <label>
-          自定义
-          <input type="color" :value="current" aria-label="选择自定义主题色" @change="pick" />
+          {{ tr('自定义') }}
+          <input
+            type="color"
+            :value="current"
+            :aria-label="tr('选择自定义主题色')"
+            @change="pick"
+          />
         </label>
         <GlisseControl
           v-if="surfaceStyle === 'glass'"
@@ -88,7 +95,7 @@ function pick(event: Event) {
           :model-value="draft"
           spellcheck="false"
           autocomplete="off"
-          label="主题色十六进制色值"
+          :label="tr('主题色十六进制色值')"
           :aria-invalid="invalid"
           :aria-describedby="invalid ? 'accent-error' : undefined"
           @update:model-value="edit"
@@ -104,7 +111,7 @@ function pick(event: Event) {
           size="7"
           spellcheck="false"
           autocomplete="off"
-          aria-label="主题色十六进制色值"
+          :aria-label="tr('主题色十六进制色值')"
           :aria-invalid="invalid"
           :aria-describedby="invalid ? 'accent-error' : undefined"
           @input="edit(($event.target as HTMLInputElement).value)"
@@ -113,7 +120,9 @@ function pick(event: Event) {
           @keydown.esc.prevent.stop="restore"
         />
       </div>
-      <small v-if="invalid" id="accent-error" role="alert">请输入六位色值，如 #82E5B9。</small>
+      <small v-if="invalid" id="accent-error" role="alert">{{
+        tr('请输入六位色值，如 #82E5B9。')
+      }}</small>
     </div>
   </div>
 </template>

@@ -1,15 +1,16 @@
+import { tr } from '../../i18n';
 import { computed, onScopeDispose, ref, shallowRef } from 'vue';
 import type { EmailChallenge, EmailPurpose } from './contract';
 
 export function mailboxProblem(value: string, purpose: EmailPurpose): string {
   const email = value.trim().toLowerCase();
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    return '请填写有效的邮箱地址。';
+    return tr('请填写有效的邮箱地址。');
   const domain = email.split('@')[1]!;
   if (domain === 'noreply.github.com' || domain.endsWith('.noreply.github.com'))
-    return 'GitHub 隐私邮箱无法接收验证码，请使用账号已绑定的可收件邮箱。';
+    return tr('GitHub 隐私邮箱无法接收验证码，请使用账号已绑定的可收件邮箱。');
   if (purpose === 'register' && ['gmail.com', 'googlemail.com'].includes(domain))
-    return '注册暂不支持 Gmail，请使用其他可收件邮箱；QQ 邮箱通常收件更快。';
+    return tr('注册暂不支持 Gmail，请使用其他可收件邮箱；QQ 邮箱通常收件更快。');
   return '';
 }
 /** ACK-only cooldowns are per mailbox + purpose. Changing targets discards the

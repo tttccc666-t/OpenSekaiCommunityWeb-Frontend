@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import { drawArrow, drawCap, type Skin } from '../tools/editor/noteSkins';
 import { measureLines, quarter, type DrawNote, type Preview, type Timing } from './scoreDiff';
@@ -314,7 +315,7 @@ export function drawPreview(ctx: Ctx, skin: Skin, model: Preview, state: WindowS
   ctx.font = font(w < 450 ? 10 : 11);
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'center';
-  ctx.fillText('拍', views[0].left * 0.48, 11);
+  ctx.fillText(tr('拍'), views[0].left * 0.48, 11);
   for (const v of views) {
     for (let lane = 0; lane < 12; lane++) {
       if (v.lane < 15 && lane % 2 === 0) continue;

@@ -104,7 +104,7 @@
   gap: 6px;
   font-weight: 500;
 }
-.pulse-editor .release-dialog :is(input:not([hidden]), select, textarea) {
+.pulse-editor .release-dialog :is(input:not([hidden], [type='checkbox']), select, textarea) {
   width: 100%;
   min-height: 38px;
   max-width: 100%;
@@ -163,8 +163,61 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px 26px;
 }
+.release-credits {
+  grid-column: 1 / -1;
+  margin-top: -6px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
 .release-info {
   gap: 18px 24px;
+}
+.release-level {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.release-level > label:first-child {
+  flex: 1 1 122px;
+}
+.release-dialog .release-level .release-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 4px 4px 4px 9px;
+  border: 1px solid #535966;
+  border-radius: 6px;
+  background: #272b33;
+  font-size: 14px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  user-select: none;
+}
+.release-plus:has(input:checked) {
+  color: var(--aqua);
+}
+.release-dialog .release-level .release-plus:has(input:checked) {
+  border-color: #22b9ac;
+  background: #103838;
+}
+.pulse-editor .release-dialog .release-plus input[type='checkbox'] {
+  width: 16px;
+  min-height: 0;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  cursor: pointer;
+  accent-color: var(--aqua);
+}
+.release-plus-note {
+  color: #bdc9db;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: -6px;
 }
 .release-info label,
 .release-choices label {
@@ -393,7 +446,7 @@
   .release-dialog :is(label, .release-audio, footer) {
     font-size: 14px;
   }
-  .release-dialog :is(input:not([hidden]), select, textarea) {
+  .release-dialog :is(input:not([hidden], [type='checkbox']), select, textarea) {
     font-size: 16px;
     padding: 7px 8px;
   }
@@ -413,11 +466,22 @@
     grid-template-columns: 80px 1fr;
     gap: 12px;
   }
-  .release-info label:nth-child(-n + 2) {
+  .release-info {
+    display: contents;
+  }
+  .release-song .release-art {
+    grid-row: 1 / span 2;
+  }
+  .release-info > label:nth-child(-n + 2) {
+    grid-column: 2;
+  }
+  .release-info > label:nth-child(3),
+  .release-level {
     grid-column: 1/-1;
   }
-  .release-info {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  .release-info > label:nth-child(3),
+  .release-level > label:first-child {
+    grid-template-columns: minmax(3.3em, auto) minmax(0, 1fr);
     gap: 8px;
   }
   .pulse-editor .release-dialog fieldset textarea {

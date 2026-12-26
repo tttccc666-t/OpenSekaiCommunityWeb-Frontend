@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import EventFields from './EventFields.vue';
 import { useEventDraft } from './eventDraft';
 import UiButton from '../../components/UiButton.vue';
@@ -205,7 +207,7 @@ function remove() {
         ? {
             kind: 'modal',
             open,
-            label: `${item ? '编辑' : '新建'}${label}`,
+            label: `${item ? tr('编辑') : tr('新建')}${label}`,
             closeButton: false,
             dismissible: !saving,
           }
@@ -218,14 +220,18 @@ function remove() {
   >
     <header class="content-editor-heading">
       <div>
-        <h2 id="content-editor-title">{{ item ? '编辑' : '新建' }}{{ label }}</h2>
+        <h2 id="content-editor-title">{{ item ? tr('编辑') : tr('新建') }}{{ label }}</h2>
         <p class="content-muted">
-          {{ item ? `记录 #${item.id}，保存前会检查内容版本。` : '保存后将按当前展示设置发布。' }}
+          {{
+            item
+              ? tr('记录 #{0}，保存前会检查内容版本。', item.id)
+              : tr('保存后将按当前展示设置发布。')
+          }}
         </p>
       </div>
       <UiButton
         class="btn btn-ghost btn-square"
-        aria-label="关闭内容编辑"
+        :aria-label="tr('关闭内容编辑')"
         type="button"
         :disabled="saving"
         @click="closeEditor"
@@ -238,7 +244,7 @@ function remove() {
       <fieldset class="content-editor-fields" :disabled="locked">
         <template v-if="resource === 'announcements' || resource === 'events'">
           <label class="content-title"
-            >{{ resource === 'events' ? '活动标题' : '标题'
+            >{{ resource === 'events' ? tr('活动标题') : tr('标题')
             }}<input v-model="draft.title" class="input" maxlength="120" required
           /></label>
           <EventFields
@@ -255,14 +261,16 @@ function remove() {
           >
             <div class="content-field-pair">
               <label
-                >开始时间<input
+                >{{ tr('开始时间')
+                }}<input
                   v-model="draft.startsAt"
                   class="input"
                   type="datetime-local"
                   step="1"
                   required /></label
               ><label
-                >结束时间<input
+                >{{ tr('结束时间')
+                }}<input
                   v-model="draft.endsAt"
                   class="input"
                   type="datetime-local"
@@ -270,10 +278,12 @@ function remove() {
                   required
               /></label>
             </div>
-            <p class="content-muted">时间以北京时间（UTC+8）保存。活动结束前不会向成员展示结果。</p>
+            <p class="content-muted">
+              {{ tr('时间以北京时间（UTC+8）保存。活动结束前不会向成员展示结果。') }}
+            </p>
           </EventFields>
           <div class="content-markdown-toolbar">
-            <b>{{ resource === 'announcements' ? '公告正文' : '活动结果（可选）' }}</b
+            <b>{{ resource === 'announcements' ? tr('公告正文') : tr('活动结果（可选）') }}</b
             ><UiButton
               class="btn btn-ghost"
               type="button"
@@ -284,16 +294,16 @@ function remove() {
                 v-else
                 name="eye"
                 :size="17"
-              />{{ preview ? '继续编辑' : '预览 Markdown' }}
+              />{{ preview ? tr('继续编辑') : tr('预览 Markdown') }}
             </UiButton>
           </div>
           <div v-if="preview" class="content-markdown-preview">
             <SafeMarkdown v-if="markdown.trim()" :source="markdown" />
-            <p v-else class="content-muted">填写正文后即可预览。</p>
+            <p v-else class="content-muted">{{ tr('填写正文后即可预览。') }}</p>
           </div>
           <label v-else class="content-markdown-label"
             ><span class="sr-only">{{
-              resource === 'announcements' ? '公告正文' : '活动结果'
+              resource === 'announcements' ? tr('公告正文') : tr('活动结果')
             }}</span
             ><textarea
               v-if="resource === 'announcements'"
@@ -311,14 +321,17 @@ function remove() {
             />
           </label>
           <small class="content-muted"
-            >{{ markdown.length }} / 12000 · 支持标题、表格、列表和代码块。</small
+            >{{ markdown.length }} {{ tr('/ 12000 · 支持标题、表格、列表和代码块。') }}</small
           >
         </template>
         <template v-else>
-          <label>名称<input v-model="draft.name" class="input" maxlength="80" required /></label>
+          <label
+            >{{ tr('名称') }}<input v-model="draft.name" class="input" maxlength="80" required
+          /></label>
           <template v-if="resource === 'friends'"
             ><label
-              >网站地址<input
+              >{{ tr('网站地址')
+              }}<input
                 v-model="draft.url"
                 class="input"
                 type="url"
@@ -326,7 +339,8 @@ function remove() {
                 placeholder="https://"
                 required /></label
             ><label
-              >简介<textarea
+              >{{ tr('简介')
+              }}<textarea
                 v-model="draft.description"
                 class="textarea"
                 maxlength="300"
@@ -335,22 +349,25 @@ function remove() {
           ></template>
           <template v-else
             ><label
-              >致谢文字<textarea
+              >{{ tr('致谢文字')
+              }}<textarea
                 v-model="draft.displayText"
                 class="textarea"
                 maxlength="300"
                 rows="4"
               /></label
             ><label
-              >头像地址（可选）<input
+              >{{ tr('头像地址（可选）')
+              }}<input
                 v-model="draft.avatarUrl"
                 class="input"
                 maxlength="4096"
-                placeholder="HTTPS 图片地址或本站路径" /></label
+                :placeholder="tr('HTTPS 图片地址或本站路径')" /></label
           ></template>
           <div class="content-field-pair">
             <label
-              >排序<input
+              >{{ tr('排序')
+              }}<input
                 v-model.number="draft.sortOrder"
                 class="input"
                 type="number"
@@ -358,33 +375,32 @@ function remove() {
                 max="9999"
                 step="1"
                 required
-              /><small class="content-muted">数值越小，展示越靠前。</small></label
+              /><small class="content-muted">{{ tr('数值越小，展示越靠前。') }}</small></label
             ><label class="content-visible-switch"
-              ><input v-model="draft.visible" class="toggle toggle-primary" type="checkbox" /><span
-                >在公开页面展示</span
-              ></label
+              ><input
+                v-model="draft.visible"
+                class="toggle toggle-primary"
+                type="checkbox"
+              /><span>{{ tr('在公开页面展示') }}</span></label
             >
           </div>
         </template>
       </fieldset>
       <section v-if="confirmDelete && item" class="content-delete-confirm">
-        <h3>删除此{{ label }}？</h3>
+        <h3>{{ tr('删除此') }}{{ label }}？</h3>
         <p>
           {{
             resource === 'friends'
-              ? '友链将移出公开页面和当前列表。'
+              ? tr('友链将移出公开页面和当前列表。')
               : resource === 'events'
-                ? '活动及其报名记录将删除，无法撤销。'
-                : '此记录将被删除，无法撤销。'
+                ? tr('活动及其报名记录将删除，无法撤销。')
+                : tr('此记录将被删除，无法撤销。')
           }}
         </p>
         <label
-          ><input
-            v-model="confirmed"
-            class="checkbox"
-            type="checkbox"
-            :disabled="saving"
-          />我确认删除此记录</label
+          ><input v-model="confirmed" class="checkbox" type="checkbox" :disabled="saving" />{{
+            tr('我确认删除此记录')
+          }}</label
         >
         <div class="content-actions">
           <UiButton
@@ -393,7 +409,7 @@ function remove() {
             :disabled="saving"
             @click="confirmDelete = false"
           >
-            返回编辑</UiButton
+            {{ tr('返回编辑') }}</UiButton
           ><UiButton
             class="btn btn-error"
             destructive
@@ -401,7 +417,7 @@ function remove() {
             :disabled="saving || reviewing || !confirmed"
             @click="remove"
           >
-            确认删除
+            {{ tr('确认删除') }}
           </UiButton>
         </div>
       </section>
@@ -413,7 +429,7 @@ function remove() {
           class="btn btn-ghost"
           size="md"
           @click="eventForm?.review()"
-          ><AppIcon name="sparkles" :size="16" />查看 AI 草稿</UiButton
+          ><AppIcon name="sparkles" :size="16" />{{ tr('查看 AI 草稿') }}</UiButton
         >
         <UiButton
           v-if="item && !confirmDelete"
@@ -422,7 +438,7 @@ function remove() {
           :disabled="locked || reviewing"
           @click="confirmDelete = true"
         >
-          <ContentActionIcon name="trash" />删除</UiButton
+          <ContentActionIcon name="trash" />{{ tr('删除') }}</UiButton
         ><span class="content-editor-spacer" /><UiButton
           v-if="uncertain"
           class="btn btn-ghost"
@@ -430,7 +446,7 @@ function remove() {
           :disabled="saving"
           @click="emit('refresh')"
         >
-          刷新确认</UiButton
+          {{ tr('刷新确认') }}</UiButton
         ><UiButton
           v-else
           class="btn btn-ghost"
@@ -438,7 +454,7 @@ function remove() {
           :disabled="busy"
           @click="uploading ? cancelUpload() : closeEditor()"
         >
-          {{ uploading ? '停止上传' : '取消' }}</UiButton
+          {{ uploading ? tr('停止上传') : tr('取消') }}</UiButton
         ><UiButton
           variant="filled"
           v-if="!confirmDelete"
@@ -451,7 +467,13 @@ function remove() {
             v-if="saving && surfaceStyle !== 'glass'"
             class="loading loading-spinner loading-xs"
           /><AppIcon v-else name="check" :size="18" />{{
-            uploading ? '正在上传图片' : busy ? '正在保存' : uncertain ? '重试原提交' : '保存内容'
+            uploading
+              ? tr('正在上传图片')
+              : busy
+                ? tr('正在保存')
+                : uncertain
+                  ? tr('重试原提交')
+                  : tr('保存内容')
           }}
         </UiButton>
       </footer>

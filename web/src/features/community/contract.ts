@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { isChart } from '../catalog/contract';
 import type { CommunityResource, ResourceMap } from './types';
 import { safeWebUrl } from './urls';
@@ -96,6 +97,6 @@ export function parseCommunityResource<K extends CommunityResource>(
   resource: K,
   value: unknown,
 ): ResourceMap[K] {
-  if (!validators[resource](value)) throw new Error('社区内容格式异常，请稍后重试。');
+  if (!validators[resource](value)) throw new Error(tr('社区内容格式异常，请稍后重试。'));
   return value as ResourceMap[K];
 }

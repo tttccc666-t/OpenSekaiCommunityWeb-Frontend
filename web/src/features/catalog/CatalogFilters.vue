@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
@@ -12,7 +14,7 @@ const model = defineModel<CatalogFilter>({ required: true });
 const props = defineProps<{ applied: CatalogFilter }>();
 const emit = defineEmits<{
   submit: [];
-  remove: [key: 'q' | 'zone' | 'difficulty_mode' | 'sort'];
+  remove: [key: 'q' | 'zone' | 'difficulty_mode' | 'sort' | 'trait'];
   reset: [];
 }>();
 const dialog = ref<HTMLDialogElement>();
@@ -48,29 +50,46 @@ watch(
   { flush: 'sync' },
 );
 const sortLabels: Record<CatalogFilter['sort'], string> = {
-  new: '最新发布',
-  hot: '热度优先',
-  level_asc: '定数从低到高',
-  level_desc: '定数从高到低',
+  get new() {
+    return tr('最新发布');
+  },
+  get hot() {
+    return tr('热度优先');
+  },
+  get level_asc() {
+    return tr('定数从低到高');
+  },
+  get level_desc() {
+    return tr('定数从高到低');
+  },
 };
 const chips = computed(() => {
-  const active: { key: 'q' | 'zone' | 'difficulty_mode' | 'sort'; label: string }[] = [];
-  if (props.applied.q) active.push({ key: 'q', label: `搜索：${props.applied.q}` });
+  const active: { key: 'q' | 'zone' | 'difficulty_mode' | 'sort' | 'trait'; label: string }[] = [];
+  if (props.applied.q) active.push({ key: 'q', label: tr('搜索：{0}', props.applied.q) });
   if (props.applied.zone !== 'all')
     active.push({ key: 'zone', label: zoneLabels[props.applied.zone] });
   if (props.applied.difficulty_mode === 'type')
     active.push({ key: 'difficulty_mode', label: props.applied.difficulty.toUpperCase() });
-  if (props.applied.difficulty_mode === 'level')
+  if (props.applied.trait)
+    active.push({ key: 'trait', label: tr('配置：{0}', tr(props.applied.trait)) });
+  if (props.applied.difficulty_mode === 'level' || props.applied.difficulty_mode === 'estimate')
     active.push({
       key: 'difficulty_mode',
-      label: `定数 ${props.applied.level_min}–${props.applied.level_max}`,
+      label: tr(
+        props.applied.difficulty_mode === 'estimate' ? '估计难度 {0}–{1}' : '定数 {0}–{1}',
+        props.applied.level_min,
+        props.applied.level_max,
+      ),
     });
   if (props.applied.sort !== 'new')
     active.push({ key: 'sort', label: sortLabels[props.applied.sort] });
   return active;
 });
 const advancedCount = computed(
-  () => Number(props.applied.difficulty_mode !== 'none') + Number(props.applied.sort !== 'new'),
+  () =>
+    Number(props.applied.difficulty_mode !== 'none') +
+    Number(props.applied.sort !== 'new') +
+    Number(!!props.applied.trait),
 );
 function openDialog(event: MouseEvent) {
   opener = event.target instanceof Element ? event.target.closest<HTMLElement>('button') : null;
@@ -90,14 +109,14 @@ async function restoreFocus() {
 }
 function applyAdvanced() {
   if (
-    advanced.value.difficulty_mode === 'level' &&
+    (advanced.value.difficulty_mode === 'level' || advanced.value.difficulty_mode === 'estimate') &&
     (!Number.isInteger(advanced.value.level_min) ||
       !Number.isInteger(advanced.value.level_max) ||
       advanced.value.level_min < 1 ||
       advanced.value.level_max > MAX_CHART_LEVEL ||
       advanced.value.level_min > advanced.value.level_max)
   ) {
-    validation.value = `定数应为 1–${MAX_CHART_LEVEL} 的整数，最低定数不能大于最高定数。`;
+    validation.value = tr('定数应为 1–{0} 的整数，最低定数不能大于最高定数。', MAX_CHART_LEVEL);
     return;
   }
   model.value = { ...model.value, ...advanced.value, q: model.value.q, zone: model.value.zone };
@@ -125,7 +144,7 @@ onBeforeUnmount(() => {
     <GlisseControl
       v-if="surfaceStyle === 'glass'"
       kind="button"
-      label="筛选"
+      :label="tr('筛选')"
       icon="filter"
       class="catalog-glass-filter"
       aria-haspopup="dialog"
@@ -141,33 +160,33 @@ onBeforeUnmount(() => {
       :aria-expanded="dialogOpen"
       @click="openDialog"
     >
-      <AppIcon name="filter" />筛选
+      <AppIcon name="filter" />{{ tr('筛选') }}
       <span v-if="advancedCount" class="catalog-filter-count">{{ advancedCount }}</span>
     </button>
     <div class="catalog-filter-summary">
       <label class="catalog-zone-select">
-        <span class="sr-only">分区</span>
+        <span class="sr-only">{{ tr('分区') }}</span>
         <GlisseControl
           v-if="surfaceStyle === 'glass'"
           v-model="model.zone"
           kind="select"
-          label="分区"
+          :label="tr('分区')"
           :items="[
-            { value: 'all', label: '全部分区' },
-            { value: 'quality', label: '上架' },
-            { value: 'beginner', label: '未上架' },
-            { value: 'abstract', label: '仅抽象区' },
+            { value: 'all', label: tr('全部分区') },
+            { value: 'quality', label: tr('上架') },
+            { value: 'beginner', label: tr('未上架') },
+            { value: 'abstract', label: tr('仅抽象区') },
           ]"
           @update:model-value="emit('submit')"
         />
-        <select v-else v-model="model.zone" aria-label="分区" @change="emit('submit')">
-          <option value="all">全部分区</option>
-          <option value="quality">上架</option>
-          <option value="beginner">未上架</option>
-          <option value="abstract">仅抽象区</option>
+        <select v-else v-model="model.zone" :aria-label="tr('分区')" @change="emit('submit')">
+          <option value="all">{{ tr('全部分区') }}</option>
+          <option value="quality">{{ tr('上架') }}</option>
+          <option value="beginner">{{ tr('未上架') }}</option>
+          <option value="abstract">{{ tr('仅抽象区') }}</option>
         </select>
       </label>
-      <div class="catalog-applied-filters" aria-label="已应用的筛选">
+      <div class="catalog-applied-filters" :aria-label="tr('已应用的筛选')">
         <UiButton
           v-for="chip in chips"
           :key="chip.key"
@@ -175,13 +194,15 @@ onBeforeUnmount(() => {
           size="md"
           layout-class="catalog-glass-chip"
           class="catalog-filter-chip"
-          :aria-label="`移除筛选：${chip.label}`"
+          :aria-label="tr('移除筛选：{0}', chip.label)"
           @click="emit('remove', chip.key)"
         >
           <span>{{ chip.label }}</span
           ><AppIcon name="close" :size="14" />
         </UiButton>
-        <span v-if="!chips.length" class="catalog-default-summary">全部难度 · 最新发布</span>
+        <span v-if="!chips.length" class="catalog-default-summary">{{
+          tr('全部难度 · 最新发布')
+        }}</span>
         <UiButton
           v-else
           type="button"
@@ -189,7 +210,7 @@ onBeforeUnmount(() => {
           class="catalog-clear-filters"
           @click="emit('reset')"
         >
-          清除筛选
+          {{ tr('清除筛选') }}
         </UiButton>
       </div>
     </div>
@@ -198,7 +219,7 @@ onBeforeUnmount(() => {
     v-if="surfaceStyle === 'glass'"
     v-model:open="dialogOpen"
     :kind="mobile ? 'sheet' : 'modal'"
-    title="筛选谱面"
+    :title="tr('筛选谱面')"
     class="catalog-glisse-overlay"
   >
     <CatalogAdvancedForm
@@ -221,13 +242,13 @@ onBeforeUnmount(() => {
     <div class="catalog-dialog-surface">
       <header class="catalog-dialog-heading">
         <div>
-          <h2 id="catalog-filter-title">筛选谱面</h2>
-          <p>按难度和排序，找到下一首想玩的谱面。</p>
+          <h2 id="catalog-filter-title">{{ tr('筛选谱面') }}</h2>
+          <p>{{ tr('按难度和排序，找到下一首想玩的谱面。') }}</p>
         </div>
         <button
           class="btn btn-ghost btn-square"
           type="button"
-          aria-label="关闭筛选"
+          :aria-label="tr('关闭筛选')"
           @click="closeDialog"
         >
           <AppIcon name="close" />
@@ -286,6 +307,11 @@ onBeforeUnmount(() => {
 }
 .catalog-filter-summary {
   order: -1;
+  max-width: 100%;
+}
+.catalog-zone-select {
+  min-width: 0;
+  max-width: 100%;
 }
 @media (width < 960px) {
   .catalog-filter-summary {
@@ -310,6 +336,8 @@ onBeforeUnmount(() => {
 }
 .catalog-zone-select select {
   padding: 5px 26px 5px 12px;
+  min-width: 0;
+  text-overflow: ellipsis;
   max-width: 100%;
   cursor: pointer;
 }

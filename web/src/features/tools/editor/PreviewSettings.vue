@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import { tr } from '../../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { onMounted, ref } from 'vue';
 import Icon from './EditorIcon.vue';
 import Stepper from './Stepper.vue';
 import { spriteURL, type SkinId } from './noteSkins';
 
+defineProps<{ hasHands: boolean }>();
+const showHands = defineModel<boolean>('showHands', { required: true });
 const skin = defineModel<SkinId>('skin', { required: true });
 const speed = defineModel<number>('speed', { required: true });
 const laneOpacity = defineModel<number>('laneOpacity', { required: true });
@@ -26,8 +30,18 @@ const brightness = defineModel<number>('brightness', { required: true });
 const holdAlpha = defineModel<number>('holdAlpha', { required: true });
 const guideAlpha = defineModel<number>('guideAlpha', { required: true });
 const designs = [
-  { id: 'custom01', label: '经典' },
-  { id: 'custom02', label: '圆弧' },
+  {
+    id: 'custom01',
+    get label() {
+      return tr('经典');
+    },
+  },
+  {
+    id: 'custom02',
+    get label() {
+      return tr('圆弧');
+    },
+  },
 ] as const;
 const panel = ref<HTMLElement>();
 onMounted(() => panel.value?.focus({ preventScroll: true }));
@@ -36,19 +50,21 @@ onMounted(() => panel.value?.focus({ preventScroll: true }));
   <section
     ref="panel"
     class="preview-settings pulse-options"
-    aria-label="按键与预览设置"
+    :aria-label="tr('按键与预览设置')"
     tabindex="-1"
   >
     <header>
-      <strong>按键与预览</strong>
-      <button aria-label="关闭预览设置" @click="$emit('close')"><Icon name="close" /></button>
+      <strong>{{ tr('按键与预览') }}</strong>
+      <button :aria-label="tr('关闭预览设置')" @click="$emit('close')">
+        <Icon name="close" />
+      </button>
     </header>
-    <div class="skin-pair" role="group" aria-label="按键贴图">
+    <div class="skin-pair" role="group" :aria-label="tr('按键贴图')">
       <button
         v-for="choice in designs"
         :key="choice.id"
         :aria-pressed="skin === choice.id"
-        :aria-label="choice.label + '按键'"
+        :aria-label="choice.label + tr('按键')"
         @click="skin = choice.id"
       >
         <span aria-hidden="true">
@@ -57,66 +73,73 @@ onMounted(() => panel.value?.focus({ preventScroll: true }));
         {{ choice.label }}<Icon v-if="skin === choice.id" name="check" />
       </button>
     </div>
-    <Stepper v-model="speed" label="下落速度" :min="1" :max="12" :step="0.5" />
+    <Stepper v-model="speed" :label="tr('下落速度')" :min="1" :max="12" :step="0.5" />
+    <label v-if="hasHands">{{ tr('双色手序') }}<input v-model="showHands" type="checkbox" /></label>
     <label
-      >轨道不透明度
+      >{{ tr('轨道不透明度') }}
       <input
         v-model.number="laneOpacity"
         type="range"
         min="0"
         max="100"
-        aria-label="轨道不透明度"
+        :aria-label="tr('轨道不透明度')"
       />
       <output>{{ laneOpacity }}%</output>
     </label>
     <label
-      >上方遮挡<input
+      >{{ tr('上方遮挡')
+      }}<input
         v-model.number="laneCover"
         type="range"
         min="0"
         max="80"
-        aria-label="上方遮挡"
+        :aria-label="tr('上方遮挡')"
       /><output>{{ laneCover }}%</output></label
     >
     <label
-      >背景亮度<input
+      >{{ tr('背景亮度')
+      }}<input
         v-model.number="brightness"
         type="range"
         min="0"
         max="100"
-        aria-label="背景亮度"
+        :aria-label="tr('背景亮度')"
       /><output>{{ brightness }}%</output></label
     >
     <label
-      >长按不透明度<input
+      >{{ tr('长按不透明度')
+      }}<input
         v-model.number="holdAlpha"
         type="range"
         min="0"
         max="100"
-        aria-label="长按不透明度"
+        :aria-label="tr('长按不透明度')"
       /><output>{{ holdAlpha }}%</output></label
     >
     <label
-      >引导线不透明度<input
+      >{{ tr('引导线不透明度')
+      }}<input
         v-model.number="guideAlpha"
         type="range"
         min="0"
         max="100"
-        aria-label="引导线不透明度"
+        :aria-label="tr('引导线不透明度')"
       /><output>{{ guideAlpha }}%</output></label
     >
-    <label>分数与评级<input v-model="showScore" type="checkbox" /></label
-    ><label>生命条<input v-model="showLife" type="checkbox" /></label>
-    <label>同押连接线<input v-model="simultaneous" type="checkbox" /></label>
-    <label>连击数<input v-model="showCombo" type="checkbox" /></label>
-    <label>判定文字<input v-model="showPerfect" type="checkbox" /></label>
-    <label>滑键箭头动画<input v-model="flickAnimation" type="checkbox" /></label
-    ><label>长按动画<input v-model="holdAnimation" type="checkbox" /></label
-    ><label>击键特效<input v-model="effects" type="checkbox" /></label>
-    <label v-if="effects">精简击键特效<input v-model="simpleEffects" type="checkbox" /></label>
-    <label>暂停后回到播放起点<input v-model="rewindOnPause" type="checkbox" /></label>
-    <label>镜像预览<input v-model="mirror" type="checkbox" /></label>
-    <label>预览工具栏<input v-model="controls" type="checkbox" /></label>
+    <label>{{ tr('分数与评级') }}<input v-model="showScore" type="checkbox" /></label
+    ><label>{{ tr('生命条') }}<input v-model="showLife" type="checkbox" /></label>
+    <label>{{ tr('同押连接线') }}<input v-model="simultaneous" type="checkbox" /></label>
+    <label>{{ tr('连击数') }}<input v-model="showCombo" type="checkbox" /></label>
+    <label>{{ tr('判定文字') }}<input v-model="showPerfect" type="checkbox" /></label>
+    <label>{{ tr('滑键箭头动画') }}<input v-model="flickAnimation" type="checkbox" /></label
+    ><label>{{ tr('长按动画') }}<input v-model="holdAnimation" type="checkbox" /></label
+    ><label>{{ tr('击键特效') }}<input v-model="effects" type="checkbox" /></label>
+    <label v-if="effects"
+      >{{ tr('精简击键特效') }}<input v-model="simpleEffects" type="checkbox"
+    /></label>
+    <label>{{ tr('暂停后回到播放起点') }}<input v-model="rewindOnPause" type="checkbox" /></label>
+    <label>{{ tr('镜像预览') }}<input v-model="mirror" type="checkbox" /></label>
+    <label>{{ tr('预览工具栏') }}<input v-model="controls" type="checkbox" /></label>
   </section>
 </template>
 

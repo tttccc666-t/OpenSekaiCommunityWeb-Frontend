@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, reactive, ref } from 'vue';
 import UiButton from '../../components/UiButton.vue';
 import UiSelect from '../../components/UiSelect.vue';
@@ -26,9 +28,17 @@ const form = reactive<ZipSettings>({
 const info = computed(() => {
   try {
     const plan = archiveTiming(props, form.choice);
-    return '新增静音 ' + +plan.padding.toFixed(4) + ' 秒 · fillerSec = ' + +plan.filler.toFixed(6);
+    return (
+      tr('新增静音') +
+      ' ' +
+      +plan.padding.toFixed(4) +
+      ' ' +
+      tr('秒 · fillerSec =') +
+      ' ' +
+      +plan.filler.toFixed(6)
+    );
   } catch (error) {
-    return (error as Error).message;
+    return tr((error as Error).message);
   }
 });
 const offset = computed(() =>
@@ -36,17 +46,26 @@ const offset = computed(() =>
     ? withPreroll(props.chart, 9).chart.metadata.offset_ms
     : props.chart.metadata.offset_ms,
 );
-const formats = { sus: 'SUS', maker: 'Maker JSON', report: '时间报告', wav: '配套 WAV' } as const;
+const formats = {
+  sus: 'SUS',
+  maker: 'Maker JSON',
+  get report() {
+    return tr('时间报告');
+  },
+  get wav() {
+    return tr('配套 WAV');
+  },
+} as const;
 </script>
 <template>
   <div class="export-area">
-    <p v-if="!chart.notes.length">当前是时间轴模板，没有可玩音符。可导入已有谱面后再校准。</p>
+    <p v-if="!chart.notes.length">
+      {{ tr('当前是时间轴模板，没有可玩音符。可导入已有谱面后再校准。') }}
+    </p>
     <label class="row"
-      ><input
-        class="checkbox checkbox-sm"
-        type="checkbox"
-        v-model="preroll"
-      />配套音频和时间轴同步补 9 秒</label
+      ><input class="checkbox checkbox-sm" type="checkbox" v-model="preroll" />{{
+        tr('配套音频和时间轴同步补 9 秒')
+      }}</label
     >
     <div class="row">
       <UiButton
@@ -59,20 +78,30 @@ const formats = { sus: 'SUS', maker: 'Maker JSON', report: '时间报告', wav: 
         ><AppIcon name="download" :size="16" />{{ label }}</UiButton
       >
     </div>
-    <p>Maker JSON 不含偏移，导入时请填写 {{ +offset.toFixed(3) }} ms。</p>
+    <p>{{ tr('Maker JSON 不含偏移，导入时请填写') }} {{ +offset.toFixed(3) }} ms。</p>
     <details>
-      <summary>打包为 OpenSekai ZIP</summary>
+      <summary>{{ tr('打包为 OpenSekai ZIP') }}</summary>
       <form @submit.prevent="$emit('download', 'zip', form, false)">
-        <label>曲名<input required maxlength="100" v-model="form.title" class="input" /></label>
         <label
-          >谱面名<input placeholder="与曲名相同" maxlength="120" v-model="form.score" class="input"
+          >{{ tr('曲名') }}<input required maxlength="100" v-model="form.title" class="input"
         /></label>
-        <label>作曲<input maxlength="120" v-model="form.composer" class="input" /></label>
-        <label>谱师<input maxlength="96" v-model="form.user" class="input" /></label>
         <label
-          >难度<UiSelect
+          >{{ tr('谱面名')
+          }}<input
+            :placeholder="tr('与曲名相同')"
+            maxlength="120"
+            v-model="form.score"
+            class="input"
+        /></label>
+        <label
+          >{{ tr('作曲') }}<input maxlength="120" v-model="form.composer" class="input"
+        /></label>
+        <label>{{ tr('谱师') }}<input maxlength="96" v-model="form.user" class="input" /></label>
+        <label
+          >{{ tr('难度')
+          }}<UiSelect
             v-model="form.difficulty"
-            label="难度"
+            :label="tr('难度')"
             :options="{
               easy: 'EASY',
               normal: 'NORMAL',
@@ -83,7 +112,8 @@ const formats = { sus: 'SUS', maker: 'Maker JSON', report: '时间报告', wav: 
             }"
         /></label>
         <label
-          >等级<input
+          >{{ tr('等级')
+          }}<input
             class="input"
             type="number"
             required
@@ -92,7 +122,8 @@ const formats = { sus: 'SUS', maker: 'Maker JSON', report: '时间报告', wav: 
             v-model.number="form.level"
         /></label>
         <label
-          >封面 · 居中裁剪<input
+          >{{ tr('封面 · 居中裁剪')
+          }}<input
             type="file"
             required
             accept="image/png,image/jpeg,image/webp"
@@ -100,14 +131,19 @@ const formats = { sus: 'SUS', maker: 'Maker JSON', report: '时间报告', wav: 
             @change="form.cover = ($event.target as HTMLInputElement).files?.[0]"
         /></label>
         <label
-          >ZIP 前置静音<UiSelect
+          >{{ tr('ZIP 前置静音')
+          }}<UiSelect
             v-model="form.choice"
-            label="ZIP 前置静音"
-            :options="{ auto: '自动补足约 9 秒', none: '保持原音频长度', add: '额外补 9 秒' }"
+            :label="tr('ZIP 前置静音')"
+            :options="{
+              auto: tr('自动补足约 9 秒'),
+              none: tr('保持原音频长度'),
+              add: tr('额外补 9 秒'),
+            }"
         /></label>
         <p>{{ info }}</p>
         <UiButton type="submit" class="btn btn-primary" :disabled="disabled"
-          ><AppIcon name="archive" />下载 ZIP</UiButton
+          ><AppIcon name="archive" />{{ tr('下载 ZIP') }}</UiButton
         >
       </form>
     </details>

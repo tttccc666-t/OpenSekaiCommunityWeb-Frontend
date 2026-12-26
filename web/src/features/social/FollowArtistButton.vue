@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 import { computed, watch } from 'vue';
@@ -27,16 +29,17 @@ watch(
   <div class="artist-follow">
     <div class="artist-follow-row">
       <span v-if="follow.result.value" class="artist-follow-count"
-        ><AppIcon name="users" :size="16" />{{ follow.result.value.followers }} 人关注</span
+        ><AppIcon name="users" :size="16" />{{ follow.result.value.followers }}
+        {{ tr('人关注') }}</span
       >
-      <span v-else-if="follow.pending.value" class="artist-follow-count" role="status"
-        >加载关注状态…</span
-      >
+      <span v-else-if="follow.pending.value" class="artist-follow-count" role="status">{{
+        tr('加载关注状态…')
+      }}</span>
       <UiLink
         v-if="!account.session.value?.user"
         class="btn btn-outline"
         :to="{ path: '/login', query: { return: `/artist?id=${artistId}` } }"
-        ><AppIcon name="plus" :size="17" />登录以关注</UiLink
+        ><AppIcon name="plus" :size="17" />{{ tr('登录以关注') }}</UiLink
       >
       <UiButton
         type="button"
@@ -53,7 +56,7 @@ watch(
           class="loading loading-spinner loading-xs"
         />
         <AppIcon v-else :name="follow.result.value.following ? 'check' : 'plus'" :size="17" />
-        {{ follow.result.value.following ? '已关注 · 取消关注' : '关注谱师' }}
+        {{ follow.result.value.following ? tr('已关注 · 取消关注') : tr('关注谱师') }}
       </UiButton>
       <UiButton
         type="button"
@@ -61,7 +64,7 @@ watch(
         class="btn btn-ghost"
         @click="follow.load(artistId)"
       >
-        重试
+        {{ tr('重试') }}
       </UiButton>
     </div>
     <p v-if="follow.error.value" class="artist-follow-feedback" role="alert">

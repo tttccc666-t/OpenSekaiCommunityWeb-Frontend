@@ -1,4 +1,7 @@
 export const iconPaths: Record<string, string> = {
+  // Sonolus S mark (https://sonolus.com/icon.png), fitted to the 18×18 icon grid.
+  sonolus:
+    'M5 3H21V7H3V5a2 2 0 0 1 2-2Z M3 8h4v2h12a2 2 0 0 1 2 2v2H5a2 2 0 0 1-2-2Z M17 15h4v4a2 2 0 0 1-2 2H3v-4h14Z',
   image:
     'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 16l6-5 4 4 3-3 5 5M17 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0Z',
   type: 'M4 8V5h16v3M12 5v14m-4 0h8',
@@ -78,3 +81,9 @@ export const iconPaths: Record<string, string> = {
   shield: 'm12 3 9 4v5c0 5-9 10-9 10S3 17 3 12V7l9-4Z m-4 9 3 3 5-6',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5l1.5 1.5 M5 19l1.5-1.5 M17.5 6.5l1.5-1.5',
 };
+
+// Vue and the glass controls both render this path inside a stroked SVG.
+export function iconPathProps(name: string): { d: string; fill?: string; stroke?: string } {
+  const d = iconPaths[name] ?? iconPaths.info;
+  return name === 'sonolus' ? { d, fill: 'currentColor', stroke: 'none' } : { d };
+}

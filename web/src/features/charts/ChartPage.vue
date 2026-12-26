@@ -1,14 +1,20 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
+import PageArtwork from '../../components/PageArtwork.vue';
 import RevisionLinks from '../chart-history/RevisionLinks.vue';
 import { usePlaybackFocus } from '../../lib/playbackFocus';
 import ConfirmationImage from './ConfirmationImage.vue';
+import PublishedRating from '../rating/PublishedRating.vue';
+import { chartTrack, usePreview } from './previewSession';
 import ChartHero from './ChartHero.vue';
+import SonolusLevelPanel from '../sonolus/SonolusLevelPanel.vue';
 import ChartCommunity from '../interactions/ChartCommunity.vue';
 import ChartTools from '../chart-actions/ChartTools.vue';
 import type { ChartToolState } from '../chart-actions/contract';
@@ -21,6 +27,13 @@ import { useChartView } from './useChartView';
 import { preferredTitles } from '../../lib/preferences';
 
 const LatestScoreDiff = defineAsyncComponent(() => import('../chart-history/LatestScoreDiff.vue'));
+const previewSession = usePreview();
+function seekAnalysis(seconds: number) {
+  const current = resource.result.value;
+  if (!current) return;
+  const song = chartTrack(current);
+  if (song) void previewSession.seek(song, seconds + song.fillerSec);
+}
 const showChanges = ref(false);
 const route = useRoute();
 const resource = useChart();
@@ -60,14 +73,18 @@ const canReplace = computed(
 const credits = computed(() =>
   detail.value && chart.value
     ? [
-        ['谱面标题', chart.value.scoreTitle],
-        ['原曲名', detail.value.originalTitle],
-        ['中文译名', chart.value.translatedTitle],
-        ['谱师署名', detail.value.credits.charter || chart.value.author.username],
-        ['作曲', detail.value.credits.composer],
-        ['作词', detail.value.credits.lyricist],
-        ['编曲', detail.value.credits.arranger],
-        ['演唱', detail.value.credits.singer],
+        [tr('谱面标题'), chart.value.scoreTitle],
+        [tr('原曲名'), detail.value.originalTitle],
+        [tr('中文译名'), chart.value.translatedTitle],
+        [
+          tr('谱师署名'),
+          [
+            ...new Set([
+              detail.value.credits.charter || chart.value.author.username,
+              ...chart.value.cocreators.map((p) => p.username),
+            ]),
+          ].join('、'),
+        ],
       ].filter(([, value]) => value !== '')
     : [],
 );
@@ -109,35 +126,40 @@ watch(() => route.query.id, refresh, { immediate: true });
 watch(
   [() => route.fullPath, () => titles.value?.primary],
   () => {
-    document.title = `${titles.value?.primary || '谱面详情'} · OpenSekai Community Web`;
+    document.title = `${titles.value?.primary || tr('谱面详情')} · OpenSekai Community Web`;
   },
   { immediate: true, flush: 'post' },
 );
 </script>
 <template>
+  <PageArtwork :src="chart?.coverUrl" mode="cover" />
   <div class="chart-detail-back">
     <RouterLink to="/"
-      ><AppIcon name="right" class="rotate-arrow" :size="15" />返回谱面广场</RouterLink
+      ><AppIcon name="right" class="rotate-arrow" :size="15" />{{ tr('返回谱面广场') }}</RouterLink
     >
   </div>
   <div v-if="id === null" class="error-state" role="alert">
     <AppIcon name="music" :size="32" />
-    <h1>谱面链接无效</h1>
-    <p>请从谱面广场选择一个公开谱面。</p>
-    <UiLink class="btn btn-primary" to="/">浏览谱面广场</UiLink>
+    <h1>{{ tr('谱面链接无效') }}</h1>
+    <p>{{ tr('请从谱面广场选择一个公开谱面。') }}</p>
+    <UiLink class="btn btn-primary" to="/">{{ tr('浏览谱面广场') }}</UiLink>
   </div>
   <div v-else-if="resource.pending.value" class="loading-row" role="status" aria-busy="true">
     <span class="loading loading-spinner" />
-    <h1>谱面详情</h1>
-    <p>正在加载公开谱面信息…</p>
+    <h1>{{ tr('谱面详情') }}</h1>
+    <p>{{ tr('正在加载公开谱面信息…') }}</p>
   </div>
   <div v-else-if="resource.error.value" class="error-state" role="alert">
     <AppIcon name="info" :size="32" />
-    <h1>{{ resource.status.value === 404 ? '谱面不存在或尚未公开' : '暂时无法加载谱面' }}</h1>
+    <h1>
+      {{ resource.status.value === 404 ? tr('谱面不存在或尚未公开') : tr('暂时无法加载谱面') }}
+    </h1>
     <p>{{ resource.error.value }}</p>
     <div class="chart-error-actions">
-      <UiButton type="button" class="btn btn-outline" @click="refresh">重新加载</UiButton
-      ><UiLink class="btn btn-ghost" to="/">返回谱面广场</UiLink>
+      <UiButton type="button" class="btn btn-outline" @click="refresh">{{
+        tr('重新加载')
+      }}</UiButton
+      ><UiLink class="btn btn-ghost" to="/">{{ tr('返回谱面广场') }}</UiLink>
     </div>
   </div>
   <template v-else-if="chart && detail">
@@ -145,15 +167,27 @@ watch(
       <ChartHero :key="chart.id" :chart="chart" :detail="detail" />
       <div class="record-layout">
         <div v-glass-panel class="chart-stage">
+          <div v-glass-panel class="chart-confirmation" v-if="chart.analysis">
+            <PublishedRating
+              :chart-id="chart.id"
+              :revision="detail.revision"
+              :level="chart.playLevel + (chart.isPlus ? 0.5 : 0)"
+              :summary="chart.analysis"
+              :jump-label="detail.audioUrl ? tr('定位试听') : undefined"
+              @jump="seekAnalysis"
+            />
+          </div>
           <section class="chart-confirmation" aria-labelledby="chart-confirmation-title">
             <div class="confirmation-bar">
-              <h2 id="chart-confirmation-title">谱面确认图</h2>
+              <h2 id="chart-confirmation-title">
+                <AppIcon name="waveform" />{{ tr('谱面确认图') }}
+              </h2>
               <UiButton
                 v-if="detail.imageUrl && !showChanges && !confirmation?.failed"
                 type="button"
                 class="btn btn-ghost"
                 @click="confirmation?.enlarge()"
-                ><AppIcon name="expand" :size="17" />放大查看</UiButton
+                ><AppIcon name="expand" :size="17" />{{ tr('放大查看') }}</UiButton
               >
               <UiButton
                 v-if="detail.publicCommit"
@@ -163,10 +197,10 @@ watch(
                 @click="showChanges = !showChanges"
               >
                 <AppIcon :name="showChanges ? 'eye' : 'history'" :size="17" />{{
-                  showChanges ? '查看原图' : '查看改动'
+                  showChanges ? tr('查看原图') : tr('查看改动')
                 }}
               </UiButton>
-              <span v-else-if="detail.imagePending" class="result-count">待重绘</span>
+              <span v-else-if="detail.imagePending" class="result-count">{{ tr('待重绘') }}</span>
             </div>
             <LatestScoreDiff
               v-if="showChanges && detail.publicCommit"
@@ -192,8 +226,8 @@ watch(
                 <p>
                   {{
                     detail.imagePending
-                      ? '确认图尚未生成，谱面文件不受影响。'
-                      : '该谱面暂未提供可用的确认图。'
+                      ? tr('确认图尚未生成，谱面文件不受影响。')
+                      : tr('该谱面暂未提供可用的确认图。')
                   }}
                 </p>
               </div>
@@ -204,9 +238,9 @@ watch(
             class="chart-detail-video"
             aria-labelledby="chart-video-title"
           >
-            <h2 id="chart-video-title">谱面视频</h2>
+            <h2 id="chart-video-title">{{ tr('谱面视频') }}</h2>
             <p v-if="failedVideo" class="chart-media-unavailable" role="status">
-              视频资源暂时不可用，其他谱面信息不受影响。
+              {{ tr('视频资源暂时不可用，其他谱面信息不受影响。') }}
             </p>
             <video
               v-else
@@ -221,13 +255,13 @@ watch(
             />
           </section>
         </div>
-        <aside v-glass-panel class="chart-detail-content" aria-label="谱面信息">
+        <aside v-glass-panel class="chart-detail-content" :aria-label="tr('谱面信息')">
           <section
             v-if="detail.description || detail.collaborationLabel || chart.tags.length"
             class="chart-detail-description"
             aria-labelledby="chart-description-title"
           >
-            <h2 id="chart-description-title">谱面介绍</h2>
+            <h2 id="chart-description-title"><AppIcon name="music" />{{ tr('谱面介绍') }}</h2>
             <p v-if="detail.collaborationLabel" class="chart-collaboration-label">
               {{ detail.collaborationLabel }}
             </p>
@@ -246,7 +280,7 @@ watch(
             class="chart-detail-credits"
             aria-labelledby="chart-credits-title"
           >
-            <h2 id="chart-credits-title">创作信息</h2>
+            <h2 id="chart-credits-title"><AppIcon name="info" />{{ tr('创作信息') }}</h2>
             <dl>
               <div v-for="[label, value] in credits" :key="label">
                 <dt>{{ label }}</dt>
@@ -254,31 +288,32 @@ watch(
               </div>
             </dl>
           </section>
-          <p v-if="chart.cocreators.length" class="chart-detail-coauthors">
-            <span>已接受的共创谱师</span
-            ><RouterLink
-              v-for="person in chart.cocreators"
-              :key="person.id"
-              :to="{ path: '/artist', query: { id: person.id } }"
-              >{{ person.username }}</RouterLink
-            >
-          </p>
+          <SonolusLevelPanel
+            v-if="detail.sonolus"
+            :key="chart.id + ':' + detail.revision"
+            :info="detail.sonolus"
+            :id="chart.id"
+            :revision="detail.revision"
+            :owner="account.session.value?.user?.id === chart.author.id"
+          />
           <section class="chart-versions">
             <div class="chart-owner-controls">
               <RevisionLinks :id="chart.id" :read-only="!canReplace" />
             </div>
             <p class="chart-detail-publication">
               <span v-if="detail.publishedAt"
-                >发布于
+                >{{ tr('发布于') }}
                 <time :datetime="detail.publishedAt.replace(' ', 'T')">{{
                   detail.publishedAt
                 }}</time></span
               ><span v-if="detail.updatedAt"
-                >更新于
+                >{{ tr('更新于') }}
                 <time :datetime="detail.updatedAt.replace(' ', 'T')">{{
                   detail.updatedAt
                 }}</time></span
-              ><span v-if="detail.revision > 1">第 {{ detail.revision }} 版</span>
+              ><span v-if="detail.revision > 1"
+                >{{ tr('第') }} {{ detail.revision }} {{ tr('版') }}</span
+              >
             </p>
           </section>
           <ChartTools :key="`tools-${chart.id}`" :chart-id="chart.id" @updated="applyToolState" />
@@ -286,7 +321,7 @@ watch(
             <UiLink
               class="btn btn-ghost"
               :to="canDelete ? `/my-charts?chart=${chart.id}` : '/my-charts'"
-              >作品与共创管理</UiLink
+              >{{ tr('作品与共创管理') }}</UiLink
             >
           </div>
           <div v-if="canDelete" class="chart-owner-controls">
@@ -299,23 +334,24 @@ watch(
           </div>
         </aside>
         <ChartCommunity :key="chart.id" :chart-id="chart.id" />
-      </div></article
-  ></template>
+      </div>
+    </article>
+  </template>
 </template>
 <style scoped>
 .chart-detail-back {
-  color: color-mix(in srgb, var(--color-base-content) 80%, transparent);
-  font-size: 0.9375rem;
-  margin: -8px 0 14px;
+  color: color-mix(in srgb, var(--color-base-content) 92%, transparent);
+  font-size: 0.875rem;
+  font-weight: 650;
+  margin: -12px 0 clamp(12px, 1.5vw, 22px);
 }
 .chart-detail-back a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  min-height: 40px;
 }
-.chart-detail-back a:hover,
-.chart-detail-coauthors a:hover {
+.chart-detail-back a:hover {
   color: var(--color-primary);
 }
 .record {
@@ -329,13 +365,13 @@ watch(
   grid-template-columns: minmax(0, 1fr) clamp(290px, 29%, 370px);
   grid-template-rows: auto 1fr;
   gap: var(--record-gap);
-  margin-top: var(--record-gap);
+  margin-top: clamp(24px, 2.8cqi, 38px);
   align-items: start;
 }
 .chart-stage,
 .chart-detail-content {
   min-width: 0;
-  border-radius: var(--radius-panel);
+  border-radius: clamp(16px, 1.6cqi, 22px);
   background: var(--color-base-100);
   padding: var(--record-inset);
   box-shadow: var(--surface-shadow);
@@ -353,13 +389,24 @@ watch(
 }
 .record h2 {
   margin: 0;
-  font-size: clamp(1.1rem, 1.7cqi, 1.35rem);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(1.05rem, 1.5cqi, 1.24rem);
   line-height: 1.4;
+}
+.record h2 .app-icon {
+  color: var(--color-primary);
+}
+.chart-confirmation :deep(.chart-render-control) {
+  margin-top: 12px;
+}
+.chart-confirmation + .chart-confirmation {
+  margin-block-start: var(--record-gap);
 }
 .confirmation-bar,
 .chart-owner-controls,
-.chart-detail-tags,
-.chart-detail-coauthors {
+.chart-detail-tags {
   display: flex;
   align-items: center;
   gap: 6px 10px;
@@ -393,8 +440,7 @@ watch(
   border-radius: 7px;
   font-size: 0.8125rem;
 }
-.chart-detail-tags a:hover,
-.chart-detail-coauthors a:hover {
+.chart-detail-tags a:hover {
   text-decoration: underline;
 }
 .chart-detail-credits dl {
@@ -413,15 +459,8 @@ watch(
   margin: 0;
 }
 .chart-detail-credits dt,
-.chart-detail-publication,
-.chart-detail-coauthors span {
+.chart-detail-publication {
   color: var(--record-muted);
-}
-.chart-detail-coauthors {
-  font-size: 0.9rem;
-}
-.chart-detail-coauthors a {
-  color: var(--color-primary);
 }
 .chart-detail-publication {
   display: grid;

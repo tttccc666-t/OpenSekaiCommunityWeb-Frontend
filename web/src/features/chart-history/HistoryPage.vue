@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
@@ -95,7 +97,8 @@ watch(
     } catch (e) {
       if (controller.signal.aborted) return;
       history.value = undefined;
-      error.value = e instanceof RequestError ? e.message : '暂时无法读取版本记录，请稍后重试。';
+      error.value =
+        e instanceof RequestError ? e.message : tr('暂时无法读取版本记录，请稍后重试。');
     } finally {
       if (!controller.signal.aborted) pending.value = false;
     }
@@ -108,45 +111,45 @@ onMounted(() => void account.refresh());
 <template>
   <div class="history-view">
     <RouterLink :to="back" class="back-link"
-      ><AppIcon name="right" class="rotate-arrow" />返回谱面</RouterLink
+      ><AppIcon name="right" class="rotate-arrow" />{{ tr('返回谱面') }}</RouterLink
     >
     <header class="history-heading">
       <div>
-        <h1>版本记录</h1>
+        <h1>{{ tr('版本记录') }}</h1>
         <p v-if="history">{{ history.title }} · #{{ history.chartId }}</p>
       </div>
       <div v-if="history?.canEdit" class="history-actions">
         <UiLink class="btn btn-outline" :to="'/tools?editor=1&chart=' + history.chartId">
-          <AppIcon name="edit" />在线编辑
+          <AppIcon name="edit" />{{ tr('在线编辑') }}
         </UiLink>
         <UiLink class="btn btn-primary" :to="'/replace-chart?id=' + history.chartId">
-          <AppIcon name="upload" />重传谱面
+          <AppIcon name="upload" />{{ tr('重传谱面') }}
         </UiLink>
       </div>
     </header>
-    <p v-if="!request" role="alert">谱面编号或版本参数无效。</p>
+    <p v-if="!request" role="alert">{{ tr('谱面编号或版本参数无效。') }}</p>
     <p v-else-if="(pending && !history) || (!viewer && account.pending.value)" role="status">
-      正在读取版本记录…
+      {{ tr('正在读取版本记录…') }}
     </p>
     <section v-else-if="error" role="alert" class="history-empty">
       <p>{{ error }}</p>
-      <UiButton class="btn btn-outline" @click="retry++">重试</UiButton>
+      <UiButton class="btn btn-outline" @click="retry++">{{ tr('重试') }}</UiButton>
       <UiLink
         v-if="!viewer"
         class="btn btn-primary"
         :to="{ path: '/login', query: { return: route.fullPath } }"
-        >登录社区</UiLink
+        >{{ tr('登录社区') }}</UiLink
       >
-      <RouterLink v-if="request.revision" :to="'/chart-history?id=' + request.id"
-        >查看最新版本</RouterLink
-      >
+      <RouterLink v-if="request.revision" :to="'/chart-history?id=' + request.id">{{
+        tr('查看最新版本')
+      }}</RouterLink>
     </section>
     <div v-else-if="history && !history.total" class="history-empty">
       <AppIcon name="history" :size="28" />
-      <p>暂无公开改动。谱面在公开期间重传后，差异会显示在这里。</p>
+      <p>{{ tr('暂无公开改动。谱面在公开期间重传后，差异会显示在这里。') }}</p>
     </div>
     <div v-else-if="history && selected && changes" class="history-content" :aria-busy="pending">
-      <nav aria-label="选择版本" class="history-rail">
+      <nav :aria-label="tr('选择版本')" class="history-rail">
         <ol ref="rail">
           <li v-for="item of history.entries" :key="item.revision">
             <RouterLink
@@ -154,9 +157,9 @@ onMounted(() => void account.refresh());
               :aria-current="item.revision === history.selected ? 'step' : undefined"
             >
               <strong
-                >第 {{ item.revision }} 版
-                <small v-if="item.revision === history.current">当前</small
-                ><small v-if="item.private" class="private-tag">私有</small></strong
+                >{{ tr('第') }} {{ item.revision }} {{ tr('版') }}
+                <small v-if="item.revision === history.current">{{ tr('当前') }}</small
+                ><small v-if="item.private" class="private-tag">{{ tr('私有') }}</small></strong
               >
               <span>{{ byline(item) }}</span>
               <time>{{ item.at.slice(0, 16) }}</time>
@@ -167,55 +170,55 @@ onMounted(() => void account.refresh());
           <RouterLink
             v-if="history.page > 1"
             :to="{ query: { id: history.chartId, page: history.page - 1 } }"
-            >较新版本</RouterLink
+            >{{ tr('较新版本') }}</RouterLink
           >
           <span>{{ history.page }} / {{ history.pages }}</span>
           <RouterLink
             v-if="history.page < history.pages"
             :to="{ query: { id: history.chartId, page: history.page + 1 } }"
-            >更早版本</RouterLink
+            >{{ tr('更早版本') }}</RouterLink
           >
         </div>
       </nav>
-      <section ref="panel" v-glass-panel class="history-detail" aria-label="版本差异">
+      <section ref="panel" v-glass-panel class="history-detail" :aria-label="tr('版本差异')">
         <div class="history-caption">
           <div>
             <h2>
               <template v-if="selected.role !== 'baseline'"
-                >第 {{ selected.revision - 1 }} 版
+                >{{ tr('第') }} {{ selected.revision - 1 }} {{ tr('版') }}
                 <AppIcon name="right" :size="22" />
               </template>
-              第 {{ selected.revision }} 版
+              {{ tr('第') }} {{ selected.revision }} {{ tr('版') }}
             </h2>
-            <p v-if="selected.role !== 'baseline'">{{ selected.message || '更新谱面文件' }}</p>
+            <p v-if="selected.role !== 'baseline'">{{ selected.message || tr('更新谱面文件') }}</p>
             <span>{{ byline(selected) }}</span>
           </div>
           <UiButton
             class="btn btn-square btn-outline"
-            title="复制版本链接"
-            aria-label="复制版本链接"
+            :title="tr('复制版本链接')"
+            :aria-label="tr('复制版本链接')"
             @click="copy"
           >
             <AppIcon :name="copied === '已复制版本链接' ? 'check' : 'link'" />
           </UiButton>
         </div>
-        <p v-if="copied" class="history-copy" role="status">{{ copied }}</p>
+        <p v-if="copied" class="history-copy" role="status">{{ tr(copied) }}</p>
         <p v-if="selected.private || history.status === 'draft'" class="history-private">
-          仅有编辑权限的成员能查看此记录，复制链接不会开放权限。
+          {{ tr('仅有编辑权限的成员能查看此记录，复制链接不会开放权限。') }}
         </p>
         <div v-if="selected.role === 'baseline'" class="history-empty">
           <AppIcon name="history" :size="28" />
           <p>
             {{
               selected.revision === 1
-                ? '这是首次发布的版本，没有更早的版本可对比。'
-                : '从这一版开始保留变更记录，更早的版本没有可核实的差异。'
+                ? tr('这是首次发布的版本，没有更早的版本可对比。')
+                : tr('从这一版开始保留变更记录，更早的版本没有可核实的差异。')
             }}
           </p>
         </div>
         <template v-else>
           <div class="history-filters">
-            <nav aria-label="差异类型">
+            <nav :aria-label="tr('差异类型')">
               <RouterLink
                 v-for="(label, key) in sections"
                 :key="key"
@@ -226,15 +229,17 @@ onMounted(() => void account.refresh());
               </RouterLink>
             </nav>
             <div class="history-counts" aria-live="polite">
-              <strong class="added" :aria-label="'新增 ' + changes.added + ' 行'"
+              <strong class="added" :aria-label="tr('新增') + ' ' + changes.added + ' ' + tr('行')"
                 >+{{ changes.added }}</strong
               >
-              <strong class="removed" :aria-label="'移除 ' + changes.removed + ' 行'"
+              <strong
+                class="removed"
+                :aria-label="tr('移除') + ' ' + changes.removed + ' ' + tr('行')"
                 >−{{ changes.removed }}</strong
               >
             </div>
           </div>
-          <p v-if="pending" role="status">正在读取差异…</p>
+          <p v-if="pending" role="status">{{ tr('正在读取差异…') }}</p>
           <p
             v-for="warning in changes.warnings"
             :key="warning"
@@ -257,10 +262,10 @@ onMounted(() => void account.refresh());
             <p>
               {{
                 changes.warnings.length
-                  ? '此处没有可展示的差异。'
+                  ? tr('此处没有可展示的差异。')
                   : changes.section === 'all'
-                    ? '重传成功，未发现音符、时间轴、谱面信息或资源变化。'
-                    : '这一版没有更改' + sections[changes.section] + '。'
+                    ? tr('重传成功，未发现音符、时间轴、谱面信息或资源变化。')
+                    : tr('这一版没有更改') + sections[changes.section] + '。'
               }}
             </p>
           </div>
@@ -271,7 +276,7 @@ onMounted(() => void account.refresh());
               :key="index"
               :is="changes.preview && row.tick !== null ? 'button' : 'div'"
               :type="changes.preview && row.tick !== null ? 'button' : undefined"
-              :title="changes.preview && row.tick !== null ? '在谱面预览中定位' : undefined"
+              :title="changes.preview && row.tick !== null ? tr('在谱面预览中定位') : undefined"
               @click="row.tick !== null && picture?.locate(row.tick)"
               class="diff-line"
               :class="[
@@ -282,12 +287,12 @@ onMounted(() => void account.refresh());
               ]"
             >
               <b aria-hidden="true">{{ row.sign === 1 ? '+' : '−' }}</b>
-              <span class="sr-only">{{ row.sign === 1 ? '新增' : '移除' }}</span>
+              <span class="sr-only">{{ row.sign === 1 ? tr('新增') : tr('移除') }}</span>
               <span
                 >{{ row.tick === null ? row.label : beat(row.tick)
-                }}<span v-if="changes.preview && row.tick !== null" class="sr-only"
-                  >在谱面预览中定位</span
-                ></span
+                }}<span v-if="changes.preview && row.tick !== null" class="sr-only">{{
+                  tr('在谱面预览中定位')
+                }}</span></span
               >
               <span v-if="row.tick !== null">{{ row.label }}</span>
               <span class="diff-value" :class="{ 'span-value': row.tick === null }">{{
@@ -295,17 +300,17 @@ onMounted(() => void account.refresh());
               }}</span>
             </component>
           </section>
-          <nav v-if="changes.pages > 1" class="history-pager" aria-label="差异翻页">
+          <nav v-if="changes.pages > 1" class="history-pager" :aria-label="tr('差异翻页')">
             <RouterLink
               v-if="changes.page > 1"
               :to="target(selected.revision, changes.section, changes.page - 1)"
-              >上一页</RouterLink
+              >{{ tr('上一页') }}</RouterLink
             >
             <span>{{ changes.page }} / {{ changes.pages }}</span>
             <RouterLink
               v-if="changes.page < changes.pages"
               :to="target(selected.revision, changes.section, changes.page + 1)"
-              >下一页</RouterLink
+              >{{ tr('下一页') }}</RouterLink
             >
           </nav>
         </template>

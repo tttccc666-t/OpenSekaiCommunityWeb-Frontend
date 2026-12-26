@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { particleImpact } from './particleSheet';
 import type { HitCue } from './audition';
 import type { View } from './roll';
 
@@ -47,8 +48,9 @@ export function drawFlashes(
   now: number,
   simple: boolean,
   tick: number,
+  atlas?: HTMLImageElement,
 ) {
-  const life = simple ? 116 : 260;
+  const life = simple ? 116 : atlas ? 400 : 260;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const { cue, born, playing } of flashes) {
@@ -59,6 +61,25 @@ export function drawFlashes(
     const x = view.x(p.lane),
       w = view.lane * p.width;
     if (y < view.top - 36 || y > view.bottom + 40) continue;
+    if (atlas && !simple) {
+      particleImpact(
+        ctx,
+        atlas,
+        p,
+        cue.kind === 'step'
+          ? 'step'
+          : cue.kind === 'hold' || cue.kind === 'release'
+            ? 'hold'
+            : 'tap',
+        t * 0.6,
+        x + w / 2,
+        y,
+        view.lane,
+        false,
+        true,
+      );
+      continue;
+    }
     const color = p.critical ? '#ffcf48' : colors[cue.kind];
     const fade = (1 - t) ** 2;
     ctx.fillStyle = color;

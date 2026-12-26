@@ -1,11 +1,29 @@
+import { tr } from '../../i18n';
+import type { RatingSummary } from '../rating/contract';
+export function levelLabel(item: { playLevel: number | null; isPlus?: boolean }) {
+  return item.playLevel ? String(item.playLevel) + (item.isPlus ? '+' : '') : '—';
+}
+
+export function parseLevel(value: string) {
+  const text = value.trim().replace(/＋$/, '+');
+  const match = /^([1-9]\d{0,9})(\+|\.5)?$/.exec(text);
+  if (!match || Number(match[1]) > MAX_CHART_LEVEL) return null;
+  return { playLevel: Number(match[1]), isPlus: !!match[2] };
+}
 export const difficulties = ['easy', 'normal', 'hard', 'expert', 'master', 'append'] as const;
 export const MAX_CHART_LEVEL = 2147483647;
 export type Difficulty = (typeof difficulties)[number];
 export type Zone = 'quality' | 'beginner' | 'abstract';
 export const zoneLabels: Record<Zone, string> = {
-  quality: '上架',
-  beginner: '未上架',
-  abstract: '抽象区',
+  get quality() {
+    return tr('上架');
+  },
+  get beginner() {
+    return tr('未上架');
+  },
+  get abstract() {
+    return tr('抽象区');
+  },
 };
 export interface Chart {
   eventGroup?: { eventId: number; title: string; track: number; count: number };
@@ -15,6 +33,8 @@ export interface Chart {
   translatedTitle: string;
   difficulty: Difficulty;
   playLevel: number;
+  isPlus?: boolean;
+  analysis?: RatingSummary;
   zone: Zone;
   createdAt: string;
   coverUrl: string;
@@ -23,7 +43,7 @@ export interface Chart {
   ratingAverage: number | null;
   ratingCount: number;
   author: { id: number; username: string; avatarUrl: string; verificationType: string };
-  cocreators: { id: number; username: string }[];
+  cocreators: { id: number; username: string; avatarUrl?: string; verificationType?: string }[];
   tags: string[];
   previewStartSec: number | null;
   previewClimaxSec: number | null;
@@ -41,7 +61,8 @@ export interface CatalogFilter {
   q: string;
   sort: 'new' | 'hot' | 'level_asc' | 'level_desc';
   zone: Zone | 'all';
-  difficulty_mode: 'none' | 'type' | 'level';
+  difficulty_mode: 'none' | 'type' | 'level' | 'estimate';
+  trait: string;
   difficulty: Difficulty;
   level_min: number;
   level_max: number;
@@ -51,6 +72,7 @@ export const defaultFilter: CatalogFilter = {
   sort: 'new',
   zone: 'all',
   difficulty_mode: 'none',
+  trait: '',
   difficulty: 'expert',
   level_min: 1,
   level_max: 40,

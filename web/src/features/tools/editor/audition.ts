@@ -62,7 +62,7 @@ export function editHit(chart: EditorChart, note: Note, point: Point) {
   return hit;
 }
 
-// Index once per chart revision. Preview tones are synthesized locally, not bundled game assets.
+// Index once per chart revision.
 export function soundIndex(chart: EditorChart) {
   const clock = gridClock(chart.bpms, chart.metadata.offset_ms);
   const sounds: HitCue[] = [];

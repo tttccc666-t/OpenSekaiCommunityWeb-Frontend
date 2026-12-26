@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../i18n';
+
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId } from 'vue';
 import { vGlassPanel } from '../features/glass/glassPanel';
 import AppIcon from './AppIcon.vue';
@@ -17,7 +19,7 @@ const label = computed(() => {
   // Implicit labels often also wrap the select and a longer help sentence.
   const copy = select.labels[0]?.cloneNode(true) as HTMLLabelElement | undefined;
   copy?.querySelectorAll('select,small').forEach((node) => node.remove());
-  return copy?.textContent?.trim() || '可选项';
+  return copy?.textContent?.trim() || tr('可选项');
 });
 const choices = shallowRef<ReturnType<typeof choicesFor>>([]);
 const panel = ref<HTMLElement>();

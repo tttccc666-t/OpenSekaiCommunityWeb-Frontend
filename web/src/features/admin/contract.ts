@@ -1,11 +1,50 @@
+import { tr } from '../../i18n';
+import { isListingFields, isVersion, type ListingFields } from '../listings/edits';
+import { isSummary, type RatingSummary } from '../rating/contract';
 import type { Zone } from '../catalog/types';
 export const adminTabs = [
-  { id: 'users', label: '用户管理', icon: 'users' },
-  { id: 'charts', label: '谱面管理', icon: 'music' },
-  { id: 'comment-reports', label: '评论举报', icon: 'shield' },
-  { id: 'chart-reports', label: '谱面举报', icon: 'shield' },
-  { id: 'listings', label: '上架申请', icon: 'upload' },
-  { id: 'domains', label: '邮箱域管理', icon: 'mail' },
+  {
+    id: 'users',
+    get label() {
+      return tr('用户管理');
+    },
+    icon: 'users',
+  },
+  {
+    id: 'charts',
+    get label() {
+      return tr('谱面管理');
+    },
+    icon: 'music',
+  },
+  {
+    id: 'comment-reports',
+    get label() {
+      return tr('评论举报');
+    },
+    icon: 'shield',
+  },
+  {
+    id: 'chart-reports',
+    get label() {
+      return tr('谱面举报');
+    },
+    icon: 'shield',
+  },
+  {
+    id: 'listings',
+    get label() {
+      return tr('上架申请');
+    },
+    icon: 'upload',
+  },
+  {
+    id: 'domains',
+    get label() {
+      return tr('邮箱域管理');
+    },
+    icon: 'mail',
+  },
 ] as const;
 export type AdminTab = (typeof adminTabs)[number]['id'];
 export interface AdminUser {
@@ -31,6 +70,7 @@ export interface AdminChart {
   scoreTitle: string;
   difficulty: string;
   playLevel: number;
+  isPlus?: boolean;
   status: string;
   zone: Zone;
   views: number;
@@ -61,6 +101,7 @@ export interface AdminChartReport {
   authorName: string;
   difficulty: string;
   playLevel: number;
+  isPlus?: boolean;
   status: string;
   statusLocked: boolean;
   ownChart: boolean;
@@ -80,6 +121,9 @@ export interface AdminChartReport {
   createdAt: string;
 }
 export interface AdminListing {
+  fields?: ListingFields;
+  editVersion?: string;
+  analysis?: RatingSummary;
   id: number;
   revision: number;
   chartId: number;
@@ -88,6 +132,7 @@ export interface AdminListing {
   username: string;
   difficulty: string;
   playLevel: number;
+  isPlus?: boolean;
   zone: Zone;
   createdAt: string;
   coverUrl: string | null;
@@ -118,6 +163,10 @@ export interface AdminPage {
     commentReports: number;
     chartReports: number;
     listings: number;
+    tickets?: number;
+    events?: number;
+    contributions?: number;
+    translationReports?: number;
   };
   items: AdminItem[];
   total: number;
@@ -152,7 +201,7 @@ function links(x: Record<string, unknown>) {
   );
 }
 export function parseAdminPage(value: unknown, tab: AdminTab, actorId: number): AdminPage {
-  const fail = () => new Error('管理数据格式异常，请重新加载。');
+  const fail = () => new Error(tr('管理数据格式异常，请重新加载。'));
   if (
     !record(value) ||
     value.tab !== tab ||
@@ -164,6 +213,10 @@ export function parseAdminPage(value: unknown, tab: AdminTab, actorId: number): 
     !['users', 'charts', 'commentReports', 'chartReports', 'listings'].every((k) =>
       integer((value.counts as Record<string, unknown>)[k]),
     ) ||
+    !['tickets', 'events', 'contributions', 'translationReports'].every((k) => {
+      const count = (value.counts as Record<string, unknown>)[k];
+      return count === undefined || integer(count);
+    }) ||
     !integer(value.total) ||
     !integer(value.page, 1) ||
     !integer(value.pages, 1) ||
@@ -250,6 +303,9 @@ export function parseAdminPage(value: unknown, tab: AdminTab, actorId: number): 
       if (
         tab === 'listings' &&
         (!zone(x.zone) ||
+          ((x.fields !== undefined || x.editVersion !== undefined) &&
+            (!isListingFields(x.fields) || !isVersion(x.editVersion))) ||
+          (x.analysis !== undefined && !isSummary(x.analysis)) ||
           !integer(x.revision, 1) ||
           (x.imageUrl !== null &&
             x.imageUrl !== `/web-api/chart-media.php?id=${x.chartId}&kind=image`) ||

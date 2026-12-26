@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export interface TurnstileApi {
   render(container: HTMLElement, options: Record<string, unknown>): string;
   reset(id: string): void;
@@ -27,7 +28,7 @@ export function loadTurnstile(): Promise<TurnstileApi> {
       else {
         script.remove();
         loading = null;
-        reject(new Error('人机验证暂时未能加载，请检查网络后重试。'));
+        reject(new Error(tr('人机验证暂时未能加载，请检查网络后重试。')));
       }
     }
     script.onload = () => finish(Boolean(window.turnstile));

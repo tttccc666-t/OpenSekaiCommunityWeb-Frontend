@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, ref, watch, onBeforeUnmount, onMounted, shallowRef, type Ref } from 'vue';
 import { useAccount } from '../../account/useAccount';
@@ -30,7 +31,7 @@ export function loadDraft(draft: Draft) {
     typeof draft.title !== 'string' ||
     !Number.isFinite(draft.position)
   )
-    throw Error('无法读取草稿。');
+    throw Error(tr('无法读取草稿。'));
   return {
     ...draft,
     chart: asEditorChart(normalizeChart(structuredClone(draft.chart))),
@@ -46,7 +47,7 @@ function db() {
     const request = indexedDB.open('ojsk-editor', 1);
     request.onupgradeneeded = () => request.result.createObjectStore(table);
     request.onsuccess = () => resolve(request.result);
-    request.onerror = request.onblocked = () => reject(Error('草稿存储不可用。'));
+    request.onerror = request.onblocked = () => reject(Error(tr('草稿存储不可用。')));
   });
 }
 export async function editorRows<T = Draft>(owner: string, update?: (rows: T[]) => T[]) {
@@ -57,7 +58,7 @@ export async function editorRows<T = Draft>(owner: string, update?: (rows: T[]) 
       const store = tx.objectStore(table);
       const request = store.get(owner);
       let result: T[] = [];
-      tx.onabort = tx.onerror = () => reject(Error('无法存储草稿。'));
+      tx.onabort = tx.onerror = () => reject(Error(tr('无法存储草稿。')));
       tx.oncomplete = () => resolve(result);
       request.onsuccess = () => {
         result = Array.isArray(request.result) ? request.result : [];
@@ -105,7 +106,7 @@ export function useDrafts(
   let owner = '';
   let scheduled: Draft | undefined;
   const fail = () => {
-    state.value = '无法存储草稿，请手动保存工程';
+    state.value = tr('无法存储草稿，请手动保存工程');
   };
   async function list() {
     const seq = ++generation;
@@ -132,9 +133,9 @@ export function useDrafts(
       position: position.value,
       id,
       at: Date.now(),
-      title: chart.value.metadata.title || '未命名',
+      title: chart.value.metadata.title || tr('未命名'),
     };
-    state.value = '正在保存草稿…';
+    state.value = tr('正在保存草稿…');
     timer = window.setTimeout(flush, 850);
   }
   function flush() {
@@ -147,7 +148,7 @@ export function useDrafts(
       .then((items) => {
         if (seq === generation) {
           rows.value = items;
-          if (!scheduled && id === data.id) state.value = '草稿已保存';
+          if (!scheduled && id === data.id) state.value = tr('草稿已保存');
         }
       })
       .catch(() => {
@@ -182,7 +183,7 @@ export function useDrafts(
     document.removeEventListener('visibilitychange', visibility);
   });
   function discard(key: string) {
-    if (!window.confirm('删除这份本地草稿？已导出的文件和站内谱面不会受影响。')) return;
+    if (!window.confirm(tr('删除这份本地草稿？已导出的文件和站内谱面不会受影响。'))) return;
     if (id === key) {
       scheduled = undefined;
       clearTimeout(timer);

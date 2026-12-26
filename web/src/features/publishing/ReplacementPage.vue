@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
@@ -11,6 +13,7 @@ import { useAccount } from '../account/useAccount';
 import TurnstileChallenge from '../account/TurnstileChallenge.vue';
 import { chartIdFromQuery } from '../charts/query';
 import UploadJobCard from './UploadJobCard.vue';
+import ArchiveRating from '../rating/ArchiveRating.vue';
 import RevisionLinks from '../chart-history/RevisionLinks.vue';
 import type { UploadFields, UploadJob } from './contract';
 import { readReplacement, type Target } from './replacement';
@@ -113,7 +116,7 @@ async function submit() {
     Array.from(fields.originalTitle).length > 200 ||
     Array.from(fields.translatedTitle).length > 200
   ) {
-    formError.value = '简介最多 2000 字符，曲名和译名最多 200 字符。';
+    formError.value = tr('简介最多 2000 字符，曲名和译名最多 200 字符。');
     return;
   }
   const rawPreview: unknown = Reflect.get(fields, 'previewStartSec');
@@ -125,7 +128,7 @@ async function submit() {
       rawPreview < 0 ||
       rawPreview > 86400)
   ) {
-    formError.value = '试听起点应为有效秒数，或留空使用自动选段。';
+    formError.value = tr('试听起点应为有效秒数，或留空使用自动选段。');
     return;
   }
   const marker = identityKey();
@@ -147,24 +150,24 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
 <template>
   <header class="page-heading">
     <div>
-      <h1>更新谱面文件</h1>
-      <p class="section-hint">保留原谱面编号、评论与统计；新资源准备完成后才切换。</p>
+      <h1>{{ tr('更新谱面文件') }}</h1>
+      <p class="section-hint">{{ tr('保留原谱面编号、评论与统计；新资源准备完成后才切换。') }}</p>
     </div>
     <UiLink class="btn btn-ghost" :to="id ? `/my-chart?id=${id}` : '/my-charts'"
-      ><AppIcon name="arrow" class="rotate-arrow" />返回作品</UiLink
+      ><AppIcon name="arrow" class="rotate-arrow" />{{ tr('返回作品') }}</UiLink
     >
   </header>
   <section v-if="!account.session.value?.user" v-glass-panel class="replacement-panel">
-    <h2>登录后更新作品</h2>
+    <h2>{{ tr('登录后更新作品') }}</h2>
     <UiLink
       variant="filled"
       class="btn btn-primary"
       :to="{ path: '/login', query: { return: `/replace-chart?id=${id}` } }"
-      >登录社区</UiLink
+      >{{ tr('登录社区') }}</UiLink
     >
   </section>
   <template v-else>
-    <p v-if="upload.pending.value" role="status">正在检查作品权限与任务…</p>
+    <p v-if="upload.pending.value" role="status">{{ tr('正在检查作品权限与任务…') }}</p>
     <p v-if="upload.error.value" role="alert" class="account-error">{{ upload.error.value }}</p>
     <p v-if="upload.note.value" role="status">{{ upload.note.value }}</p>
     <UiButton
@@ -172,65 +175,69 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
       :disabled="upload.pending.value || upload.busy.value"
       @click="upload.refresh"
     >
-      <AppIcon name="refresh" />检查状态
+      <AppIcon name="refresh" />{{ tr('检查状态') }}
     </UiButton>
     <form v-if="target" v-glass-panel class="replacement-panel" @submit.prevent="submit">
       <h2>{{ target.title }}</h2>
       <div class="replacement-actions"><RevisionLinks :id="target.id" hide-upload /></div>
       <p v-if="target.editingForOther">
-        你正在更新 {{ target.ownerName }} 的作品。重传成功后将通知作者。
+        {{ tr('你正在更新') }} {{ target.ownerName }} {{ tr('的作品。重传成功后将通知作者。') }}
       </p>
       <p>
-        基于第 {{ target.revision }} 版 ·
+        {{ tr('基于第') }} {{ target.revision }} {{ tr('版 ·') }}
         {{
-          target.status === 'draft' ? '本次改动仅有编辑权限的人可见' : '更新说明与改动将公开显示'
-        }}。更新不会改变分区或可见性，也不额外扣除每日投稿次数。
+          target.status === 'draft'
+            ? tr('本次改动仅有编辑权限的人可见')
+            : tr('更新说明与改动将公开显示')
+        }}{{ tr('。更新不会改变分区或可见性，也不额外扣除每日投稿次数。') }}
       </p>
       <p v-if="target.permission === 'cocreator'" class="section-hint">
-        共同作者可更新谱面包和简介；原曲名、译名与试听起点沿用上传者现有设置。
+        {{ tr('共同作者可更新谱面包和简介；原曲名、译名与试听起点沿用上传者现有设置。') }}
       </p>
-      <p v-if="stale" role="status">已有新版本，请载入最新版本后再提交下一次更新。</p>
+      <p v-if="stale" role="status">{{ tr('已有新版本，请载入最新版本后再提交下一次更新。') }}</p>
       <fieldset :disabled="upload.locked.value || (stale && !upload.selectedJob.value)">
         <label class="replacement-file"
           ><AppIcon name="archive" :size="30" /><strong>{{
-            upload.file.value?.name ?? '选择新的 ZIP 谱面包'
+            upload.file.value?.name ?? tr('选择新的 ZIP 谱面包')
           }}</strong
-          ><span>最大 200 MiB，继续使用分片传输与独立后台处理</span
+          ><span>{{ tr('最大 200 MiB，继续使用分片传输与独立后台处理') }}</span
           ><input
             type="file"
             accept=".zip,application/zip"
-            aria-label="选择替换谱面 ZIP"
-            @change="picked" /></label
-        ><label
-          >更新说明（可选）<input
+            :aria-label="tr('选择替换谱面 ZIP')"
+            @change="picked"
+        /></label>
+        <ArchiveRating v-if="upload.file.value && !upload.locked.value" :file="upload.file.value" />
+        <label
+          >{{ tr('更新说明（可选）')
+          }}<input
             v-model="fields.commitMessage"
             class="input"
             maxlength="200"
-            placeholder="例如：修正尾奏的滑键"
+            :placeholder="tr('例如：修正尾奏的滑键')"
           /> </label
         ><label
-          >简介与 #标签<textarea
-            v-model="fields.description"
-            class="textarea"
-            maxlength="4000"
-            rows="4"
-          />
+          >{{ tr('简介与 #标签')
+          }}<textarea v-model="fields.description" class="textarea" maxlength="4000" rows="4" />
         </label>
         <div class="replacement-fields">
           <label
-            >原曲名<input
+            >{{ tr('原曲名')
+            }}<input
               v-model="fields.originalTitle"
               class="input"
               :disabled="target.permission === 'cocreator'"
               maxlength="400" /></label
           ><label
-            >中文译名<input
+            >{{ tr('中文译名')
+            }}<input
               v-model="fields.translatedTitle"
               class="input"
               :disabled="target.permission === 'cocreator'"
               maxlength="400" /></label
           ><label
-            >试听起点（秒，可留空）<input
+            >{{ tr('试听起点（秒，可留空）')
+            }}<input
               v-model.number="fields.previewStartSec"
               class="input"
               type="number"
@@ -252,7 +259,7 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
       <div class="replacement-actions">
         <UiButton variant="filled" class="btn btn-primary" :disabled="!ready">
           <AppIcon name="upload" />{{
-            upload.selectedJob.value?.status === 'uploading' ? '继续传输并提交' : '提交更新'
+            upload.selectedJob.value?.status === 'uploading' ? tr('继续传输并提交') : tr('提交更新')
           }}</UiButton
         ><UiButton
           v-if="upload.selectedJob.value?.canCancel"
@@ -261,7 +268,7 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
           :disabled="upload.cancelling.value"
           @click="upload.mutate('cancel', upload.selectedJob.value)"
         >
-          撤销本次更新</UiButton
+          {{ tr('撤销本次更新') }}</UiButton
         ><UiButton
           v-if="
             !upload.busy.value &&
@@ -273,25 +280,28 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
           type="button"
           @click="reloadVersion"
         >
-          {{ stale ? '载入最新版本' : '开始另一次更新' }}
+          {{ stale ? tr('载入最新版本') : tr('开始另一次更新') }}
         </UiButton>
       </div>
       <div v-if="upload.busy.value || upload.phase.value === 'uncertain'" role="status">
         <p>
-          {{ upload.phase.value === 'uploading' ? '正在传输新文件' : '正在确认服务器任务状态' }} ·
-          {{ upload.percentage.value }}%
+          {{
+            upload.phase.value === 'uploading' ? tr('正在传输新文件') : tr('正在确认服务器任务状态')
+          }}
+          · {{ upload.percentage.value }}%
         </p>
         <progress
           class="progress progress-primary"
           :value="upload.percentage.value"
           max="100"
-          aria-label="谱面更新传输进度"
+          :aria-label="tr('谱面更新传输进度')"
         />
       </div>
     </form>
-    <section v-if="upload.snapshot.value" aria-label="谱面更新任务">
+    <section v-if="upload.snapshot.value" :aria-label="tr('谱面更新任务')">
       <h2 class="replacement-task-heading">
-        本谱面的更新任务 <small>{{ upload.snapshot.value.items.length }} 个</small>
+        {{ tr('本谱面的更新任务') }}
+        <small>{{ upload.snapshot.value.items.length }} {{ tr('个') }}</small>
       </h2>
       <UploadJobCard
         v-for="job in upload.snapshot.value.items"
@@ -301,7 +311,7 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
         @action="action"
       />
       <p v-if="!upload.snapshot.value.items.length" class="section-hint">
-        暂无更新任务。处理失败不会覆盖原谱面。
+        {{ tr('暂无更新任务。处理失败不会覆盖原谱面。') }}
       </p>
     </section>
   </template>

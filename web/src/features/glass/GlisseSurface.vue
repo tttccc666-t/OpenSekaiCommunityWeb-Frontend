@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import {
   computed,
   nextTick,
@@ -172,14 +174,19 @@ onUnmounted(() => {
       v-show="!ready"
       ref="nativeDialog"
       class="glisse-surface-fallback"
-      :aria-label="label ?? title ?? '对话框'"
+      :aria-label="label ?? title ?? tr('对话框')"
       @cancel.prevent="close"
       @click.self="close"
     >
       <header>
         <h2 v-if="title">{{ title }}</h2>
-        <button v-if="props.closeButton" type="button" aria-label="关闭" @click="closeButton">
-          关闭
+        <button
+          v-if="props.closeButton"
+          type="button"
+          :aria-label="tr('关闭')"
+          @click="closeButton"
+        >
+          {{ tr('关闭') }}
         </button>
       </header>
       <p v-if="description">{{ description }}</p>

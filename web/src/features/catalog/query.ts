@@ -1,4 +1,5 @@
 import type { LocationQuery } from 'vue-router';
+import { ratingTraits } from '../rating/traits';
 import { defaultFilter, difficulties, MAX_CHART_LEVEL, type CatalogFilter } from './types';
 export function parseFilter(query: LocationQuery): CatalogFilter {
   const scalar = (key: string) => (typeof query[key] === 'string' ? (query[key] as string) : '');
@@ -14,7 +15,8 @@ export function parseFilter(query: LocationQuery): CatalogFilter {
     zone: ['quality', 'beginner', 'abstract'].includes(scalar('zone'))
       ? (scalar('zone') as CatalogFilter['zone'])
       : 'all',
-    difficulty_mode: ['type', 'level'].includes(scalar('difficulty_mode'))
+    trait: ratingTraits.includes(scalar('trait')) ? scalar('trait') : '',
+    difficulty_mode: ['type', 'level', 'estimate'].includes(scalar('difficulty_mode'))
       ? (scalar('difficulty_mode') as CatalogFilter['difficulty_mode'])
       : 'none',
     difficulty: difficulties.includes(scalar('difficulty') as CatalogFilter['difficulty'])
@@ -32,7 +34,8 @@ export function filterQuery(filter: CatalogFilter, page = 1): Record<string, str
   for (const key of ['q', 'sort', 'zone', 'difficulty_mode'] as const)
     if (filter[key] !== defaultFilter[key]) query[key] = filter[key];
   if (filter.difficulty_mode === 'type') query.difficulty = filter.difficulty;
-  if (filter.difficulty_mode === 'level') {
+  if (filter.trait) query.trait = filter.trait;
+  if (filter.difficulty_mode === 'level' || filter.difficulty_mode === 'estimate') {
     query.level_min = String(filter.level_min);
     query.level_max = String(filter.level_max);
   }

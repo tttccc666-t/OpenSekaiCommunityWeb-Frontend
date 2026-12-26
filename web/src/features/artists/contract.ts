@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { parseCatalogPage } from '../catalog/contract';
 import type { ArtistPageData, ArtistsPageData, PublicArtist } from './types';
 
@@ -22,7 +23,7 @@ export function parsePublicArtist(value: unknown): PublicArtist {
     ) ||
     !['avatarUrl', 'bannerUrl', 'webUrl'].every((key) => publicUrl(value[key]))
   ) {
-    throw new Error('谱师资料格式异常，请稍后重试。');
+    throw new Error(tr('谱师资料格式异常，请稍后重试。'));
   }
   return value as unknown as PublicArtist;
 }
@@ -40,7 +41,7 @@ export function parseArtistsPage(value: unknown): ArtistsPageData {
     value.items.length > value.per_page ||
     value.items.length > value.total
   ) {
-    throw new Error('谱师列表格式异常，请稍后重试。');
+    throw new Error(tr('谱师列表格式异常，请稍后重试。'));
   }
   return {
     items: value.items.map(parsePublicArtist),
@@ -52,6 +53,6 @@ export function parseArtistsPage(value: unknown): ArtistsPageData {
 }
 
 export function parseArtistPage(value: unknown): ArtistPageData {
-  if (!object(value)) throw new Error('谱师资料格式异常，请稍后重试。');
+  if (!object(value)) throw new Error(tr('谱师资料格式异常，请稍后重试。'));
   return { artist: parsePublicArtist(value.artist), charts: parseCatalogPage(value.charts) };
 }

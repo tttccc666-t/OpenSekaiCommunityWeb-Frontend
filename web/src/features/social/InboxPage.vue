@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
@@ -84,35 +86,35 @@ watch(
       <div class="inbox-title">
         <span class="inbox-title-icon"><AppIcon name="bell" :size="25" /></span>
         <div>
-          <h1 id="inbox-heading">站内消息</h1>
-          <p>每一次回应，都在这里相遇。</p>
+          <h1 id="inbox-heading">{{ tr('站内消息') }}</h1>
+          <p>{{ tr('每一次回应，都在这里相遇。') }}</p>
         </div>
       </div>
       <span v-if="inbox.result.value" class="inbox-unread"
-        >{{ inbox.result.value.unreadCount }} 条未读</span
+        >{{ inbox.result.value.unreadCount }} {{ tr('条未读') }}</span
       >
     </header>
     <div v-if="account.pending.value || refreshingIdentity" class="inbox-empty" role="status">
       <span class="loading loading-spinner" />
-      <p>正在确认登录状态…</p>
+      <p>{{ tr('正在确认登录状态…') }}</p>
     </div>
     <div v-else-if="!account.session.value?.user" class="inbox-empty">
       <AppIcon name="mail" :size="38" />
-      <h2>登录后接收社区动态</h2>
-      <p>谱面评论、点赞和审核结果会送达你的消息箱。</p>
+      <h2>{{ tr('登录后接收社区动态') }}</h2>
+      <p>{{ tr('谱面评论、点赞和审核结果会送达你的消息箱。') }}</p>
       <UiLink
         variant="filled"
         class="btn btn-primary"
         :to="{ path: '/login', query: { return: '/inbox' } }"
-        ><AppIcon name="login" :size="17" />登录社区</UiLink
+        ><AppIcon name="login" :size="17" />{{ tr('登录社区') }}</UiLink
       >
       <UiButton v-if="account.error.value" class="btn btn-ghost" @click="refreshIdentity">
-        重新检查登录状态
+        {{ tr('重新检查登录状态') }}
       </UiButton>
     </div>
     <template v-else>
       <div class="inbox-toolbar">
-        <nav class="inbox-filters" aria-label="消息筛选">
+        <nav class="inbox-filters" :aria-label="tr('消息筛选')">
           <UiButton
             :class="{ selected: filter === 'all' }"
             :variant="filter === 'all' ? 'filled' : 'glass'"
@@ -120,7 +122,7 @@ watch(
             :disabled="locked"
             @click="navigate(1, 'all')"
           >
-            全部消息</UiButton
+            {{ tr('全部消息') }}</UiButton
           ><UiButton
             :class="{ selected: filter === 'unread' }"
             :variant="filter === 'unread' ? 'filled' : 'glass'"
@@ -128,23 +130,23 @@ watch(
             :disabled="locked"
             @click="navigate(1, 'unread')"
           >
-            只看未读
+            {{ tr('只看未读') }}
           </UiButton>
         </nav>
         <div class="inbox-actions">
           <UiButton
             class="btn btn-ghost"
             :disabled="locked"
-            aria-label="刷新消息"
+            :aria-label="tr('刷新消息')"
             @click="inbox.load(page, filter)"
           >
-            <AppIcon name="clock" :size="17" /><span>刷新</span></UiButton
+            <AppIcon name="clock" :size="17" /><span>{{ tr('刷新') }}</span></UiButton
           ><UiButton
             class="btn btn-outline"
             :disabled="locked || !inbox.result.value?.unreadCount"
             @click="inbox.read()"
           >
-            <AppIcon name="check" :size="17" />全部已读
+            <AppIcon name="check" :size="17" />{{ tr('全部已读') }}
           </UiButton>
         </div>
       </div>
@@ -152,19 +154,19 @@ watch(
       <p v-if="inbox.notice.value" class="inbox-notice" role="status">{{ inbox.notice.value }}</p>
       <div v-if="inbox.pending.value && !inbox.result.value" class="inbox-empty" role="status">
         <span class="loading loading-spinner" />
-        <p>正在打开消息箱…</p>
+        <p>{{ tr('正在打开消息箱…') }}</p>
       </div>
       <div v-else-if="inbox.result.value?.items.length === 0" class="inbox-empty">
         <span class="inbox-empty-icon"><AppIcon name="mail" :size="32" /></span>
-        <h2>{{ filter === 'unread' ? '暂时没有未读消息' : '消息箱还是空的' }}</h2>
+        <h2>{{ filter === 'unread' ? tr('暂时没有未读消息') : tr('消息箱还是空的') }}</h2>
         <p>
           {{
             filter === 'unread'
-              ? '新消息送达时，会出现在这里。'
-              : '发布谱面、参与交流，和社区建立新的连接。'
+              ? tr('新消息送达时，会出现在这里。')
+              : tr('发布谱面、参与交流，和社区建立新的连接。')
           }}
         </p>
-        <UiLink class="btn btn-outline" to="/">去谱面广场</UiLink>
+        <UiLink class="btn btn-outline" to="/">{{ tr('去谱面广场') }}</UiLink>
       </div>
       <ol v-else class="inbox-list" :aria-busy="locked">
         <li
@@ -186,9 +188,9 @@ watch(
                 >
                   {{ item.title }}
                 </button>
-                <template v-else>{{ item.title || '社区消息' }}</template>
+                <template v-else>{{ item.title || tr('社区消息') }}</template>
               </h2>
-              <span v-if="!item.isRead" class="inbox-new">未读</span>
+              <span v-if="!item.isRead" class="inbox-new">{{ tr('未读') }}</span>
             </div>
             <p v-if="item.body" class="inbox-body">{{ item.body }}</p>
             <div class="inbox-message-footer">
@@ -200,14 +202,14 @@ watch(
                   :disabled="locked"
                   @click="inbox.read(item.id)"
                 >
-                  <AppIcon name="check" :size="15" />标为已读</UiButton
+                  <AppIcon name="check" :size="15" />{{ tr('标为已读') }}</UiButton
                 ><UiButton
                   v-if="item.url"
                   class="btn btn-ghost inbox-open"
                   :disabled="locked"
                   @click="open(item)"
                 >
-                  {{ item.type === 'chart_revision' ? '查看差异' : '查看详情'
+                  {{ item.type === 'chart_revision' ? tr('查看差异') : tr('查看详情')
                   }}<AppIcon name="arrow" :size="15" />
                 </UiButton>
               </div>
@@ -220,7 +222,7 @@ watch(
         :page="inbox.result.value.page"
         :pages="inbox.result.value.pages"
         :pending="locked"
-        label="站内消息分页"
+        :label="tr('站内消息分页')"
         @navigate="navigate"
       />
     </template>

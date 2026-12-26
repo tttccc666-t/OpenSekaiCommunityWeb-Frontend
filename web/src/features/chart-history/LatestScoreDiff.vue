@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, ref, shallowRef, watch } from 'vue';
 import { readJson, RequestError } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
@@ -30,7 +32,7 @@ watch(
       if (!controller.signal.aborted) data.value = parseHistory(response, request, user);
     } catch (e) {
       if (!controller.signal.aborted)
-        error.value = e instanceof RequestError ? e.message : '暂时无法读取谱面改动。';
+        error.value = e instanceof RequestError ? e.message : tr('暂时无法读取谱面改动。');
     }
   },
   { immediate: true, flush: 'sync' },
@@ -39,15 +41,16 @@ watch(
 <template>
   <div class="inline-changes">
     <div v-if="error" role="alert">
-      {{ error }} <UiButton class="btn btn-outline" type="button" @click="retry++">重试</UiButton>
+      {{ error }}
+      <UiButton class="btn btn-outline" type="button" @click="retry++">{{ tr('重试') }}</UiButton>
     </div>
-    <p v-else-if="!data" role="status">正在读取谱面改动…</p>
+    <p v-else-if="!data" role="status">{{ tr('正在读取谱面改动…') }}</p>
     <p
       v-else-if="
         !entry || entry.private || entry.role === 'baseline' || data.status !== 'published'
       "
     >
-      暂无可对比的公开版本。
+      {{ tr('暂无可对比的公开版本。') }}
     </p>
     <template v-else>
       <ScoreDiff
@@ -61,11 +64,11 @@ watch(
           data.changes.counts.notes || data.changes.counts.timing || data.changes.warnings.length
         "
       >
-        这次重传没有可用的谱面差异图，请查看版本明细。
+        {{ tr('这次重传没有可用的谱面差异图，请查看版本明细。') }}
       </p>
-      <p v-else>这次重传没有更改音符或时间轴。</p>
+      <p v-else>{{ tr('这次重传没有更改音符或时间轴。') }}</p>
       <RouterLink :to="{ path: '/chart-history', query: { id, revision: entry.revision } }"
-        >查看第 {{ entry.revision }} 版明细</RouterLink
+        >{{ tr('查看第') }} {{ entry.revision }} {{ tr('版明细') }}</RouterLink
       >
     </template>
   </div>

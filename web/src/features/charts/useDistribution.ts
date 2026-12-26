@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onScopeDispose, ref, shallowRef } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import {
@@ -41,7 +42,7 @@ function ownedRequest<T>(request: (id: number, signal: AbortSignal) => Promise<T
           reason instanceof RequestError ||
           (reason instanceof Error && /格式异常/.test(reason.message))
             ? reason.message
-            : '请求暂时未完成，请稍后重试。';
+            : tr('请求暂时未完成，请稍后重试。');
       return null;
     } finally {
       if (current === generation) pending.value = false;
@@ -78,7 +79,7 @@ export function useChartDownload(onReady?: (grant: DownloadGrant) => void) {
       try {
         onReady?.(grant);
       } catch {
-        state.error.value = '未能启动下载，请检查浏览器设置后再试。';
+        state.error.value = tr('未能启动下载，请检查浏览器设置后再试。');
         return null;
       }
       return grant;

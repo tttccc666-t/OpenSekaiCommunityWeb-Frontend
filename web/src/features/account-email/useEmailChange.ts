@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
@@ -42,7 +43,7 @@ export function useEmailChange() {
     const own = ++generation,
       identity = marker();
     if (!identity) {
-      error.value = '请先登录并重新检查账户状态。';
+      error.value = tr('请先登录并重新检查账户状态。');
       return null;
     }
     controller?.abort();
@@ -60,7 +61,7 @@ export function useEmailChange() {
       timer = setTimeout(() => {
         reject(
           new RequestError(
-            '请求超时，请先重新检查账户；不要连续重复发码或提交。',
+            tr('请求超时，请先重新检查账户；不要连续重复发码或提交。'),
             0,
             'REQUEST_TIMEOUT',
           ),
@@ -84,10 +85,10 @@ export function useEmailChange() {
           (!(reason instanceof RequestError) || reason.status === 0 || reason.status >= 500)
         ) {
           uncertain.value = true;
-          error.value = '邮箱可能已更换，请先重新检查账户状态，不要重复提交。';
+          error.value = tr('邮箱可能已更换，请先重新检查账户状态，不要重复提交。');
         } else
           error.value =
-            reason instanceof Error ? reason.message : '邮箱验证服务暂不可用，请稍后重试。';
+            reason instanceof Error ? reason.message : tr('邮箱验证服务暂不可用，请稍后重试。');
       }
       return null;
     } finally {
@@ -117,11 +118,11 @@ export function useEmailChange() {
       uid = session?.user?.id,
       csrf = session?.csrf;
     if (!uid || !csrf || !token) {
-      error.value = '请先检查登录状态并完成人机验证。';
+      error.value = tr('请先检查登录状态并完成人机验证。');
       return null;
     }
     if (action === 'complete' && uncertain.value) {
-      error.value = '邮箱可能已更换，请先重新检查账户状态，不要重复提交。';
+      error.value = tr('邮箱可能已更换，请先重新检查账户状态，不要重复提交。');
       return null;
     }
     return run(async (signal) => {

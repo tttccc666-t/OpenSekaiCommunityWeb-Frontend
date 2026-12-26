@@ -10,6 +10,7 @@ const defaults = {
   snap: 16,
   width: 2,
   zoom: 100,
+  previewWidth: 50,
   fall: 6,
   skin: 'custom01' as SkinId,
   simultaneous: true,
@@ -53,6 +54,7 @@ export function readOptions(raw: string | null) {
   for (const [field, min, max, step] of [
     ['width', 1, 12, 1],
     ['zoom', 50, 500, 1],
+    ['previewWidth', 20, 80, 1],
     ['fall', 1, 12, 0.5],
     ['brightness', 0, 100, 1],
     ['holdAlpha', 0, 100, 1],

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, ref } from 'vue';
 import type { TitlePlacement } from './eventProfile';
 
@@ -78,7 +80,7 @@ function nudge(event: KeyboardEvent) {
     <img
       :key="src"
       :src="src"
-      :alt="editable ? '拖动标题图，或用方向键微调位置' : ''"
+      :alt="editable ? tr('拖动标题图，或用方向键微调位置') : ''"
       :tabindex="editable ? 0 : undefined"
       :class="{ editable }"
       :style="position"

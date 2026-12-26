@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import { computed, ref, watch } from 'vue';
@@ -40,7 +42,7 @@ watch(
 async function retry(id: number) {
   notice.value = '';
   if (await jobs.retry(id)) {
-    notice.value = '已重新安排后台清理。';
+    notice.value = tr('已重新安排后台清理。');
     await load();
   }
 }
@@ -49,11 +51,11 @@ async function retry(id: number) {
   <section v-glass-panel class="deletion-jobs">
     <header>
       <div>
-        <h2>云端清理记录</h2>
-        <p>谱面移除后，后台独立清理对应文件。共用资源不会被删除。</p>
+        <h2>{{ tr('云端清理记录') }}</h2>
+        <p>{{ tr('谱面移除后，后台独立清理对应文件。共用资源不会被删除。') }}</p>
       </div>
       <UiButton class="btn btn-ghost btn-sm" type="button" :disabled="locked" @click="load">
-        刷新状态
+        {{ tr('刷新状态') }}
       </UiButton>
     </header>
     <form
@@ -63,18 +65,19 @@ async function retry(id: number) {
       "
     >
       <label
-        >状态<GlisseControl
+        >{{ tr('状态')
+        }}<GlisseControl
           v-if="surfaceStyle === 'glass'"
           v-model="status"
           kind="select"
-          label="云端清理记录状态"
+          :label="tr('云端清理记录状态')"
           :disabled="locked"
           :items="[
-            { value: 'all', label: '全部状态' },
+            { value: 'all', label: tr('全部状态') },
             ...Object.entries(deletionLabels).map(([value, label]) => ({ value, label })),
           ]"
         /><select v-else v-model="status" class="select" :disabled="locked">
-          <option value="all">全部状态</option>
+          <option value="all">{{ tr('全部状态') }}</option>
           <option v-for="(label, value) in deletionLabels" :key="value" :value="value">
             {{ label }}
           </option>
@@ -83,7 +86,7 @@ async function retry(id: number) {
     </form>
     <p v-if="notice" role="status" class="deletion-job-notice">{{ notice }}</p>
     <p v-if="jobs.error.value" role="alert" class="deletion-job-error">{{ jobs.error.value }}</p>
-    <p v-if="jobs.pending.value" role="status">正在加载清理记录…</p>
+    <p v-if="jobs.pending.value" role="status">{{ tr('正在加载清理记录…') }}</p>
     <div v-else class="deletion-job-list">
       <article v-for="job in jobs.data.value?.items" :key="job.chartId">
         <div>
@@ -94,10 +97,9 @@ async function retry(id: number) {
         </div>
         <p v-if="job.errorCode">{{ deletionProblem(job.errorCode) }}</p>
         <small
-          >{{ job.updatedAt.slice(0, 16) }} · 已尝试 {{ job.attempts }} 次<span
-            v-if="job.retainedCount"
-          >
-            · {{ job.retainedCount }} 个共用文件已保留</span
+          >{{ job.updatedAt.slice(0, 16) }} {{ tr('· 已尝试') }} {{ job.attempts }} {{ tr('次')
+          }}<span v-if="job.retainedCount">
+            · {{ job.retainedCount }} {{ tr('个共用文件已保留') }}</span
           ></small
         ><UiButton
           v-if="job.canRetry"
@@ -106,11 +108,11 @@ async function retry(id: number) {
           :disabled="locked"
           @click="retry(job.chartId)"
         >
-          重新清理
+          {{ tr('重新清理') }}
         </UiButton>
       </article>
       <p v-if="jobs.data.value && !jobs.data.value.items.length" class="deletion-job-empty">
-        暂无符合条件的清理记录。
+        {{ tr('暂无符合条件的清理记录。') }}
       </p>
     </div>
     <ArtistPagination
@@ -118,7 +120,7 @@ async function retry(id: number) {
       :page="jobs.data.value.page"
       :pages="jobs.data.value.pages"
       :pending="locked"
-      label="云端清理记录分页"
+      :label="tr('云端清理记录分页')"
       @navigate="page = $event"
     />
   </section>

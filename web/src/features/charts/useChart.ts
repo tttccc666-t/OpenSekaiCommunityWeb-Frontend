@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onScopeDispose, ref, shallowRef } from 'vue';
 import { readJson, RequestError } from '../../lib/http';
 import { parseChartDetail } from './contract';
@@ -29,7 +30,7 @@ export function useChart() {
     pending.value = true;
     try {
       const data = parseChartDetail(await readJson<unknown>(`/web-api/chart.php?id=${id}`, signal));
-      if (data.chart.id !== id) throw new Error('谱面详情格式异常，请稍后重试。');
+      if (data.chart.id !== id) throw new Error(tr('谱面详情格式异常，请稍后重试。'));
       if (current === generation) result.value = data;
     } catch (reason) {
       if (current === generation && !signal.aborted) {
@@ -38,7 +39,7 @@ export function useChart() {
           reason instanceof RequestError ||
           (reason instanceof Error && /格式异常/.test(reason.message))
             ? reason.message
-            : '暂时无法加载谱面，请稍后重试。';
+            : tr('暂时无法加载谱面，请稍后重试。');
       }
     } finally {
       if (current === generation) pending.value = false;

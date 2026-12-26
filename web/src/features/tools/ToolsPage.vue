@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { onMounted, onBeforeUnmount, ref, computed, watch, defineAsyncComponent } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { parseInvitation, type Invitation } from './editor/live/invitation';
 import type { Project } from './editor/project';
 import { chartIdFromQuery } from '../charts/query';
 import AppIcon from '../../components/AppIcon.vue';
@@ -69,16 +72,33 @@ const {
   seek,
   reset,
 } = useStudio();
+const DraftRating = defineAsyncComponent(() => import('../rating/DraftRating.vue'));
+const ratingOpen = ref(false);
 const ChartEditor = defineAsyncComponent(() => import('./editor/ChartEditor.vue'));
 const router = useRouter();
 const route = useRoute();
 const editorOpen = computed(() => route.query.editor === '1');
 const sourceId = computed(() => chartIdFromQuery(route.query.chart) ?? undefined);
+const invitation = ref<Invitation>();
+watch(
+  [editorOpen, sourceId, () => route.hash],
+  ([editor, source, hash], previous) => {
+    if (!editor || source !== previous[1]) invitation.value = undefined;
+    if (!editor || !/^#(room|session)=/.test(hash)) return;
+    invitation.value = parseInvitation(hash, source);
+    // Never persist an invite or pass the fragment on to another screen.
+    void router.replace({ path: route.path, query: route.query, hash: '' });
+  },
+  { immediate: true },
+);
 const initial = computed<Project | undefined>(() =>
   audio.value ? { chart: chart.value, audio: audio.value, name: name.value } : undefined,
 );
 watch(editorOpen, (open) => {
-  if (open) pause();
+  if (open) {
+    ratingOpen.value = false;
+    pause();
+  }
 });
 function closeEditor(project?: Project) {
   if (project) acceptProject(project);
@@ -101,7 +121,12 @@ const numbers = computed(() => ({
   bpm: chart.value.bpms[current.value].bpm,
   offset: chart.value.metadata.offset_ms,
 }));
-const labels = { bpm: 'BPM', offset: '偏移 (ms)' };
+const labels = {
+  bpm: 'BPM',
+  get offset() {
+    return tr('偏移 (ms)');
+  },
+};
 const media =
   'audio/*,video/mp4,video/quicktime,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.webm,.mp4,.m4v,.mov';
 function select(event: Event) {
@@ -122,6 +147,7 @@ function toggle() {
 function key(event: KeyboardEvent) {
   if (
     editorOpen.value ||
+    ratingOpen.value ||
     !audio.value ||
     task.value ||
     event.altKey ||
@@ -191,32 +217,49 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
 <template>
   <div class="studio">
     <header class="row between">
-      <h1>制谱工具</h1>
-      <span class="row privacy"><AppIcon name="shield" />本机处理</span>
+      <h1>{{ tr('制谱工具') }}</h1>
+      <span class="row privacy"
+        ><AppIcon name="shield" />{{ ratingOpen ? tr('按需分析') : tr('本机处理') }}</span
+      >
     </header>
     <div class="studio-tabs row">
       <button
         v-for="tab in [false, true]"
         :key="String(tab)"
         type="button"
-        :aria-pressed="tab === filler"
+        :aria-pressed="!ratingOpen && tab === filler"
         :disabled="!!task"
-        @click="switchTool(tab)"
+        @click="
+          ratingOpen = false;
+          switchTool(tab);
+        "
       >
-        <AppIcon :name="tab ? 'music' : 'waveform'" />{{ tab ? '音频补白' : '自动踩音' }}
+        <AppIcon :name="tab ? 'music' : 'waveform'" />{{ tab ? tr('音频补白') : tr('自动踩音') }}
+      </button>
+      <button
+        type="button"
+        :disabled="!!task"
+        :aria-pressed="ratingOpen"
+        @click="
+          pause();
+          ratingOpen = true;
+        "
+      >
+        <AppIcon name="layers" />{{ tr('难度分析') }}
       </button>
       <button
         type="button"
         :disabled="!!task"
         @click="router.replace({ path: route.path, query: { ...route.query, editor: '1' } })"
       >
-        <AppIcon name="music" />谱面编辑器
+        <AppIcon name="music" />{{ tr('谱面编辑器') }}
       </button>
     </div>
     <ChartEditor
       v-if="editorOpen"
       :key="sourceId"
       :source-id
+      :invitation
       :initial
       @close="closeEditor()"
       @transfer="closeEditor"
@@ -224,7 +267,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
     <input
       hidden
       type="file"
-      aria-label="选择音频或视频"
+      :aria-label="tr('选择音频或视频')"
       ref="picker"
       :accept="media"
       @change="select"
@@ -232,39 +275,54 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
     <input
       hidden
       type="file"
-      aria-label="选择谱面"
+      :aria-label="tr('选择谱面')"
       ref="sheet"
       accept=".sus,.json,.gz"
       @change="select"
     />
     <section
+      v-if="ratingOpen"
+      v-glass-panel
+      class="desk rating-desk"
+      :aria-label="tr('谱面难度分析')"
+    >
+      <h2>{{ tr('谱面难度分析') }}</h2>
+      <DraftRating />
+    </section>
+    <section
+      v-show="!ratingOpen"
       v-glass-panel
       class="desk"
       :class="{ dragging }"
-      aria-label="音频工作区"
+      :aria-label="tr('音频工作区')"
       @dragover.prevent="dragging = true"
       @dragleave.self="dragging = false"
       @drop.prevent="drop"
     >
       <div v-if="!audio && !task" class="drop-zone">
         <AppIcon :name="filler ? 'music' : 'waveform'" :size="46" />
-        <h2>{{ filler ? '为音频添加前置静音' : '导入音频，自动识别 BPM 和首拍' }}</h2>
+        <h2>{{ filler ? tr('为音频添加前置静音') : tr('导入音频，自动识别 BPM 和首拍') }}</h2>
         <p>
-          拖入 MP3、WAV、OGG、FLAC 或 MP4 等文件，最大 200
-          MB。音频在本机处理，只有在编辑器确认投稿后才会上传。
+          {{
+            tr(
+              '拖入 MP3、WAV、OGG、FLAC 或 MP4 等文件，最大 200 MB。音频在本机处理，只有在编辑器确认投稿后才会上传。',
+            )
+          }}
         </p>
         <div class="row">
           <UiButton class="btn btn-primary" @click="picker?.click()"
-            ><AppIcon name="upload" />导入音频</UiButton
+            ><AppIcon name="upload" />{{ tr('导入音频') }}</UiButton
           >
-          <UiButton class="btn" @click="sample"><AppIcon name="play" />试用示例</UiButton>
+          <UiButton class="btn" @click="sample"
+            ><AppIcon name="play" />{{ tr('试用示例') }}</UiButton
+          >
         </div>
       </div>
 
       <div v-if="task" class="progress-row" role="status">
         <span>{{ task }} · {{ Math.round(progress * 100) }}%</span
         ><progress class="progress progress-primary" :value="progress" max="1"></progress
-        ><UiButton size="sm" class="btn btn-sm" @click="cancel">取消</UiButton>
+        ><UiButton size="sm" class="btn btn-sm" @click="cancel">{{ tr('取消') }}</UiButton>
       </div>
       <template v-if="audio">
         <div class="row file-head">
@@ -275,17 +333,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
               {{ timecode(audio.duration) }} · {{ audio.sampleRate / 1000 }} kHz ·
               {{
                 audio.numberOfChannels === 2
-                  ? '立体声'
+                  ? tr('立体声')
                   : audio.numberOfChannels === 1
-                    ? '单声道'
-                    : audio.numberOfChannels + ' 声道'
+                    ? tr('单声道')
+                    : audio.numberOfChannels + ' ' + tr('声道')
               }}
             </p>
           </div>
           <UiButton size="md" class="btn" :disabled="!!task" @click="picker?.click()"
-            ><AppIcon name="refresh" />更换音频</UiButton
+            ><AppIcon name="refresh" />{{ tr('更换音频') }}</UiButton
           >
-          <UiButton size="md" class="btn btn-circle" aria-label="清空" title="清空" @click="clear"
+          <UiButton
+            size="md"
+            class="btn btn-circle"
+            :aria-label="tr('清空')"
+            :title="tr('清空')"
+            @click="clear"
             ><AppIcon name="close"
           /></UiButton>
         </div>
@@ -310,7 +373,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
               size="md"
               class="btn btn-square"
               :disabled="!!task"
-              aria-label="后退 50 毫秒"
+              :aria-label="tr('后退 50 毫秒')"
               @click="seek(cursor - 0.05)"
               ><AppIcon name="rewind"
             /></UiButton>
@@ -318,7 +381,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
               size="lg"
               class="btn btn-circle btn-primary studio-play"
               :disabled="!!task || (filler && !validBlank)"
-              :aria-label="playing ? '暂停' : '播放'"
+              :aria-label="playing ? tr('暂停') : tr('播放')"
               @click="toggle"
               ><AppIcon :name="playing ? 'pause' : 'play'"
             /></UiButton>
@@ -326,14 +389,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
               size="md"
               class="btn btn-square"
               :disabled="!!task"
-              aria-label="前进 50 毫秒"
+              :aria-label="tr('前进 50 毫秒')"
               @click="seek(cursor + 0.05)"
               ><AppIcon name="forward"
             /></UiButton>
             <button
               class="timecode"
-              title="停止并回到开头"
-              aria-label="停止并回到开头"
+              :title="tr('停止并回到开头')"
+              :aria-label="tr('停止并回到开头')"
               @click="reset"
             >
               {{ timecode(cursor, true) }} / {{ timecode(duration, true) }}
@@ -343,19 +406,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
             <label
               v-if="!filler"
               class="row studio-metronome"
-              title="小点随节拍闪动，开关控制节拍声"
+              :title="tr('小点随节拍闪动，开关控制节拍声')"
             >
               <span aria-hidden="true" class="beat-dot" :style="{ '--pulse': pulse }"></span>
-              节拍器<input type="checkbox" class="toggle toggle-primary" v-model="metro"
+              {{ tr('节拍器')
+              }}<input type="checkbox" class="toggle toggle-primary" v-model="metro"
             /></label>
             <UiSelect
               v-model="zoom"
-              label="波形范围"
-              :options="{ '0': '全曲', '30': '30 秒', '10': '10 秒', '4': '4 秒', '2': '2 秒' }"
+              :label="tr('波形范围')"
+              :options="{
+                '0': tr('全曲'),
+                '30': tr('30 秒'),
+                '10': tr('10 秒'),
+                '4': tr('4 秒'),
+                '2': tr('2 秒'),
+              }"
             />
             <UiSelect
               v-model="speed"
-              label="播放速度"
+              :label="tr('播放速度')"
               :options="{ '0.5': '0.5×', '0.75': '0.75×', '1': '1×', '1.25': '1.25×' }"
             />
           </div>
@@ -363,7 +433,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
         <template v-if="filler">
           <div class="controls row">
             <label class="row"
-              >前置静音（秒）<input
+              >{{ tr('前置静音（秒）')
+              }}<input
                 type="number"
                 v-model.number="seconds"
                 min="0"
@@ -373,89 +444,95 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
                 :disabled="!!task"
             /></label>
             <label class="row"
-              >OGG 音质<UiSelect
+              >{{ tr('OGG 音质')
+              }}<UiSelect
                 v-model="quality"
-                label="OGG 音质"
+                :label="tr('OGG 音质')"
                 :disabled="!!task"
-                :options="{ '0.25': '较小', '0.5': '标准', '0.7': '较高', '0.9': '很高' }"
+                :options="{
+                  '0.25': tr('较小'),
+                  '0.5': tr('标准'),
+                  '0.7': tr('较高'),
+                  '0.9': tr('很高'),
+                }"
             /></label>
           </div>
-          <p v-if="!validBlank" role="alert">请输入 0 到 600 秒。</p>
+          <p v-if="!validBlank" role="alert">{{ tr('请输入 0 到 600 秒。') }}</p>
           <div class="row between output-row">
-            <p>补白后 {{ timecode(duration, true) }}</p>
+            <p>{{ tr('补白后') }} {{ timecode(duration, true) }}</p>
             <div class="row">
               <UiButton class="btn" :disabled="!!task || !validBlank" @click="download('wav')"
-                ><AppIcon name="download" />导出 WAV</UiButton
+                ><AppIcon name="download" />{{ tr('导出 WAV') }}</UiButton
               >
               <UiButton
                 class="btn btn-primary"
                 :disabled="!!task || !validBlank"
                 @click="download('ogg')"
-                ><AppIcon name="download" />导出 OGG</UiButton
+                ><AppIcon name="download" />{{ tr('导出 OGG') }}</UiButton
               >
             </div>
           </div>
         </template>
         <div v-show="!filler">
           <div class="tempo-row row between" v-if="!scanning">
-            <div class="tempo-switch" role="group" aria-label="速度模式">
+            <div class="tempo-switch" role="group" :aria-label="tr('速度模式')">
               <button
                 v-if="chart.notes.length"
                 :aria-pressed="!live.enabled.value"
                 :disabled="!!task"
                 @click="setLive(false)"
               >
-                常规校准
+                {{ tr('常规校准') }}
               </button>
               <button
                 v-else
                 type="button"
                 :aria-pressed="!live.enabled.value && !fixed"
                 :disabled="!!task"
-                title="重新检测全曲的速度与小节起点"
+                :title="tr('重新检测全曲的速度与小节起点')"
                 @click="
                   setLive(false);
                   setTempoMode(false);
                 "
               >
-                自动变速
+                {{ tr('自动变速') }}
               </button>
               <button
                 v-if="!chart.notes.length"
                 type="button"
                 :aria-pressed="!live.enabled.value && fixed"
                 :disabled="!!task"
-                title="使用当前 BPM 替换全曲变速点"
+                :title="tr('使用当前 BPM 替换全曲变速点')"
                 @click="
                   setLive(false);
                   setTempoMode(true);
                 "
               >
-                固定 BPM
+                {{ tr('固定 BPM') }}
               </button>
               <button
                 type="button"
                 :aria-pressed="live.enabled.value"
                 :disabled="!!task"
-                title="逐拍识别并拖动校准"
+                :title="tr('逐拍识别并拖动校准')"
                 @click="setLive(true)"
               >
-                实录曲
+                {{ tr('实录曲') }}
               </button>
             </div>
             <div
               v-if="!live.enabled.value && !chart.notes.length"
               class="row bar-align"
               role="group"
-              aria-label="移动小节起点"
+              :aria-label="tr('移动小节起点')"
             >
-              <b>小节起点</b>
+              <b>{{ tr('小节起点') }}</b>
               <div class="row">
                 <UiButton class="btn" size="md" :disabled="!!task" @click="shiftBar(-1)">
-                  <AppIcon name="rewind" :size="16" />前移一拍
+                  <AppIcon name="rewind" :size="16" />{{ tr('前移一拍') }}
                 </UiButton>
                 <UiButton class="btn" size="md" :disabled="!!task" @click="shiftBar(1)">
-                  后移一拍<AppIcon name="forward" :size="16" />
+                  {{ tr('后移一拍') }}<AppIcon name="forward" :size="16" />
                 </UiButton>
               </div>
             </div>
@@ -471,10 +548,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
           />
           <div class="controls row" v-else-if="!scanning">
             <div class="row" v-for="(label, key) in labels" :key="key">
-              <b>{{ fixed && key === 'bpm' ? '全曲 BPM' : label }}</b>
+              <b>{{ fixed && key === 'bpm' ? tr('全曲 BPM') : label }}</b>
               <div class="stepper">
                 <button
-                  :aria-label="'减小' + label"
+                  :aria-label="tr('减小') + label"
                   :disabled="!!task"
                   @click="setValue(key, numbers[key] - 1)"
                 >
@@ -489,7 +566,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
                   @change="changeNumber($event, key)"
                 />
                 <button
-                  :aria-label="'增加' + label"
+                  :aria-label="tr('增加') + label"
                   :disabled="!!task"
                   @click="setValue(key, numbers[key] + 1)"
                 >
@@ -502,27 +579,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
                 class="btn"
                 size="md"
                 :disabled="!!task"
-                title="跟拍至少 4 次（T）"
+                :title="tr('跟拍至少 4 次（T）')"
                 @click="tap"
-                ><AppIcon name="beat" :size="17" />跟拍</UiButton
+                ><AppIcon name="beat" :size="17" />{{ tr('跟拍') }}</UiButton
               >
               <UiButton
                 class="btn"
                 size="md"
                 :disabled="!!task"
                 @click="setValue('offset', -cursor * 1000)"
-                ><AppIcon name="flag" :size="17" />设为首拍</UiButton
+                ><AppIcon name="flag" :size="17" />{{ tr('设为首拍') }}</UiButton
               >
               <UiButton class="btn btn-secondary" size="md" :disabled="!!task" @click="scan"
-                ><AppIcon name="sparkles" :size="17" />重新分析</UiButton
+                ><AppIcon name="sparkles" :size="17" />{{ tr('重新分析') }}</UiButton
               >
             </div>
           </div>
           <div v-if="!live.enabled.value" v-show="!task" class="advanced">
             <button class="row" :aria-expanded="advanced" @click="advanced = !advanced">
-              <AppIcon name="arrow" :size="16" />变速与跳拍{{
-                chart.bpms.length > 1 ? ' · ' + chart.bpms.length + ' 段 BPM' : ''
-              }}
+              <AppIcon name="arrow" :size="16" />{{ tr('变速与跳拍')
+              }}{{ chart.bpms.length > 1 ? ' · ' + chart.bpms.length + ' ' + tr('段 BPM') : '' }}
             </button>
             <TimingAdvanced
               v-if="advancedReady"
@@ -543,24 +619,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
             <UiButton
               class="btn"
               :disabled="!!task"
-              title="支持 SUS、Maker JSON、MCP 工程"
+              :title="tr('支持 SUS、Maker JSON、MCP 工程')"
               @click="sheet?.click()"
-              ><AppIcon name="upload" />{{ chartName ? '更换谱面' : '导入谱面' }}</UiButton
+              ><AppIcon name="upload" />{{ chartName ? tr('更换谱面') : tr('导入谱面') }}</UiButton
             >
             <UiButton
               class="btn btn-primary"
               :disabled="!!task"
               :aria-expanded="outputs"
               @click="outputs = !outputs"
-              ><AppIcon name="download" />导出结果<AppIcon name="arrow" :size="14"
+              ><AppIcon name="download" />{{ tr('导出结果') }}<AppIcon name="arrow" :size="14"
             /></UiButton>
           </div>
           <div v-if="chartName" class="row chart-file">
-            <span>{{ kind }} · {{ chartName }} · {{ chart.notes.length }} 个音符</span>
+            <span
+              >{{ tr(kind) }} · {{ chartName }} · {{ chart.notes.length }} {{ tr('个音符') }}</span
+            >
             <UiButton
               size="sm"
               class="btn btn-sm"
-              aria-label="移除谱面"
+              :aria-label="tr('移除谱面')"
               :disabled="!!task"
               @click="
                 resetChart();
@@ -584,10 +662,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', key));
       <p v-if="notice" role="status" class="message">{{ notice }}</p>
     </section>
     <footer class="row between">
-      <span v-if="!filler && audio"
-        >橙点为起音，绿色菱形为节拍，粗线为小节起点。偏移 = 谱面时间 − 音频时间。</span
-      >
-      <a :href="sourceUrl" download>踩音引擎 AGPL-3.0 · 下载前端源码</a>
+      <span v-if="!ratingOpen && !filler && audio">{{
+        tr('橙点为起音，绿色菱形为节拍，粗线为小节起点。偏移 = 谱面时间 − 音频时间。')
+      }}</span>
+      <a :href="sourceUrl" download>{{ tr('踩音引擎 AGPL-3.0 · 下载前端源码') }}</a>
     </footer>
   </div>
 </template>
+<style scoped>
+.studio .rating-desk {
+  display: grid;
+  gap: 1.2rem;
+  min-width: 0;
+  width: min(100%, 58rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+.rating-desk h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+</style>

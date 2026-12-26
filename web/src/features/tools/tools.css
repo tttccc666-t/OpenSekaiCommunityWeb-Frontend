@@ -62,6 +62,23 @@
 .studio-tabs button[aria-pressed='true']:after {
   transform: scaleX(1);
 }
+@media (max-width: 720px) {
+  .studio .studio-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    overflow: visible;
+  }
+  .studio-tabs button {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    padding-inline: 0.25rem;
+    gap: 0.35rem;
+  }
+}
 @media (max-width: 430px) {
   .studio-tabs button {
     font-size: 0.875rem;

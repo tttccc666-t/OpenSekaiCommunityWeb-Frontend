@@ -1,3 +1,4 @@
+import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   checkNote,
@@ -19,20 +20,118 @@ export interface Brush {
 }
 
 const brushes: Brush[] = [
-  { key: 'tap', label: '单点', tool: 'tap' },
-  { key: 'hold', label: '长按', tool: 'hold' },
-  { key: 'skip', label: '跳过中继', tool: 'step', node: 'skip' },
-  { key: 'step', label: '中继', tool: 'step', node: 'normal' },
-  { key: 'up', label: '上滑', tool: 'flick', direction: 'up' },
-  { key: 'left', label: '左滑', tool: 'flick', direction: 'left' },
-  { key: 'right', label: '右滑', tool: 'flick', direction: 'right' },
-  { key: 'trace', label: '描点', tool: 'trace', trace: true },
-  { key: 'waypoint', label: '引导线节点', tool: 'step', node: 'hidden' },
-  { key: 'trace-up', label: '上滑描点', tool: 'flick', direction: 'up', trace: true },
-  { key: 'trace-left', label: '左滑描点', tool: 'flick', direction: 'left', trace: true },
-  { key: 'trace-right', label: '右滑描点', tool: 'flick', direction: 'right', trace: true },
-  { key: 'guide', label: '引导线', tool: 'guide' },
-  { key: 'hidden', label: '隐藏中继', tool: 'step', node: 'hidden' },
+  {
+    key: 'tap',
+    get label() {
+      return tr('单点');
+    },
+    tool: 'tap',
+  },
+  {
+    key: 'hold',
+    get label() {
+      return tr('长按');
+    },
+    tool: 'hold',
+  },
+  {
+    key: 'skip',
+    get label() {
+      return tr('跳过中继');
+    },
+    tool: 'step',
+    node: 'skip',
+  },
+  {
+    key: 'step',
+    get label() {
+      return tr('中继');
+    },
+    tool: 'step',
+    node: 'normal',
+  },
+  {
+    key: 'up',
+    get label() {
+      return tr('上滑');
+    },
+    tool: 'flick',
+    direction: 'up',
+  },
+  {
+    key: 'left',
+    get label() {
+      return tr('左滑');
+    },
+    tool: 'flick',
+    direction: 'left',
+  },
+  {
+    key: 'right',
+    get label() {
+      return tr('右滑');
+    },
+    tool: 'flick',
+    direction: 'right',
+  },
+  {
+    key: 'trace',
+    get label() {
+      return tr('描点');
+    },
+    tool: 'trace',
+    trace: true,
+  },
+  {
+    key: 'waypoint',
+    get label() {
+      return tr('引导线节点');
+    },
+    tool: 'step',
+    node: 'hidden',
+  },
+  {
+    key: 'trace-up',
+    get label() {
+      return tr('上滑描点');
+    },
+    tool: 'flick',
+    direction: 'up',
+    trace: true,
+  },
+  {
+    key: 'trace-left',
+    get label() {
+      return tr('左滑描点');
+    },
+    tool: 'flick',
+    direction: 'left',
+    trace: true,
+  },
+  {
+    key: 'trace-right',
+    get label() {
+      return tr('右滑描点');
+    },
+    tool: 'flick',
+    direction: 'right',
+    trace: true,
+  },
+  {
+    key: 'guide',
+    get label() {
+      return tr('引导线');
+    },
+    tool: 'guide',
+  },
+  {
+    key: 'hidden',
+    get label() {
+      return tr('隐藏中继');
+    },
+    tool: 'step',
+    node: 'hidden',
+  },
 ];
 export type Stamp = Brush & { gold: boolean; id: string };
 export const palette = brushes.flatMap((brush) =>
@@ -41,7 +140,7 @@ export const palette = brushes.flatMap((brush) =>
       ...brush,
       gold,
       id: brush.key + (gold ? '-gold' : ''),
-      label: (gold ? '金色' : '') + brush.label,
+      label: (gold ? tr('金色') : '') + brush.label,
     }),
   ),
 );
@@ -53,7 +152,7 @@ export function stampFor(tool: Tool) {
 }
 
 export function stampNote(note: Note, stamp: Stamp): Note {
-  if (stamp.node) throw Error('请点按长按或引导线路径放置节点。');
+  if (stamp.node) throw Error(tr('请点按长按或引导线路径放置节点。'));
   if (note.type === 'hold') return updateNote(note, { critical: stamp.gold });
   return updateNote(note, {
     critical: stamp.gold,
@@ -92,7 +191,7 @@ export function reverseTime(selection: Note[]) {
     const time = (p: Point) => start + end - p.tick;
     if (n.type !== 'hold') return { ...n, tick: time(n) };
     if (n.start_type !== 'normal' && n.end.flick !== 'none')
-      throw Error('翻转后隐藏端点无法保留滑键方向。');
+      throw Error(tr('翻转后隐藏端点无法保留滑键方向。'));
     const path = [n, ...n.steps];
     const ease = (p: Point) => (p.ease === 'in' ? 'out' : p.ease === 'out' ? 'in' : 'linear');
     const { type: start_type, ...tail } = n.end;

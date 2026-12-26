@@ -1,16 +1,26 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed } from 'vue';
 import type { TitlePlacement } from '../community/eventProfile';
 import AppIcon from '../../components/AppIcon.vue';
 
 const placement = defineModel<TitlePlacement>();
-const points = ['左上', '上中', '右上', '左中', '居中', '右中', '左下', '下中', '右下'].map(
-  (name, i) => ({
-    name,
-    x: (i % 3) * 50,
-    y: Math.floor(i / 3) * 50,
-  }),
-);
+const points = [
+  tr('左上'),
+  tr('上中'),
+  tr('右上'),
+  tr('左中'),
+  tr('居中'),
+  tr('右中'),
+  tr('左下'),
+  tr('下中'),
+  tr('右下'),
+].map((name, i) => ({
+  name,
+  x: (i % 3) * 50,
+  y: Math.floor(i / 3) * 50,
+}));
 const current = computed(() => placement.value ?? { x: 50, y: 50, width: 54 });
 const width = computed({
   get: () => current.value.width,
@@ -21,13 +31,13 @@ const width = computed({
 </script>
 <template>
   <div class="placement-editor">
-    <section aria-label="首屏标题图位置">
-      <div class="anchors" role="group" aria-label="标题图对齐">
+    <section :aria-label="tr('首屏标题图位置')">
+      <div class="anchors" role="group" :aria-label="tr('标题图对齐')">
         <button
           v-for="p in points"
           :key="p.name"
           type="button"
-          :aria-label="'标题图' + p.name"
+          :aria-label="tr('标题图') + p.name"
           :title="p.name"
           :aria-pressed="placement?.x === p.x && placement?.y === p.y"
           @click="placement = { x: p.x, y: p.y, width }"
@@ -35,27 +45,29 @@ const width = computed({
       </div>
       <div class="adjust">
         <div class="heading">
-          <b>首屏标题图位置</b>
+          <b>{{ tr('首屏标题图位置') }}</b>
           <button type="button" class="reset" @click="placement = placement ? undefined : current">
             <AppIcon :name="placement ? 'refresh' : 'edit'" :size="15" />
-            {{ placement ? '恢复默认' : '自定义' }}
+            {{ placement ? tr('恢复默认') : tr('自定义') }}
           </button>
         </div>
         <label v-if="placement">
-          <span>宽度</span>
+          <span>{{ tr('宽度') }}</span>
           <input
             v-model.number="width"
             type="range"
             min="20"
             max="100"
             step="1"
-            aria-label="标题图宽度"
+            :aria-label="tr('标题图宽度')"
             :aria-valuetext="width + '%'"
           />
           <output>{{ width }}%</output>
         </label>
         <p>
-          {{ placement ? '拖动上方标题图或用方向键微调。' : '选择对齐方式后可拖动和缩放。' }}
+          {{
+            placement ? tr('拖动上方标题图或用方向键微调。') : tr('选择对齐方式后可拖动和缩放。')
+          }}
         </p>
       </div>
     </section>

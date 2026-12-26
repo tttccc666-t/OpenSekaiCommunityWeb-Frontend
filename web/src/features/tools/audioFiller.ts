@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 // Only local files and decoded audio travel through this module; no upload endpoint.
 type Progress = (fraction: number) => void;
 export type AudioFormat = 'ogg' | 'wav';
@@ -16,9 +17,9 @@ export function checkLength(frames: number, channels: number) {
     !Number.isSafeInteger(channels) ||
     channels < 1
   )
-    throw new Error('音轨为空或时长无效。');
+    throw new Error(tr('音轨为空或时长无效。'));
   if (frames * channels > maxSamples)
-    throw new Error('音轨过长，请先裁剪或减少补白时长（48 kHz 双声道最多 12 分钟）。');
+    throw new Error(tr('音轨过长，请先裁剪或减少补白时长（48 kHz 双声道最多 12 分钟）。'));
 }
 
 // Check container duration before asking the browser to expand an entire compressed song.
@@ -56,10 +57,10 @@ export async function decodeMedia(
   progress: Progress,
 ): Promise<AudioBuffer> {
   signal.throwIfAborted();
-  if (!file.size) throw new Error('文件为空，请重新选择。');
-  if (file.size > 200 * 1024 * 1024) throw new Error('文件不能超过 200 MB。');
+  if (!file.size) throw new Error(tr('文件为空，请重新选择。'));
+  if (file.size > 200 * 1024 * 1024) throw new Error(tr('文件不能超过 200 MB。'));
   if (typeof OfflineAudioContext === 'undefined')
-    throw new Error('浏览器不支持 Web Audio，请尝试新版浏览器。');
+    throw new Error(tr('浏览器不支持 Web Audio，请尝试新版浏览器。'));
   progress(0);
   signal.throwIfAborted();
   await inspectDuration(file, signal);
@@ -75,7 +76,7 @@ export async function decodeMedia(
   } catch {
     signal.throwIfAborted();
     if (!file.type.startsWith('video/') && !/\.(?:mp4|mov|m4v|m4a|webm)$/i.test(file.name))
-      throw new Error('无法解码该音频，请检查文件或尝试 WAV、MP3 格式。');
+      throw new Error(tr('无法解码该音频，请检查文件或尝试 WAV、MP3 格式。'));
     const { decodeTrack } = await import('./audioFiller.video');
     signal.throwIfAborted();
     buffer = await decodeTrack(file, signal, (fraction) => progress(0.2 + fraction * 0.78));
@@ -150,7 +151,7 @@ function ogg(
   const worker = new Worker(new URL('./audioFiller.worker.ts', import.meta.url), {
     type: 'module',
   });
-  const error = new Error('无法编码 OGG，请使用支持 WebAssembly 的浏览器，或导出 WAV。');
+  const error = new Error(tr('无法编码 OGG，请使用支持 WebAssembly 的浏览器，或导出 WAV。'));
   let sent = 0;
   const total = buffer.length + pad;
   let abort: () => void;
@@ -205,9 +206,9 @@ export async function exportAudio(
 ): Promise<Blob> {
   signal.throwIfAborted();
   if (!Number.isFinite(seconds) || seconds < 0 || seconds > 600)
-    throw new Error('补白时长须在 0 到 600 秒之间。');
+    throw new Error(tr('补白时长须在 0 到 600 秒之间。'));
   if (format === 'ogg' && (!Number.isFinite(quality) || quality < 0 || quality > 1))
-    throw new Error('OGG 音质无效。');
+    throw new Error(tr('OGG 音质无效。'));
   const pad = Math.round(seconds * buffer.sampleRate);
   checkLength(pad + buffer.length, buffer.numberOfChannels);
   progress(0);

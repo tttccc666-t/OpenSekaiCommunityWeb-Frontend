@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
@@ -48,23 +50,25 @@ if (!account.session.value && !account.pending.value) void account.refresh();
   <section class="following-page" aria-labelledby="following-heading">
     <header>
       <div>
-        <h1 id="following-heading"><AppIcon name="heart" :size="26" />我的关注</h1>
-        <p>让喜欢的创作者，离你更近一点。</p>
+        <h1 id="following-heading"><AppIcon name="heart" :size="26" />{{ tr('我的关注') }}</h1>
+        <p>{{ tr('让喜欢的创作者，离你更近一点。') }}</p>
       </div>
-      <span v-if="following.result.value">{{ following.result.value.total }} 位谱师</span>
+      <span v-if="following.result.value"
+        >{{ following.result.value.total }} {{ tr('位谱师') }}</span
+      >
     </header>
     <div v-if="account.pending.value" class="following-empty" role="status">
-      <span class="loading loading-spinner" />正在确认登录状态…
+      <span class="loading loading-spinner" />{{ tr('正在确认登录状态…') }}
     </div>
     <div v-else-if="!account.session.value?.user" class="following-empty">
       <AppIcon name="users" :size="38" />
-      <h2>登录后管理你的关注</h2>
-      <p>在谱师主页点击关注，就能在这里找到他们。</p>
+      <h2>{{ tr('登录后管理你的关注') }}</h2>
+      <p>{{ tr('在谱师主页点击关注，就能在这里找到他们。') }}</p>
       <UiLink
         variant="filled"
         class="btn btn-primary"
         :to="{ path: '/login', query: { return: '/following' } }"
-        >登录社区</UiLink
+        >{{ tr('登录社区') }}</UiLink
       >
     </div>
     <template v-else>
@@ -74,8 +78,8 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           v-model="search"
           kind="search"
           class="following-glass-search"
-          label="搜索已关注的谱师"
-          placeholder="搜索已关注的谱师…"
+          :label="tr('搜索已关注的谱师')"
+          :placeholder="tr('搜索已关注的谱师…')"
           :max-length="100"
         />
         <template v-else
@@ -83,28 +87,30 @@ if (!account.session.value && !account.pending.value) void account.refresh();
             v-model="search"
             class="input"
             maxlength="100"
-            aria-label="搜索已关注的谱师"
-            placeholder="搜索已关注的谱师…" /></template
-        ><UiButton variant="filled" class="btn btn-primary" :disabled="following.pending.value"
-          >搜索</UiButton
-        >
+            :aria-label="tr('搜索已关注的谱师')"
+            :placeholder="tr('搜索已关注的谱师…')" /></template
+        ><UiButton variant="filled" class="btn btn-primary" :disabled="following.pending.value">{{
+          tr('搜索')
+        }}</UiButton>
       </form>
       <p v-if="following.error.value" class="inline-error" role="alert">
         {{ following.error.value
-        }}<UiButton class="btn btn-ghost" @click="following.load(page, q)">重试</UiButton>
+        }}<UiButton class="btn btn-ghost" @click="following.load(page, q)">{{
+          tr('重试')
+        }}</UiButton>
       </p>
       <div
         v-if="following.pending.value && !following.result.value"
         class="following-empty"
         role="status"
       >
-        <span class="loading loading-spinner" />正在加载关注…
+        <span class="loading loading-spinner" />{{ tr('正在加载关注…') }}
       </div>
       <div v-else-if="following.result.value?.items.length === 0" class="following-empty">
         <AppIcon name="users" :size="38" />
-        <h2>{{ q ? '没有找到匹配的谱师' : '还没有关注谱师' }}</h2>
-        <p>去社区发现喜欢的作品，认识它们背后的创作者。</p>
-        <UiLink class="btn btn-outline" to="/artists">发现社区谱师</UiLink>
+        <h2>{{ q ? tr('没有找到匹配的谱师') : tr('还没有关注谱师') }}</h2>
+        <p>{{ tr('去社区发现喜欢的作品，认识它们背后的创作者。') }}</p>
+        <UiLink class="btn btn-outline" to="/artists">{{ tr('发现社区谱师') }}</UiLink>
       </div>
       <div v-else class="following-grid" :aria-busy="following.pending.value">
         <RouterLink
@@ -119,8 +125,11 @@ if (!account.session.value && !account.pending.value) void account.refresh();
             :size="54" />
           <div>
             <h2>{{ artist.username }}</h2>
-            <p>{{ artist.chartCount }} 个公开谱面 · {{ artist.followersCount }} 位关注者</p>
-            <small>关注于 {{ artist.followedAt.slice(0, 10) }}</small>
+            <p>
+              {{ artist.chartCount }} {{ tr('个公开谱面 ·') }} {{ artist.followersCount }}
+              {{ tr('位关注者') }}
+            </p>
+            <small>{{ tr('关注于') }} {{ artist.followedAt.slice(0, 10) }}</small>
           </div>
           <AppIcon name="arrow" :size="17"
         /></RouterLink>
@@ -130,7 +139,7 @@ if (!account.session.value && !account.pending.value) void account.refresh();
         :page="following.result.value.page"
         :pages="following.result.value.pages"
         :pending="following.pending.value"
-        label="我的关注分页"
+        :label="tr('我的关注分页')"
         @navigate="go"
       />
     </template>

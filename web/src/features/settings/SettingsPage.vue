@@ -1,6 +1,17 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import {
+  languages,
+  language,
+  preference,
+  setLanguage,
+  validPreference,
+  languagePending,
+  languageNotice,
+} from '../../i18n';
 import AppIcon from '../../components/AppIcon.vue';
 import AccentPicker from './AccentPicker.vue';
 import GlisseControl from '../glass/GlisseControl.vue';
@@ -27,33 +38,111 @@ import {
 } from '../../lib/preferences';
 
 const themes: { value: Theme; title: string; subtitle: string; icon: string }[] = [
-  { value: 'system', title: '跟随系统', subtitle: '随设备切换明暗', icon: 'monitor' },
-  { value: 'light', title: '浅色', subtitle: '明亮、轻盈的日常', icon: 'sun' },
-  { value: 'dark', title: '深色', subtitle: '夜间也舒适清晰', icon: 'moon' },
-  { value: 'game', title: '游戏风格', subtitle: '沉浸式选曲与预览', icon: 'music' },
+  {
+    value: 'system',
+    get title() {
+      return tr('跟随系统');
+    },
+    get subtitle() {
+      return tr('随设备切换明暗');
+    },
+    icon: 'monitor',
+  },
+  {
+    value: 'light',
+    get title() {
+      return tr('浅色');
+    },
+    get subtitle() {
+      return tr('明亮、轻盈的日常');
+    },
+    icon: 'sun',
+  },
+  {
+    value: 'dark',
+    get title() {
+      return tr('深色');
+    },
+    get subtitle() {
+      return tr('夜间也舒适清晰');
+    },
+    icon: 'moon',
+  },
+  {
+    value: 'game',
+    get title() {
+      return tr('游戏风格');
+    },
+    get subtitle() {
+      return tr('沉浸式选曲与预览');
+    },
+    icon: 'music',
+  },
 ];
 const confirmReset = ref(false);
+const languageChoice = computed({
+  get: () => preference.value,
+  set: (next) => {
+    if (validPreference(next)) void setLanguage(next);
+  },
+});
+const languageItems = computed(() => [
+  {
+    value: 'auto',
+    get label() {
+      return tr('跟随浏览器');
+    },
+  },
+  ...languages.map(([value, , label]) => ({ value, label })),
+]);
 const route = useRoute();
 const router = useRouter();
 const sections = [
-  { hash: '#appearance', label: '外观', icon: 'sun' },
-  { hash: '#browsing', label: '浏览', icon: 'grid' },
-  { hash: '#playback', label: '音频与预览', icon: 'music' },
-  { hash: '#notifications', label: '通知', icon: 'bell' },
+  {
+    hash: '#appearance',
+    get label() {
+      return tr('外观');
+    },
+    icon: 'sun',
+  },
+  {
+    hash: '#browsing',
+    get label() {
+      return tr('浏览');
+    },
+    icon: 'grid',
+  },
+  {
+    hash: '#playback',
+    get label() {
+      return tr('音频与预览');
+    },
+    icon: 'music',
+  },
+  {
+    hash: '#notifications',
+    get label() {
+      return tr('通知');
+    },
+    icon: 'bell',
+  },
 ];
 const activeSection = computed(
   () => sections.find(({ hash }) => hash === route.hash) ?? sections[0],
 );
-const sectionItems = sections.map(({ hash, label }) => ({ value: hash, label }));
+const sectionItems = computed(() => sections.map(({ hash, label }) => ({ value: hash, label })));
 const sectionNav = ref<HTMLElement>();
-const compactNav = ref(false);
+const navSize = ref(Number.POSITIVE_INFINITY);
+const compactNav = computed(
+  () => navSize.value < (['zhs', 'zht', 'ja', 'ko'].includes(language.value) ? 336 : 620),
+);
 // Glisse segments have a fixed intrinsic width. Preserve their native geometry
 // and switch to a picker when there is not enough room for the four labels.
 const navWidth =
   typeof ResizeObserver === 'undefined'
     ? null
     : new ResizeObserver(([entry]) => {
-        if (entry) compactNav.value = entry.contentRect.width < 336;
+        if (entry) navSize.value = entry.contentRect.width;
       });
 watch(sectionNav, (element) => {
   navWidth?.disconnect();
@@ -66,79 +155,145 @@ function chooseSection(hash: string) {
 const resetNotice = ref('');
 const glass = computed(() => surfaceStyle.value === 'glass');
 const surfaceOptions = [
-  { value: 'standard', label: '标准' },
-  { value: 'glass', label: '液态玻璃' },
+  {
+    value: 'standard',
+    get label() {
+      return tr('标准');
+    },
+  },
+  {
+    value: 'glass',
+    get label() {
+      return tr('液态玻璃');
+    },
+  },
 ];
 const qualityOptions = [
-  { value: 'eco', label: '低功耗' },
-  { value: 'standard', label: '均衡' },
-  { value: 'full', label: '完整' },
+  {
+    value: 'eco',
+    get label() {
+      return tr('低功耗');
+    },
+  },
+  {
+    value: 'standard',
+    get label() {
+      return tr('均衡');
+    },
+  },
+  {
+    value: 'full',
+    get label() {
+      return tr('完整');
+    },
+  },
 ];
 const motionOptions = [
-  { value: 'system', label: '跟随系统' },
-  { value: 'reduced', label: '减少动态效果' },
+  {
+    value: 'system',
+    get label() {
+      return tr('跟随系统');
+    },
+  },
+  {
+    value: 'reduced',
+    get label() {
+      return tr('减少动态效果');
+    },
+  },
 ];
 const densityOptions = [
-  { value: 'comfortable', label: '舒适' },
-  { value: 'compact', label: '紧凑' },
+  {
+    value: 'comfortable',
+    get label() {
+      return tr('舒适');
+    },
+  },
+  {
+    value: 'compact',
+    get label() {
+      return tr('紧凑');
+    },
+  },
 ];
 const fontOptions = [
-  { value: 'standard', label: '标准' },
-  { value: 'large', label: '大字' },
+  {
+    value: 'standard',
+    get label() {
+      return tr('标准');
+    },
+  },
+  {
+    value: 'large',
+    get label() {
+      return tr('大字');
+    },
+  },
 ];
 const titleOptions = [
-  { value: 'original', label: '原名优先' },
-  { value: 'translated', label: '译名优先' },
+  {
+    value: 'original',
+    get label() {
+      return tr('原名优先');
+    },
+  },
+  {
+    value: 'translated',
+    get label() {
+      return tr('译名优先');
+    },
+  },
 ];
 const speedOptions = previewSpeeds.map((value) => ({
   value,
-  label: `${value}×${value === 1 ? ' · 标准' : ''}`,
+  label: `${value}×${value === 1 ? ' ' + ' ' + tr('· 标准') : ''}`,
 }));
 const volumeLabel = computed(() => `${Math.round(audioVolume.value * 100)}%`);
 function reset() {
   resetPreferences();
+  void setLanguage('auto');
   confirmReset.value = false;
   resetNotice.value =
     storageStatus.value === 'saved'
-      ? '已恢复默认偏好。账号、发布内容和通知渠道均未更改。'
-      : '当前页面已恢复默认，但浏览器未允许保存；重新打开后可能恢复旧偏好。';
+      ? tr('已恢复默认偏好。账号、发布内容和通知渠道均未更改。')
+      : tr('当前页面已恢复默认，但浏览器未允许保存；重新打开后可能恢复旧偏好。');
 }
 </script>
 
 <template>
   <div class="settings-page">
     <header class="settings-heading">
-      <h1>网站设置</h1>
+      <h1>{{ tr('网站设置') }}</h1>
       <span
         class="storage-badge"
         :class="{ unavailable: storageStatus === 'unavailable' }"
         role="status"
         ><AppIcon :name="storageStatus === 'saved' ? 'check' : 'info'" :size="15" />{{
-          storageStatus === 'saved' ? '已保存到此浏览器' : '仅本次有效 · 无法保存'
+          storageStatus === 'saved' ? tr('已保存到此浏览器') : tr('仅本次有效 · 无法保存')
         }}</span
       >
       <GlisseControl
         v-if="glass"
         kind="button"
-        label="新手引导"
+        :label="tr('新手引导')"
         icon="play"
         @activate="startTour()"
       />
       <button v-else type="button" class="tour-button" @click="startTour()">
-        <AppIcon name="play" :size="19" />新手引导
+        <AppIcon name="play" :size="19" />{{ tr('新手引导') }}
       </button>
     </header>
 
-    <nav v-if="glass" ref="sectionNav" class="settings-glass-nav" aria-label="设置分类">
+    <nav v-if="glass" ref="sectionNav" class="settings-glass-nav" :aria-label="tr('设置分类')">
       <GlisseControl
         :kind="compactNav ? 'select' : 'segmented'"
-        label="设置分类"
+        :label="tr('设置分类')"
         :items="sectionItems"
         :model-value="activeSection.hash"
         @update:model-value="chooseSection"
       />
     </nav>
-    <nav v-else class="settings-nav" aria-label="设置分类">
+    <nav v-else class="settings-nav" :aria-label="tr('设置分类')">
       <RouterLink
         v-for="section in sections"
         :key="section.hash"
@@ -158,12 +313,51 @@ function reset() {
         <header class="settings-section-heading">
           <span class="section-symbol"><AppIcon name="sun" :size="25" /></span>
           <div>
-            <h2 id="appearance-title">外观</h2>
-            <p>熟悉的社区，喜欢的模样。</p>
+            <h2 id="appearance-title">{{ tr('外观') }}</h2>
+            <p>{{ tr('熟悉的社区，喜欢的模样。') }}</p>
           </div>
         </header>
+        <div class="language-preference">
+          <label class="preference-row" for="site-language">
+            <span
+              ><b
+                >{{ tr('界面语言') }}
+                <span v-if="language !== 'en'" lang="en" class="language-hint">Language</span></b
+              >
+              <small role="status" v-if="languageNotice === 'failed'">{{
+                tr('语言包加载失败，请稍后重试。')
+              }}</small>
+              <small role="status" v-else-if="languageNotice === 'temporary'">{{
+                tr('此浏览器无法保存偏好，仅本次有效。')
+              }}</small>
+              <small v-else>{{ tr('只更改界面文字，保留曲名和社区内容。') }}</small>
+            </span>
+            <GlisseControl
+              v-if="glass"
+              id="site-language"
+              v-model="languageChoice"
+              :items="languageItems"
+              class="glisse-setting-select"
+              kind="select"
+              :label="tr('界面语言')"
+              :disabled="languagePending"
+            />
+            <select
+              v-else
+              id="site-language"
+              class="select"
+              v-model="languageChoice"
+              :disabled="languagePending"
+              :aria-label="tr('界面语言')"
+            >
+              <option v-for="item in languageItems" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </option>
+            </select>
+          </label>
+        </div>
         <fieldset class="theme-options">
-          <legend>网站主题</legend>
+          <legend>{{ tr('网站主题') }}</legend>
           <component
             :is="glass ? GlisseSurface : 'div'"
             v-for="option in themes"
@@ -207,31 +401,33 @@ function reset() {
         <AccentPicker />
         <div class="preference-list">
           <label class="preference-row" for="surface-style"
-            ><span><b>界面材质</b><small>为导航、卡片与控件选择标准或液态玻璃外观。</small></span
+            ><span
+              ><b>{{ tr('界面材质') }}</b
+              ><small>{{ tr('为导航、卡片与控件选择标准或液态玻璃外观。') }}</small></span
             ><GlisseControl
               v-if="glass"
               id="surface-style"
               v-model="surfaceStyle"
               class="glisse-setting-select"
               kind="select"
-              label="界面材质"
+              :label="tr('界面材质')"
               :items="surfaceOptions"
             /><select v-else id="surface-style" class="select" v-model="surfaceStyle">
-              <option value="standard">标准</option>
-              <option value="glass">液态玻璃</option>
+              <option value="standard">{{ tr('标准') }}</option>
+              <option value="glass">{{ tr('液态玻璃') }}</option>
             </select></label
           >
           <label v-show="glass" class="preference-row" for="glass-quality"
             ><span
-              ><b>玻璃效果质量</b
-              ><small>低功耗适合移动设备；完整效果需要更多图形性能。</small></span
+              ><b>{{ tr('玻璃效果质量') }}</b
+              ><small>{{ tr('低功耗适合移动设备；完整效果需要更多图形性能。') }}</small></span
             ><GlisseControl
               v-if="glass"
               id="glass-quality"
               v-model="glassQuality"
               class="glisse-setting-select"
               kind="select"
-              label="玻璃效果质量"
+              :label="tr('玻璃效果质量')"
               :items="qualityOptions"
             /><select
               v-else
@@ -240,54 +436,60 @@ function reset() {
               v-model="glassQuality"
               :disabled="surfaceStyle !== 'glass'"
             >
-              <option value="eco">低功耗</option>
-              <option value="standard">均衡</option>
-              <option value="full">完整</option>
+              <option value="eco">{{ tr('低功耗') }}</option>
+              <option value="standard">{{ tr('均衡') }}</option>
+              <option value="full">{{ tr('完整') }}</option>
             </select></label
           >
           <label class="preference-row" for="motion"
-            ><span><b>动态效果</b><small>跟随系统的减少动态效果偏好，或始终减少。</small></span
+            ><span
+              ><b>{{ tr('动态效果') }}</b
+              ><small>{{ tr('跟随系统的减少动态效果偏好，或始终减少。') }}</small></span
             ><GlisseControl
               v-if="glass"
               id="motion"
               v-model="motion"
               class="glisse-setting-select"
               kind="select"
-              label="动态效果"
+              :label="tr('动态效果')"
               :items="motionOptions"
             /><select v-else id="motion" class="select" v-model="motion">
-              <option value="system">跟随系统</option>
-              <option value="reduced">减少动态效果</option>
+              <option value="system">{{ tr('跟随系统') }}</option>
+              <option value="reduced">{{ tr('减少动态效果') }}</option>
             </select></label
           >
           <label class="preference-row" for="density"
-            ><span><b>内容密度</b><small>调整谱面列表的信息间距。</small></span
+            ><span
+              ><b>{{ tr('内容密度') }}</b
+              ><small>{{ tr('调整谱面列表的信息间距。') }}</small></span
             ><GlisseControl
               v-if="glass"
               id="density"
               v-model="density"
               class="glisse-setting-select"
               kind="select"
-              label="内容密度"
+              :label="tr('内容密度')"
               :items="densityOptions"
             /><select v-else id="density" class="select" v-model="density">
-              <option value="comfortable">舒适</option>
-              <option value="compact">紧凑</option>
+              <option value="comfortable">{{ tr('舒适') }}</option>
+              <option value="compact">{{ tr('紧凑') }}</option>
             </select></label
           >
           <label class="preference-row" for="font-size"
-            ><span><b>阅读字号</b><small>放大界面文字，浏览更轻松。</small></span
+            ><span
+              ><b>{{ tr('阅读字号') }}</b
+              ><small>{{ tr('放大界面文字，浏览更轻松。') }}</small></span
             ><GlisseControl
               v-if="glass"
               id="font-size"
               v-model="fontSize"
               class="glisse-setting-select"
               kind="select"
-              label="阅读字号"
+              :label="tr('阅读字号')"
               :items="fontOptions"
             /><select v-else id="font-size" class="select" v-model="fontSize">
-              <option value="standard">标准</option>
-              <option value="large">大字</option>
+              <option value="standard">{{ tr('标准') }}</option>
+              <option value="large">{{ tr('大字') }}</option>
             </select></label
           >
         </div>
@@ -302,36 +504,40 @@ function reset() {
         <header class="settings-section-heading">
           <span class="section-symbol"><AppIcon name="grid" :size="20" /></span>
           <div>
-            <h2 id="browsing-title">浏览</h2>
-            <p>更快找到下一张喜欢的谱面。</p>
+            <h2 id="browsing-title">{{ tr('浏览') }}</h2>
+            <p>{{ tr('更快找到下一张喜欢的谱面。') }}</p>
           </div>
         </header>
         <div class="preference-list">
           <label class="preference-row" for="title-preference"
-            ><span><b>谱面标题</b><small>没有译名时仍显示原名，作者信息始终保留。</small></span
+            ><span
+              ><b>{{ tr('谱面标题') }}</b
+              ><small>{{ tr('没有译名时仍显示原名，作者信息始终保留。') }}</small></span
             ><GlisseControl
               v-if="glass"
               id="title-preference"
               v-model="titlePreference"
               class="glisse-setting-select"
               kind="select"
-              label="谱面标题"
+              :label="tr('谱面标题')"
               :items="titleOptions"
             /><select v-else id="title-preference" class="select" v-model="titlePreference">
-              <option value="original">原名优先</option>
-              <option value="translated">译名优先</option>
+              <option value="original">{{ tr('原名优先') }}</option>
+              <option value="translated">{{ tr('译名优先') }}</option>
             </select></label
           >
           <label class="preference-row" for="remember-filters"
             ><span
-              ><b>记住广场筛选</b
-              ><small>保留分区、排序与难度，不保存搜索词或页码。链接中的筛选优先。</small></span
+              ><b>{{ tr('记住广场筛选') }}</b
+              ><small>{{
+                tr('保留分区、排序与难度，不保存搜索词或页码。链接中的筛选优先。')
+              }}</small></span
             ><GlisseControl
               v-if="glass"
               id="remember-filters"
               v-model="rememberFilters"
               kind="switch"
-              label="记住广场筛选" /><input
+              :label="tr('记住广场筛选')" /><input
               v-else
               id="remember-filters"
               v-model="rememberFilters"
@@ -351,13 +557,15 @@ function reset() {
         <header class="settings-section-heading">
           <span class="section-symbol"><AppIcon name="music" :size="20" /></span>
           <div>
-            <h2 id="playback-title">音频与预览</h2>
-            <p>按照自己的节奏，听见与看见。</p>
+            <h2 id="playback-title">{{ tr('音频与预览') }}</h2>
+            <p>{{ tr('按照自己的节奏，听见与看见。') }}</p>
           </div>
         </header>
         <div class="preference-list">
           <label class="preference-row volume-row" for="audio-volume"
-            ><span><b>默认音量</b><small>应用于谱面详情与游戏广场的音频预览。</small></span
+            ><span
+              ><b>{{ tr('默认音量') }}</b
+              ><small>{{ tr('应用于谱面详情与游戏广场的音频预览。') }}</small></span
             ><span class="volume-control"
               ><GlisseControl
                 v-if="glass"
@@ -365,7 +573,7 @@ function reset() {
                 v-model="audioVolume"
                 class="glisse-setting-slider"
                 kind="slider"
-                label="默认音量"
+                :label="tr('默认音量')"
                 :min="0"
                 :max="1"
                 :step="0.05"
@@ -384,14 +592,16 @@ function reset() {
           >
           <label class="preference-row" for="skip-filler"
             ><span
-              ><b>跳过开头空白段</b
-              ><small>依据谱面设置的 fillerSec；旧版详情与游戏广场同样生效。</small></span
+              ><b>{{ tr('跳过开头空白段') }}</b
+              ><small>{{
+                tr('依据谱面设置的 fillerSec；旧版详情与游戏广场同样生效。')
+              }}</small></span
             ><GlisseControl
               v-if="glass"
               id="skip-filler"
               v-model="skipFiller"
               kind="switch"
-              label="跳过开头空白段" /><input
+              :label="tr('跳过开头空白段')" /><input
               v-else
               id="skip-filler"
               v-model="skipFiller"
@@ -401,14 +611,16 @@ function reset() {
           /></label>
           <label class="preference-row" for="autoplay-preview"
             ><span
-              ><b>选曲后自动播放预览</b
-              ><small>仅在游戏广场点击选曲时播放，首次进入页面不会自动播放。</small></span
+              ><b>{{ tr('选曲后自动播放预览') }}</b
+              ><small>{{
+                tr('仅在游戏广场点击选曲时播放，首次进入页面不会自动播放。')
+              }}</small></span
             ><GlisseControl
               v-if="glass"
               id="autoplay-preview"
               v-model="autoplayPreview"
               kind="switch"
-              label="选曲后自动播放预览" /><input
+              :label="tr('选曲后自动播放预览')" /><input
               v-else
               id="autoplay-preview"
               v-model="autoplayPreview"
@@ -417,18 +629,20 @@ function reset() {
               role="switch"
           /></label>
           <label class="preference-row" for="preview-speed"
-            ><span><b>纵向预览流速</b><small>仅调整谱面卷动速度，不改变音频速度。</small></span
+            ><span
+              ><b>{{ tr('纵向预览流速') }}</b
+              ><small>{{ tr('仅调整谱面卷动速度，不改变音频速度。') }}</small></span
             ><GlisseControl
               v-if="glass"
               id="preview-speed"
               v-model="previewSpeed"
               class="glisse-setting-select"
               kind="select"
-              label="纵向预览流速"
+              :label="tr('纵向预览流速')"
               :items="speedOptions"
             /><select v-else id="preview-speed" class="select" v-model.number="previewSpeed">
               <option v-for="value in previewSpeeds" :key="value" :value="value">
-                {{ value }}×{{ value === 1 ? ' · 标准' : '' }}
+                {{ value }}×{{ value === 1 ? tr('· 标准') : '' }}
               </option>
             </select></label
           >
@@ -444,31 +658,37 @@ function reset() {
         <header class="settings-section-heading">
           <span class="section-symbol"><AppIcon name="bell" :size="20" /></span>
           <div>
-            <h2 id="notifications-title">通知</h2>
-            <p>不错过社区里的每一次回应。</p>
+            <h2 id="notifications-title">{{ tr('通知') }}</h2>
+            <p>{{ tr('不错过社区里的每一次回应。') }}</p>
           </div>
         </header>
         <div class="preference-list">
           <RouterLink to="/inbox" class="preference-row settings-link"
-            ><span><b>站内消息</b><small>查看评论、点赞、关注与审核结果。</small></span
-            ><span class="link-label">打开消息箱<AppIcon name="arrow" :size="17" /></span
+            ><span
+              ><b>{{ tr('站内消息') }}</b
+              ><small>{{ tr('查看评论、点赞、关注与审核结果。') }}</small></span
+            ><span class="link-label"
+              >{{ tr('打开消息箱') }}<AppIcon name="arrow" :size="17" /></span
           ></RouterLink>
           <RouterLink to="/inbox#notification-channel-heading" class="preference-row settings-link"
             ><span
-              ><b>通知渠道</b><small>在消息中心管理邮件与私密订阅，沿用现有通知设置。</small></span
-            ><span class="link-label">管理渠道<AppIcon name="arrow" :size="17" /></span
+              ><b>{{ tr('通知渠道') }}</b
+              ><small>{{ tr('在消息中心管理邮件与私密订阅，沿用现有通知设置。') }}</small></span
+            ><span class="link-label">{{ tr('管理渠道') }}<AppIcon name="arrow" :size="17" /></span
           ></RouterLink>
         </div>
       </section>
     </div>
 
     <footer class="settings-footer">
-      <p><AppIcon name="lock" :size="15" />浏览偏好仅保存在此浏览器，不影响账号资料。</p>
+      <p>
+        <AppIcon name="lock" :size="15" />{{ tr('浏览偏好仅保存在此浏览器，不影响账号资料。') }}
+      </p>
       <GlisseControl
         v-if="glass"
         kind="button"
         icon="refresh"
-        label="恢复默认设置"
+        :label="tr('恢复默认设置')"
         @activate="
           confirmReset = true;
           resetNotice = '';
@@ -482,32 +702,32 @@ function reset() {
           resetNotice = '';
         "
       >
-        <AppIcon name="refresh" :size="15" />恢复默认设置
+        <AppIcon name="refresh" :size="15" />{{ tr('恢复默认设置') }}
       </button>
-      <div v-else class="reset-confirm" role="group" aria-label="确认恢复默认设置">
-        <span>恢复外观、浏览与预览偏好？不会清除账号数据。</span
-        ><button class="reset-button" @click="confirmReset = false">取消</button>
-        <button class="reset-button confirm-button" @click="reset">确认恢复</button>
+      <div v-else class="reset-confirm" role="group" :aria-label="tr('确认恢复默认设置')">
+        <span>{{ tr('恢复外观、浏览与预览偏好？不会清除账号数据。') }}</span
+        ><button class="reset-button" @click="confirmReset = false">{{ tr('取消') }}</button>
+        <button class="reset-button confirm-button" @click="reset">{{ tr('确认恢复') }}</button>
       </div>
       <GlisseSurface
         v-if="glass"
         v-model:open="confirmReset"
         kind="dialog"
-        title="恢复外观、浏览与预览偏好？"
-        description="不会清除账号数据。"
+        :title="tr('恢复外观、浏览与预览偏好？')"
+        :description="tr('不会清除账号数据。')"
         :close-button="false"
       >
         <GlisseControl
           kind="button"
           class="ui-action"
-          label="取消"
+          :label="tr('取消')"
           @activate="confirmReset = false"
         />
         <GlisseControl
           kind="button"
           class="ui-action"
           variant="filled"
-          label="确认恢复"
+          :label="tr('确认恢复')"
           @activate="reset"
         />
       </GlisseSurface>
@@ -602,7 +822,11 @@ function reset() {
   border-radius: 12px;
   color: var(--color-base-content);
   text-decoration: none;
-  white-space: nowrap;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.28;
   transition:
     background var(--motion-fast),
     color var(--motion-fast);
@@ -873,6 +1097,16 @@ function reset() {
 }
 .preference-list {
   min-width: 0;
+}
+.language-preference {
+  margin-block: -0.4rem 0.65rem;
+  border-bottom: 1px solid var(--color-base-300);
+}
+.language-hint {
+  margin-inline-start: 0.3rem;
+  font-size: 0.88em;
+  font-weight: 500;
+  opacity: 0.72;
 }
 .preference-row {
   display: flex;
@@ -1192,6 +1426,31 @@ function reset() {
   }
   .settings-footer {
     gap: 10px;
+  }
+}
+@media (max-width: 600px) {
+  .language-preference .preference-row,
+  :root:not(:lang(zh), :lang(ja), :lang(ko)) .preference-row:has(select, .glisse-setting-select) {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .language-preference .preference-row :is(select, .glisse-setting-select),
+  :root:not(:lang(zh), :lang(ja), :lang(ko)) .preference-row :is(select, .glisse-setting-select) {
+    width: 100%;
+  }
+  :root:not(:lang(zh), :lang(ja), :lang(ko)) .settings-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+  }
+  :root:not(:lang(zh), :lang(ja), :lang(ko)) .settings-nav a {
+    flex-direction: row;
+    justify-content: start;
+    padding-inline: 10px;
+    gap: 7px;
+    text-align: start;
+    font-size: 0.825rem;
   }
 }
 @media (max-width: 380px) {

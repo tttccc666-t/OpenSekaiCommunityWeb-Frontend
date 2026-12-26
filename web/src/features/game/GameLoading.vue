@@ -1,11 +1,13 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import AppIcon from '../../components/AppIcon.vue';
 defineProps<{ label?: string }>();
 </script>
 <template>
   <div class="game-entry-loading" role="status" aria-live="polite">
     <AppIcon name="music" :size="36" />
-    <p>{{ label ?? '正在打开谱面广场' }}</p>
+    <p>{{ label ?? tr('正在打开谱面广场') }}</p>
     <span class="game-entry-stars" aria-hidden="true"
       ><AppIcon
         v-for="n in 4"

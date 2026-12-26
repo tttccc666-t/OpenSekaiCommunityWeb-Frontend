@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, ref, watch } from 'vue';
 import defaultBanner from '../../assets/events/vinyl.webp';
 import EventTitleLayer from './EventTitleLayer.vue';
@@ -76,8 +78,8 @@ watch(
     />
   </div>
   <p v-if="preview && (failed || logoFailed)" role="alert" class="media-error">
-    {{ failed ? '头图加载失败，当前为默认图。' : ''
-    }}{{ logoFailed ? '标题图加载失败，请检查地址。' : '' }}
+    {{ failed ? tr('头图加载失败，当前为默认图。') : ''
+    }}{{ logoFailed ? tr('标题图加载失败，请检查地址。') : '' }}
   </p>
 </template>
 <style scoped>

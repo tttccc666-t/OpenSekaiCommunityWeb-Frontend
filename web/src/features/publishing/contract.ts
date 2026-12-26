@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export const MAX_UPLOAD_BYTES = 209_715_200;
 export const CHUNK_BYTES = 1_048_576;
 export const uploadStatuses = [
@@ -46,6 +47,7 @@ export interface UploadSnapshot {
   turnstile: { siteKey: string; action: 'upload' };
 }
 export interface UploadFields {
+  coauthorIds?: number[];
   description: string;
   originalTitle: string;
   translatedTitle: string;
@@ -64,7 +66,7 @@ const text = (v: unknown, max: number): v is string =>
   !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(v);
 const date = (v: unknown) =>
   typeof v === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(v);
-const invalid = () => new Error('上传任务数据格式异常，请重新检查任务状态。');
+const invalid = () => new Error(tr('上传任务数据格式异常，请重新检查任务状态。'));
 export function parseJob(value: unknown): UploadJob {
   if (
     !object(value) ||
@@ -189,8 +191,9 @@ export function parseChunk(value: unknown, index: number, sha256: string, total:
 }
 export function fileProblem(file: Pick<File, 'name' | 'size'>): string {
   if (!/\.zip$/i.test(file.name) || /[\\/\u0000-\u001f]/.test(file.name))
-    return '请选择 .zip 格式的谱面包。';
-  if (Array.from(file.name).length > 200) return '文件名不能超过 200 个字符，请缩短后重新选择。';
-  if (!int(file.size, 1, MAX_UPLOAD_BYTES)) return '谱面包不能为空，且不能超过 200 MiB。';
+    return tr('请选择 .zip 格式的谱面包。');
+  if (Array.from(file.name).length > 200)
+    return tr('文件名不能超过 200 个字符，请缩短后重新选择。');
+  if (!int(file.size, 1, MAX_UPLOAD_BYTES)) return tr('谱面包不能为空，且不能超过 200 MiB。');
   return '';
 }

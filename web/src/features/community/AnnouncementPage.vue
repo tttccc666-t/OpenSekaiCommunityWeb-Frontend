@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { vGlassPanel } from '../glass/glassPanel';
 import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
@@ -19,14 +21,14 @@ watch(() => route.query.id, refresh, { immediate: true });
 </script>
 <template>
   <RouterLink to="/announcements" class="community-back"
-    ><AppIcon name="arrow" :size="16" />全部公告</RouterLink
+    ><AppIcon name="arrow" :size="16" />{{ tr('全部公告') }}</RouterLink
   >
   <CommunityState
     :pending="content.pending.value"
-    :error="id ? content.error.value : '公告链接不完整，请从公告列表重新打开。'"
+    :error="id ? content.error.value : tr('公告链接不完整，请从公告列表重新打开。')"
     :empty="!announcement"
-    empty-title="公告不可用"
-    empty-description="这篇公告可能已被移除。"
+    :empty-title="tr('公告不可用')"
+    :empty-description="tr('这篇公告可能已被移除。')"
     icon="bell"
     @retry="refresh"
   >
@@ -36,9 +38,9 @@ watch(() => route.query.id, refresh, { immediate: true });
         <div class="community-meta">
           <span>{{ announcement.author.username }}</span
           ><time :datetime="announcement.createdAt.replace(' ', 'T')"
-            >发布于 {{ dateText(announcement.createdAt, true) }}</time
+            >{{ tr('发布于') }} {{ dateText(announcement.createdAt, true) }}</time
           ><span v-if="announcement.updatedAt && announcement.updatedAt !== announcement.createdAt"
-            >更新于 {{ dateText(announcement.updatedAt, true) }}</span
+            >{{ tr('更新于') }} {{ dateText(announcement.updatedAt, true) }}</span
           >
         </div>
       </header>

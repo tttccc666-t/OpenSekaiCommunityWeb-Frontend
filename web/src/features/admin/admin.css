@@ -39,6 +39,9 @@
 .admin-page .page-heading p {
   margin-top: 4px;
 }
+.admin-page .page-heading > div:first-child {
+  flex-shrink: 0;
+}
 .admin-workspace {
   background: var(--color-base-100);
   border: 1px solid var(--color-base-300);
@@ -439,7 +442,7 @@ html[data-surface='glass'] .admin-table-head {
     padding-inline: 14px;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 970px) {
   .admin-page .page-heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -448,6 +451,8 @@ html[data-surface='glass'] .admin-table-head {
     justify-content: flex-start;
     gap: 8px;
   }
+}
+@media (max-width: 700px) {
   .admin-workspace {
     padding: 0;
     border: 0;

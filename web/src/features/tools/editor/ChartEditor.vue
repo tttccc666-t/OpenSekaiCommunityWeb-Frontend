@@ -1,5 +1,10 @@
 <script setup lang="ts">
+import { locale, tr } from '../../../i18n';
+
 import './editor.css';
+import type { Analysis } from '../../rating/contract';
+import { handHints } from './handHints';
+import PredictionDock from './PredictionDock.vue';
 import {
   computed,
   defineAsyncComponent,
@@ -46,15 +51,24 @@ import {
 } from './project';
 import { divisions, useEditorOptions } from './preferences';
 import { useDocument } from './useDocument';
+import type { Invitation } from './live/invitation';
+import { useCollaboration } from './live/useCollaboration';
+import LiveToasts from './live/LiveToasts.vue';
+import LiveToggle from './live/LiveToggle.vue';
+import LivePanel from './live/LivePanel.vue';
+import FollowStrip from './live/FollowStrip.vue';
 import { snapped } from './roll';
 import RollCanvas from './RollCanvas.vue';
+import SplitHandle from './SplitHandle.vue';
 import SekaiControls from './SekaiControls.vue';
 import { stampFor, reverseTime, type Stamp } from './sekai';
 import Inspector from './Inspector.vue';
 import Icon from './EditorIcon.vue';
+import TimelineMenu, { type TimelineTarget } from './TimelineMenu.vue';
+import TimelineToolIcon from './TimelineToolIcon.vue';
 import Stepper from './Stepper.vue';
 
-const props = defineProps<{ initial?: Project; sourceId?: number }>();
+const props = defineProps<{ initial?: Project; sourceId?: number; invitation?: Invitation }>();
 const emit = defineEmits<{ close: []; transfer: [project: Project] }>();
 const shell = ref<HTMLDialogElement>(),
   scorePicker = ref<HTMLInputElement>(),
@@ -62,13 +76,31 @@ const shell = ref<HTMLDialogElement>(),
   musicPicker = ref<HTMLInputElement>();
 const audioTypes = 'audio/*,.flac,.wav,.ogg,.mp3,.m4a,.opus';
 const timingOpen = ref(false);
+const AnalysisDialog = defineAsyncComponent(() => import('./AnalysisDialog.vue'));
+const ratingOpen = ref(false),
+  ratingMounted = ref(false);
+const prediction = shallowRef<Analysis>();
+const showHands = ref(true);
+const markers = computed(() => (prediction.value ? handHints(prediction.value) : undefined));
+const hints = computed(() => (showHands.value ? markers.value : undefined));
+function openAnalysis() {
+  pause();
+  notice.value = '';
+  inspectorOpen.value = false;
+  ratingMounted.value = ratingOpen.value = true;
+}
+function jumpRating(position: number) {
+  ratingOpen.value = false;
+  preview.value = false;
+  locate(position);
+}
 const inspectorOpen = ref(false),
   exportOpen = ref(false),
   busy = ref(''),
   notice = ref('');
 let timer = 0;
 function report(e: unknown) {
-  notice.value = e instanceof Error ? e.message : String(e);
+  notice.value = e instanceof Error ? tr(e.message) : String(e);
   window.clearTimeout(timer);
   timer = window.setTimeout(() => (notice.value = ''), 4000);
 }
@@ -92,6 +124,9 @@ const release = shallowRef<Release>();
 const revisionEdits = createRevisionEdits();
 watch(() => account.session.value?.user?.id, revisionEdits.clear, { flush: 'sync' });
 function publish() {
+  if (live.active.value && (!live.online.value || live.pending.value))
+    return report(tr('请等待协作同步完成后再发布。'));
+  publishCopy.value = chart.value;
   pause();
   exportOpen.value = inspectorOpen.value = false;
   notice.value = '';
@@ -102,7 +137,7 @@ function initialChart() {
   try {
     return asEditorChart(start.chart);
   } catch (e) {
-    report('踩音工程无法载入，原谱未修改。' + (e instanceof Error ? e.message : ''));
+    report(tr('踩音工程无法载入，原谱未修改。') + (e instanceof Error ? tr(e.message) : ''));
     return asEditorChart(blankChart());
   }
 }
@@ -117,6 +152,7 @@ const {
   past,
   future,
   history,
+  receive,
   replace,
   properties,
   edit,
@@ -129,20 +165,53 @@ const {
   duplicate,
   insert,
 } = useDocument(initialChart(), report);
+// Local and remote edits both replace the immutable chart. Do not show
+// outdated suggestions, even during a document switch or async import.
+watch(
+  chart,
+  () => {
+    prediction.value = undefined;
+  },
+  { flush: 'sync' },
+);
 const tools = {
-  select: '选择',
-  tap: '单点',
-  hold: '长按',
-  step: '中继',
-  flick: '滑键',
-  critical: '金键',
-  trace: '描点',
-  guide: '引导',
+  get select() {
+    return tr('选择');
+  },
+  get tap() {
+    return tr('单点');
+  },
+  get hold() {
+    return tr('长按');
+  },
+  get step() {
+    return tr('中继');
+  },
+  get flick() {
+    return tr('滑键');
+  },
+  get critical() {
+    return tr('金键');
+  },
+  get trace() {
+    return tr('描点');
+  },
+  get guide() {
+    return tr('引导');
+  },
   bpm: 'BPM',
-  meter: '拍号',
-  speed: '流速',
-  volume: '音量',
-  erase: '橡皮',
+  get meter() {
+    return tr('拍号');
+  },
+  get speed() {
+    return tr('流速');
+  },
+  get volume() {
+    return tr('音量');
+  },
+  get erase() {
+    return tr('橡皮');
+  },
 } as const;
 const webKeys = {
   select: 'V',
@@ -187,7 +256,9 @@ function switchLayout() {
     /* session only */
   }
   report(
-    nativeLayout.value ? '桌面键位 · 1 选择，2 单点，3 长按' : '网页键位 · V 选择，1 单点，2 长按',
+    nativeLayout.value
+      ? tr('桌面键位 · 1 选择，2 单点，3 长按')
+      : tr('网页键位 · V 选择，1 单点，2 长按'),
   );
 }
 const eventEdit = shallowRef<{ kind: EventTool; tick: number } | null>(null);
@@ -204,6 +275,7 @@ const {
   width,
   snap,
   zoom,
+  previewWidth,
   fall,
   skin,
   simultaneous,
@@ -254,7 +326,7 @@ function fromPosition() {
     return;
   }
   if (!Number.isFinite(startAt.value) || startAt.value < 0 || startAt.value >= duration.value) {
-    report('请选择时间轴范围内的试听起点。');
+    report(tr('请选择时间轴范围内的试听起点。'));
     return;
   }
   pause();
@@ -271,7 +343,7 @@ function repeatSelection() {
   }
   const segment = selectionRange(chart.value, selected.value, duration.value);
   if (!segment) {
-    report('请先选择时间轴范围内的音符。');
+    report(tr('请先选择时间轴范围内的音符。'));
     return;
   }
   inspectorOpen.value = false;
@@ -298,7 +370,7 @@ const {
   clock,
   ref(false),
   computed(() => chart.value.meters),
-  { music: musicVolume, effects: effectsVolume, cues, sustain, scoreLength },
+  { music: musicVolume, effects: effectsVolume, skin, cues, sustain, scoreLength },
 );
 const strike = shallowRef<HitCue>();
 function rollEdit(notes: Note[], selection: string[], note?: Note, point?: Point) {
@@ -327,6 +399,59 @@ const {
 } = useDrafts(chart, name, release, tick);
 const draftsOpen = ref(false);
 const restoredName = ref('');
+const publishCopy = shallowRef(chart.value);
+const live = useCollaboration({
+  chart,
+  origin,
+  report,
+  receive,
+  adopt(next) {
+    pause();
+    fresh();
+    revisionEdits.clear();
+    if (!origin.value) release.value = undefined;
+    replace(next);
+    schedule();
+  },
+});
+const { open: liveOpen, online: liveOnline, following, camera } = live;
+// Following is a temporary projection, not a seek in the local audio,
+// a change to the saved zoom or an edit to the shared chart.
+const visibleTick = computed(() => camera.value?.tick ?? tick.value);
+watch(
+  () => following.value?.id,
+  (peer) => {
+    if (!peer) return;
+    pause();
+    inspectorOpen.value = false;
+    if (preview.value) showWorkspace('timeline');
+  },
+);
+function takeOver() {
+  if (camera.value) locate(camera.value.tick);
+}
+const roomInvite = ref<Invitation>();
+watch(
+  () => props.invitation,
+  (invitation) => {
+    if (!invitation || live.active.value) return;
+    roomInvite.value = invitation;
+    if (invitation.kind === 'scratch') liveOpen.value = true;
+  },
+  { immediate: true },
+);
+watch(liveOnline, (v) => {
+  if (v) roomInvite.value = undefined;
+});
+watch(liveOpen, (open) => {
+  if (open) {
+    inspectorOpen.value = false;
+    menu.value = '';
+  } else
+    void nextTick(() =>
+      shell.value?.querySelector<HTMLElement>('.collab-toggle')?.focus({ preventScroll: true }),
+    );
+});
 function saveDetails(settings: Release) {
   release.value = settings;
   schedule();
@@ -339,6 +464,8 @@ watch(
   { flush: 'sync' },
 );
 function newDoc(next: ReturnType<typeof asEditorChart>) {
+  ratingMounted.value = ratingOpen.value = false;
+  live.leave();
   fresh();
   revisionEdits.clear();
   origin.value = undefined;
@@ -358,7 +485,7 @@ function restoreDraft(draft: Draft) {
     audio.value = null;
     draftsOpen.value = preview.value = inspectorOpen.value = false;
     locate(value.position);
-    report('已恢复谱面草稿，请重新选择音频和封面。');
+    report(tr('已恢复谱面草稿，请重新选择音频和封面。'));
   } catch (e) {
     report(e);
   }
@@ -383,6 +510,7 @@ function sync() {
   tick.value = Math.max(0, clock.value.tick(cursor.value));
 }
 function locate(t: number) {
+  live.follow('');
   pause();
   const target = Math.max(0, Math.round(t));
   seek(clock.value.seconds(target));
@@ -391,6 +519,7 @@ function locate(t: number) {
 }
 // An edit cursor may legitimately be past the end of a short recording.
 const previewTime = computed(() => {
+  if (camera.value) return clock.value.seconds(camera.value.tick);
   const mark = clock.value.seconds(tick.value);
   return duration.value &&
     (playing.value || tick.value === 0 || Math.abs(mark - cursor.value) < 1e-6)
@@ -446,7 +575,7 @@ watch(locked, (active) => {
 const playRange = computed(() =>
   Math.max(1920 * 8, clock.value.tick(Math.max(duration.value, scoreLength.value)) + 1920),
 );
-const meter = computed(() => bars.value.atTick(tick.value));
+const meter = computed(() => bars.value.atTick(visibleTick.value));
 const canSplit = ref(wideLayout.matches);
 const sideBySide = ref(false);
 function measureLayout() {
@@ -495,17 +624,20 @@ const previewMenuItems = computed(() => {
   }
   return [
     {
-      label: '全屏预览',
+      get label() {
+        return tr('全屏预览');
+      },
       shortcut: nativeLayout.value ? 'F5' : 'F',
       checked: focusPreview.value,
       action: exitFocus,
     },
-    toggleItem('绘制预览工具栏', previewControls),
-    toggleItem('绘制分数条', showScore, true),
-    toggleItem('绘制 Life', showLife, true),
-    toggleItem('绘制 Combo', showCombo, true),
-    toggleItem('绘制 Perfect 判定', showPerfect, true),
-    toggleItem('返回上一个拍点', rewindOnPause),
+    toggleItem(tr('绘制预览工具栏'), previewControls),
+    ...(markers.value?.size ? [toggleItem(tr('双色手序'), showHands)] : []),
+    toggleItem(tr('绘制分数条'), showScore, true),
+    toggleItem(tr('绘制 Life'), showLife, true),
+    toggleItem(tr('绘制 Combo'), showCombo, true),
+    toggleItem(tr('绘制 Perfect 判定'), showPerfect, true),
+    toggleItem(tr('返回上一个拍点'), rewindOnPause),
   ];
 });
 function closePreviewSettings() {
@@ -530,19 +662,31 @@ const preview = ref(false),
   options = ref('options');
 const paired = computed(() => !sekai.value && canSplit.value && sideBySide.value && !preview.value);
 const showPreview = computed(() => preview.value || paired.value);
+// A full-screen player has no roll canvas. Keep sharing its playhead on
+// a virtual timeline rather than leaving peers at a stale beat.
+watch([preview, liveOnline, tick, zoom], ([full, online, at, scale]) => {
+  if (!full || !online) return;
+  const span = ((sekai.value ? 6000 : 7680) * 100) / scale;
+  const first = sekai.value ? at - span * 0.2 : Math.max(0, at - span * 0.14);
+  live.presence.camera({ tick: at, first, span });
+});
 // Editing a score does not need to download the WebGL stage. Even if the
 // connection drops, a touch user must be able to leave full-screen preview.
 const previewFallback = (message: string) => ({
   render: () =>
     h('div', { class: 'pulse-preview pulse-preview-status' }, [
       h('p', { role: 'status' }, message),
-      h('button', { class: 'pulse-primary', onClick: () => showWorkspace('timeline') }, '返回编辑'),
+      h(
+        'button',
+        { class: 'pulse-primary', onClick: () => showWorkspace('timeline') },
+        tr('返回编辑'),
+      ),
     ]),
 });
 const PlayPreview = defineAsyncComponent({
   loader: () => import('./PlayPreview.vue'),
-  loadingComponent: previewFallback('正在载入预览…'),
-  errorComponent: previewFallback('暂时无法载入预览，请检查网络。当前编辑内容仍保留。'),
+  loadingComponent: previewFallback(tr('正在载入预览…')),
+  errorComponent: previewFallback(tr('暂时无法载入预览，请检查网络。当前编辑内容仍保留。')),
   timeout: 20000,
 });
 watch(preview, (on) => {
@@ -579,7 +723,9 @@ let lastFinding: Finding | undefined;
 function nextIssue() {
   const rows = findings.value;
   if (!rows.length) {
-    report(chart.value.notes.length ? '未发现重叠、三键同押或时间越界。' : '请先放置音符。');
+    report(
+      chart.value.notes.length ? tr('未发现重叠、三键同押或时间越界。') : tr('请先放置音符。'),
+    );
     return;
   }
   const last = lastFinding?.tick === tick.value ? rows.indexOf(lastFinding) : -1;
@@ -597,13 +743,13 @@ function adjust(kind: 'quantize' | 'move', dt = 0, dl = 0) {
         ? chart.value.notes
         : [];
     if (!original.length) {
-      report('请先选择音符。');
+      report(tr('请先选择音符。'));
       return;
     }
     if (
       kind === 'quantize' &&
       !selected.value.length &&
-      !window.confirm('未选中音符，按 1/' + snap.value + ' 网格量化全谱？可以撤销。')
+      !window.confirm(tr('未选中音符，按 1/') + snap.value + ' ' + tr('网格量化全谱？可以撤销。'))
     )
       return;
     const updated =
@@ -619,7 +765,7 @@ function adjust(kind: 'quantize' | 'move', dt = 0, dl = 0) {
 }
 function makePreset() {
   if (!selected.value.length) {
-    report('请先选择一组音符。');
+    report(tr('请先选择一组音符。'));
     return;
   }
   options.value = 'presets';
@@ -649,6 +795,30 @@ function reshape(index?: number) {
   } catch (e) {
     report(e);
   }
+}
+const contextual = shallowRef<TimelineTarget>();
+function showContext(target: TimelineTarget) {
+  if (blocked.value || playing.value || (editing.value && locked.value)) return;
+  menu.value = '';
+  if (target.note && !ids.value.includes(target.note.id)) ids.value = [target.note.id];
+  contextual.value = target;
+}
+function closeContext() {
+  contextual.value = undefined;
+  shell.value?.querySelector<HTMLElement>('.pulse-document')?.focus({ preventScroll: true });
+}
+// A peer can replace the target or reorder steps while this menu is open.
+watch(
+  [chart, playing, preview, locked, sekai],
+  () => {
+    if (contextual.value) closeContext();
+  },
+  { flush: 'sync' },
+);
+function removeStep(index: number) {
+  const hit = contextual.value?.note;
+  if (hit?.type !== 'hold' || hit !== selected.value[0] || !hit.steps[index]) return;
+  modify((n) => (n === hit ? { ...hit, steps: hit.steps.filter((_, i) => i !== index) } : n));
 }
 function cut() {
   copy();
@@ -686,6 +856,7 @@ function menus() {
       ['量化…', () => adjust('quantize'), 'Q'],
       ['连接两条长按', () => reshape()],
       ['检查谱面', check],
+      ['难度分析', openAnalysis],
       ['删除', remove, 'Del'],
     ],
     视图: [
@@ -713,7 +884,7 @@ function menus() {
         '恢复编辑偏好默认值',
         () => {
           restoreOptions();
-          report('已恢复吸附、宽度、缩放、预览和音量设置。');
+          report(tr('已恢复吸附、宽度、缩放、预览和音量设置。'));
         },
       ],
       [
@@ -750,6 +921,13 @@ const desktopMenus: typeof items = {
   ],
 };
 function dismiss(e: Event) {
+  if (
+    camera.value &&
+    !(e.target as Element).closest(
+      '.live-shade, .collab-toggle, .follow-strip, .split-handle, .pulse-roll',
+    )
+  )
+    takeOver();
   previewMenu.value = undefined;
   if (!(e.target as Element)?.closest('.preview-settings, .pulse-preview-trigger'))
     previewSettings.value = false;
@@ -768,8 +946,9 @@ function choose(t: Tool, selectedStamp = stampFor(t)) {
 }
 
 function confirmReplace() {
-  if (sending.value) return window.confirm('正在打包或上传，离开会中断传输，确定离开？');
-  return !dirty.value || window.confirm('当前谱面尚未保存为工程，确定放弃修改？');
+  if (sending.value) return window.confirm(tr('正在打包或上传，离开会中断传输，确定离开？'));
+  if (live.pending.value) return window.confirm(tr('协作改动还未同步，确定离开当前工程？'));
+  return !dirty.value || window.confirm(tr('当前谱面尚未保存为工程，确定放弃修改？'));
 }
 function clear() {
   if (!confirmReplace()) return;
@@ -788,14 +967,14 @@ function download(format: Format) {
     save(serialize(chart.value, format), filename + '.' + format);
     if (format === 'pjsk.json') saved.value = chart.value;
     exportOpen.value = false;
-    report('已生成 ' + filename + '.' + format + '，音频需单独保留。');
+    report(tr('已生成') + ' ' + filename + '.' + format + tr('，音频需单独保留。'));
   } catch (e) {
     report(e);
   }
 }
 function transfer() {
   if (!audio.value) return;
-  if (props.initial && !window.confirm('用当前音频和谱面替换踩音工作区？')) return;
+  if (props.initial && !window.confirm(tr('用当前音频和谱面替换踩音工作区？'))) return;
   saved.value = chart.value;
   emit('transfer', { chart: chart.value, audio: audio.value, name: name.value });
 }
@@ -812,30 +991,34 @@ function showTiming() {
 }
 function applyTiming(next: ReturnType<typeof asEditorChart>) {
   timingOpen.value = false;
-  if (properties(next)) report('已应用踩音结果，可撤销。');
+  if (properties(next)) report(tr('已应用踩音结果，可撤销。'));
 }
 
 async function load(file: File, score: boolean, version?: SourceVersion) {
   if (busy.value) return;
   if (score && !confirmReplace()) return;
   pause();
-  const resume = !score && restoredName.value ? tick.value : undefined;
-  busy.value = score ? '正在读取谱面…' : '正在解码音频…';
+  const resume = !score && (restoredName.value || live.active.value) ? tick.value : undefined;
+  busy.value = score ? tr('正在读取谱面…') : tr('正在解码音频…');
   try {
     if (score && /\.zip$/i.test(file.name)) {
-      const bundle = await readPackage(file, controller.signal);
+      const bundle = await readPackage(file, controller.signal, version?.fields);
       const sound = await decodeMedia(bundle.audio, controller.signal, (p) => {
-        busy.value = '解码音频 ' + Math.round(p * 100) + '%';
+        busy.value = tr('解码音频') + ' ' + Math.round(p * 100) + '%';
       });
       controller.signal.throwIfAborted();
       if (version && account.session.value?.user?.id !== version.viewer)
-        throw Error('账号已切换，请重新打开作品。');
+        throw Error(tr('账号已切换，请重新打开作品。'));
       newDoc(bundle.chart);
       origin.value = version;
       release.value = bundle.details;
       audio.value = sound;
       name.value = bundle.audio.name;
       preview.value = inspectorOpen.value = false;
+      if (version && roomInvite.value?.kind === 'chart' && version.chartId === props.sourceId) {
+        liveOpen.value = true;
+        live.start(false, '', false, roomInvite.value.value);
+      } else roomInvite.value = undefined;
     } else if (score) {
       const next = await openChart(file);
       controller.signal.throwIfAborted();
@@ -844,10 +1027,10 @@ async function load(file: File, score: boolean, version?: SourceVersion) {
       inspectorOpen.value = false;
     } else {
       const track = await decodeMedia(file, controller.signal, (p) => {
-        busy.value = '解码音频 ' + Math.round(p * 100) + '%';
+        busy.value = tr('解码音频') + ' ' + Math.round(p * 100) + '%';
       });
       controller.signal.throwIfAborted();
-      if (!chart.value.metadata.title) {
+      if (!live.active.value && !chart.value.metadata.title) {
         const named = {
           ...chart.value,
           metadata: { ...chart.value.metadata, title: file.name.replace(/\.[^.]+$/, '') },
@@ -881,7 +1064,7 @@ async function load(file: File, score: boolean, version?: SourceVersion) {
     if (resume !== undefined) locate(resume);
     else sync();
     schedule();
-    report('已导入 ' + file.name);
+    report(tr('已导入') + ' ' + file.name);
     return true;
   } catch (e) {
     if (!controller.signal.aborted) report(e);
@@ -898,7 +1081,9 @@ async function pick(event: Event, score: boolean, analyze = false) {
   if (loaded && analyze) showTiming();
 }
 function drop(e: DragEvent) {
+  if (liveOpen.value) return;
   if (
+    ratingOpen.value ||
     timingOpen.value ||
     library.value ||
     draftsOpen.value ||
@@ -913,7 +1098,27 @@ function drop(e: DragEvent) {
 }
 
 function key(e: KeyboardEvent) {
+  if (liveOpen.value || contextual.value) return;
+  if (following.value) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      live.follow('');
+      return;
+    }
+    // The room button regains focus on panel close. Its own activation
+    // keys still work, but editor shortcuts must use the visible beat.
+    if (
+      ['Tab', 'Shift', 'Control', 'Meta', 'Alt'].includes(e.key) ||
+      e.altKey ||
+      e.isComposing ||
+      e.defaultPrevented
+    )
+      return;
+    if (['Enter', ' '].includes(e.key) && (e.target as Element).closest('button')) return;
+    takeOver();
+  }
   if (
+    ratingOpen.value ||
     timingOpen.value ||
     library.value ||
     eventEdit.value ||
@@ -985,7 +1190,7 @@ function key(e: KeyboardEvent) {
         c: () => {
           if (selected.value.length) {
             copy();
-            report('已复制，移动时间线后粘贴。');
+            report(tr('已复制，移动时间线后粘贴。'));
           }
         },
         v: () => paste(position.value, e.shiftKey),
@@ -1035,6 +1240,7 @@ watch(
     help,
     library,
     timingOpen,
+    ratingOpen,
     publishing,
     eventEdit,
     draftsOpen,
@@ -1045,6 +1251,7 @@ watch(
     if (
       busy.value ||
       library.value ||
+      ratingOpen.value ||
       timingOpen.value ||
       exportOpen.value ||
       help.value ||
@@ -1061,7 +1268,9 @@ watch(
 );
 const blocked = computed(
   () =>
+    liveOpen.value ||
     !!busy.value ||
+    ratingOpen.value ||
     timingOpen.value ||
     exportOpen.value ||
     help.value ||
@@ -1071,7 +1280,7 @@ const blocked = computed(
     library.value,
 );
 function unload(e: BeforeUnloadEvent) {
-  if (dirty.value || sending.value) {
+  if (dirty.value || sending.value || live.pending.value) {
     e.preventDefault();
     e.returnValue = true;
   }
@@ -1107,7 +1316,7 @@ onBeforeUnmount(() => {
         'sekai-preview': sekai && preview,
       }"
       ref="shell"
-      aria-label="谱面编辑器"
+      :aria-label="tr('谱面编辑器')"
       @pointerdown="dismiss"
       @cancel.prevent
       @keydown="key"
@@ -1118,7 +1327,7 @@ onBeforeUnmount(() => {
         hidden
         ref="musicPicker"
         type="file"
-        aria-label="编辑器音频"
+        :aria-label="tr('编辑器音频')"
         :accept="audioTypes"
         @change="pick($event, false)"
       />
@@ -1126,7 +1335,7 @@ onBeforeUnmount(() => {
         hidden
         ref="timingPicker"
         type="file"
-        aria-label="选择自动踩音音频"
+        :aria-label="tr('选择自动踩音音频')"
         :accept="audioTypes"
         @change="pick($event, false, true)"
       />
@@ -1134,18 +1343,18 @@ onBeforeUnmount(() => {
         hidden
         ref="scorePicker"
         type="file"
-        aria-label="编辑器谱面"
+        :aria-label="tr('编辑器谱面')"
         accept=".mmws,.unchmmws,.sus,.json,.gz,.zip"
         @change="pick($event, true)"
       />
       <header v-if="!sekai" :inert="blocked">
-        <button aria-label="返回制谱工具" title="返回制谱工具" @click="emit('close')">
+        <button :aria-label="tr('返回制谱工具')" :title="tr('返回制谱工具')" @click="emit('close')">
           <Icon name="back" />
         </button>
         <i class="pulse-brand" aria-hidden="true"></i>
         <div v-for="(group, label) in desktopMenus" :key="label" class="pulse-menu">
           <button :aria-expanded="menu === label" @click="menu = menu === label ? '' : label">
-            {{ label }}
+            {{ tr(label) }}
           </button>
           <div v-if="menu === label">
             <button
@@ -1156,96 +1365,131 @@ onBeforeUnmount(() => {
                 action();
               "
             >
-              {{ text }}<small>{{ shortcut }}</small>
+              {{ tr(text) }}<small>{{ shortcut }}</small>
             </button>
           </div>
         </div>
         <button
           v-if="draftState || draftRows.length"
           class="draft-state"
-          title="查看本地草稿"
+          :title="tr('查看本地草稿')"
           @click="showDrafts"
         >
-          {{ draftState || '最近草稿' }}
+          {{ draftState || tr('最近草稿') }}
         </button>
         <h1>
           {{ origin ? '#' + origin.chartId + ' · ' : '' }}{{ title }}{{ dirty ? ' *' : '' }}
-          <span>— 谱面编辑器</span>
+          <span>{{ tr('— 谱面编辑器') }}</span>
         </h1>
+        <PredictionDock
+          v-model="showHands"
+          :estimate="prediction?.summary.estimate"
+          :available="!!markers?.size"
+          @open="openAnalysis"
+        />
+        <LiveToggle :live />
         <button
           class="pulse-release"
-          aria-label="发布到社区"
-          title="发布 / 重传 / 导出社区 ZIP"
+          :aria-label="tr('发布到社区')"
+          :title="tr('发布 / 重传 / 导出社区 ZIP')"
           @click="publish"
         >
-          <Icon name="cloud" /><span>{{ origin ? '重传' : '发布' }}</span>
+          <Icon name="cloud" /><span>{{ origin ? tr('重传') : tr('发布') }}</span>
         </button>
       </header>
-      <section v-if="!sekai" class="pulse-toolbar" aria-label="工具栏" :inert="blocked">
-        <button title="新建空白工程" aria-label="新建" @click="clear"><Icon name="new" /></button>
+      <section v-if="!sekai" class="pulse-toolbar" :aria-label="tr('工具栏')" :inert="blocked">
+        <button :title="tr('新建空白工程')" :aria-label="tr('新建')" @click="clear">
+          <Icon name="new" />
+        </button>
         <button
-          title="导入谱面 · ZIP / MMWS / SUS / JSON"
-          aria-label="导入谱面"
+          :title="tr('导入谱面 · ZIP / MMWS / SUS / JSON')"
+          :aria-label="tr('导入谱面')"
           @click="scorePicker?.click()"
         >
           <Icon name="folder" />
         </button>
-        <button title="保存工程 (Ctrl+S)" aria-label="保存工程" @click="saveProject">
+        <button :title="tr('保存工程 (Ctrl+S)')" :aria-label="tr('保存工程')" @click="saveProject">
           <Icon name="save" />
         </button>
-        <button title="导出谱面" aria-label="导出" @click="exportOpen = true">
+        <button :title="tr('导出谱面')" :aria-label="tr('导出')" @click="exportOpen = true">
           <Icon name="export" />
         </button>
-        <button :title="name || '导入音频'" aria-label="导入音频" @click="musicPicker?.click()">
+        <button
+          :title="name || tr('导入音频')"
+          :aria-label="tr('导入音频')"
+          @click="musicPicker?.click()"
+        >
           <Icon name="music" />
         </button>
         <button
           class="pulse-timing"
-          aria-label="自动踩音"
-          :title="audio ? '自动踩音' : '选择音频并自动踩音'"
+          :aria-label="tr('自动踩音')"
+          :title="audio ? tr('自动踩音') : tr('选择音频并自动踩音')"
           @click="showTiming"
         >
-          <Icon name="timing" /><span>自动踩音</span>
+          <Icon name="timing" /><span>{{ tr('自动踩音') }}</span>
         </button>
         <b class="pulse-divider"></b>
-        <button title="剪切 (Ctrl+X)" :disabled="!ids.length" aria-label="剪切" @click="cut">
+        <button
+          :title="tr('剪切 (Ctrl+X)')"
+          :disabled="!ids.length"
+          data-clipboard-action
+          :aria-label="tr('剪切')"
+          @click="cut"
+        >
           <Icon name="cut" />
         </button>
-        <button title="复制 (Ctrl+C)" :disabled="!ids.length" aria-label="复制" @click="copy">
+        <button
+          :title="tr('复制 (Ctrl+C)')"
+          :disabled="!ids.length"
+          data-clipboard-action
+          :aria-label="tr('复制')"
+          @click="copy"
+        >
           <Icon name="copy" />
         </button>
-        <button title="粘贴到播放线 (Ctrl+V)" aria-label="粘贴" @click="paste(position)">
+        <button
+          :title="tr('粘贴到播放线 (Ctrl+V)')"
+          data-clipboard-action
+          :aria-label="tr('粘贴')"
+          @click="paste(position)"
+        >
           <Icon name="paste" />
         </button>
         <b class="pulse-divider"></b>
-        <button title="撤销 (Ctrl+Z)" aria-label="撤销" :disabled="!past.length" @click="history()">
+        <button
+          :title="tr('撤销 (Ctrl+Z)')"
+          :aria-label="tr('撤销')"
+          :disabled="!past.length"
+          @click="history()"
+        >
           <Icon name="undo" />
         </button>
         <button
-          title="重做 (Ctrl+Y)"
-          aria-label="重做"
+          :title="tr('重做 (Ctrl+Y)')"
+          :aria-label="tr('重做')"
           :disabled="!future.length"
           @click="history(true)"
         >
           <Icon name="redo" />
         </button>
         <b class="pulse-divider"></b>
-        <nav aria-label="音符工具">
+        <nav :aria-label="tr('音符工具')">
           <button
             v-for="(label, t) in tools"
             :key="t"
             :data-tool="t"
-            :aria-label="label + '工具'"
+            :aria-label="label + tr('工具')"
             :aria-pressed="!preview && tool === t"
             :title="label + ' (' + shortcuts[t] + ')'"
             @click="choose(t)"
           >
-            <Icon :name="t" /><span>{{ label }}</span>
+            <TimelineToolIcon :tool="t" /><span>{{ tr(label) }}</span>
           </button>
         </nav>
         <button
           class="pulse-drawer"
-          aria-label="属性"
+          :aria-label="tr('属性')"
           :aria-expanded="inspectorOpen"
           @click="inspectorOpen = !inspectorOpen"
         >
@@ -1253,14 +1497,26 @@ onBeforeUnmount(() => {
         </button>
       </section>
       <main :inert="blocked">
-        <div class="pulse-document" :class="{ 'pulse-split': paired }" tabindex="-1">
+        <div
+          class="pulse-document"
+          :class="{ 'pulse-split': paired }"
+          :style="
+            paired
+              ? {
+                  '--roll-share': 100 - previewWidth + 'fr',
+                  '--preview-share': previewWidth + 'fr',
+                }
+              : undefined
+          "
+          tabindex="-1"
+        >
           <SekaiControls
             v-if="editing"
             :title
             :skin
             :dirty
             :chart
-            :tick
+            :tick="visibleTick"
             :meter
             :duration
             :playing
@@ -1305,31 +1561,49 @@ onBeforeUnmount(() => {
             @deselect="ids = []"
             @event="openEvent($event, position)"
             @timing="showTiming"
+            @analyze="openAnalysis"
             @layout="changeLayout"
-          />
+          >
+            <template #room><LiveToggle :live compact /></template>
+            <template #rating
+              ><PredictionDock
+                v-model="showHands"
+                :estimate="prediction?.summary.estimate"
+                :available="!!markers?.size"
+                @open="openAnalysis"
+            /></template>
+          </SekaiControls>
           <div v-else class="pulse-tabs">
+            <PredictionDock
+              v-if="sekai"
+              v-model="showHands"
+              :estimate="prediction?.summary.estimate"
+              :available="!!markers?.size"
+              @open="openAnalysis"
+            />
             <button :aria-pressed="!showPreview" @click="showWorkspace('timeline')">
-              <Icon name="music" />音符时间轴
+              <Icon name="music" />{{ tr('音符时间轴') }}
             </button>
             <button :aria-pressed="preview" @click="showWorkspace('preview')">
-              <Icon name="play" />谱面预览
+              <Icon name="play" />{{ tr('谱面预览') }}
             </button>
             <button
               v-if="!sekai && canSplit && !focusPreview"
-              aria-label="并排预览"
+              :aria-label="tr('并排预览')"
               :aria-pressed="paired"
-              title="并排编辑与预览"
+              :title="tr('并排编辑与预览')"
               @click="showWorkspace('split')"
             >
-              <Icon name="split" />并排预览
+              <Icon name="split" />{{ tr('并排预览') }}
             </button>
             <small v-if="!showPreview"
-              >{{ tools[tool] }} · {{ chart.notes.length }} 个音符 · {{ ids.length }} 个选中</small
+              >{{ tools[tool] }} · {{ chart.notes.length }} {{ tr('个音符 ·') }} {{ ids.length }}
+              {{ tr('个选中') }}</small
             >
             <template v-else>
               <button
-                aria-label="显示预览信息"
-                title="显示小节和经过键数"
+                :aria-label="tr('显示预览信息')"
+                :title="tr('显示小节和经过键数')"
                 class="pulse-hud"
                 :aria-pressed="showHud"
                 @click="showHud = !showHud"
@@ -1338,8 +1612,8 @@ onBeforeUnmount(() => {
               </button>
               <button
                 v-if="release?.cover"
-                aria-label="显示封面背景"
-                title="显示 / 隐藏封面背景"
+                :aria-label="tr('显示封面背景')"
+                :title="tr('显示 / 隐藏封面背景')"
                 :aria-pressed="showCover"
                 @click="showCover = !showCover"
               >
@@ -1350,8 +1624,8 @@ onBeforeUnmount(() => {
               class="pulse-preview-trigger"
               ref="previewTrigger"
               :aria-expanded="previewSettings"
-              aria-label="按键与预览设置"
-              title="按键与预览设置"
+              :aria-label="tr('按键与预览设置')"
+              :title="tr('按键与预览设置')"
               @click="previewSettings = !previewSettings"
             >
               <Icon name="sliders" />
@@ -1359,8 +1633,8 @@ onBeforeUnmount(() => {
             <template v-if="showPreview">
               <button
                 class="pulse-focus"
-                :aria-label="focusPreview ? '退出专注预览' : '专注预览'"
-                :title="focusPreview ? '退出专注预览 (Esc)' : '专注预览 (F)'"
+                :aria-label="focusPreview ? tr('退出专注预览') : tr('专注预览')"
+                :title="focusPreview ? tr('退出专注预览 (Esc)') : tr('专注预览 (F)')"
                 @click="focusMode"
               >
                 <Icon :name="focusPreview ? 'collapse' : 'expand'" />
@@ -1374,6 +1648,8 @@ onBeforeUnmount(() => {
             @close="closePreviewMenu"
           />
           <PreviewSettings
+            :has-hands="!!markers?.size"
+            v-model:show-hands="showHands"
             v-model:show-score="showScore"
             v-model:show-life="showLife"
             v-model:hold-animation="holdAnimation"
@@ -1396,7 +1672,9 @@ onBeforeUnmount(() => {
             v-model:show-perfect="showPerfect"
             @close="closePreviewSettings"
           />
+          <SplitHandle v-if="paired" v-model="previewWidth" />
           <PlayPreview
+            :hints
             :show-score="showScore"
             :show-life="showLife"
             :hold-animation="holdAnimation"
@@ -1419,7 +1697,7 @@ onBeforeUnmount(() => {
             v-if="showPreview"
             :chart
             :time="previewTime"
-            :tick
+            :tick="visibleTick"
             :playing
             @seek="locate"
             :show-combo="showCombo"
@@ -1438,8 +1716,11 @@ onBeforeUnmount(() => {
           />
           <RollCanvas
             v-if="!preview"
+            :hints
             :sekai
             :locked="sekai && locked"
+            :presence="liveOnline ? live.presence : undefined"
+            :camera
             :stamp="sekai ? stamp : undefined"
             :skin
             :chart
@@ -1448,7 +1729,7 @@ onBeforeUnmount(() => {
             :width
             :snap
             :zoom
-            :tick
+            :tick="visibleTick"
             :playing
             :hide-wave="hideWave"
             :play-time="cursor"
@@ -1462,22 +1743,37 @@ onBeforeUnmount(() => {
             @changed="properties"
             @select="ids = $event"
             @edit="rollEdit"
+            @context="showContext"
             @error="report"
             @seek="locate"
-          />
+          >
+            <FollowStrip
+              v-if="following"
+              :peer="following"
+              :src="live.portrait(following)"
+              @stop="live.follow('')"
+              @locate="takeOver"
+            />
+          </RollCanvas>
         </div>
         <div v-if="inspectorOpen" class="pulse-scrim" @click="inspectorOpen = false"></div>
         <aside
           :class="{ 'pulse-open': inspectorOpen, 'pulse-picked': sekai && ids.length }"
-          aria-label="编辑属性"
+          :aria-label="tr('编辑属性')"
         >
           <div class="pulse-tabs">
             <strong
               ><Icon name="inspector" />{{
-                sekai && ids.length ? '已选 ' + ids.length + ' 个音符' : '谱面属性'
+                sekai && ids.length
+                  ? tr('已选') + ' ' + ids.length + ' ' + tr('个音符')
+                  : tr('谱面属性')
               }}</strong
             >
-            <button class="pulse-drawer" aria-label="关闭属性" @click="inspectorOpen = false">
+            <button
+              class="pulse-drawer"
+              :aria-label="tr('关闭属性')"
+              @click="inspectorOpen = false"
+            >
               <Icon name="close" />
             </button>
           </div>
@@ -1503,40 +1799,41 @@ onBeforeUnmount(() => {
           </div>
           <div class="pulse-tabs pulse-option-tabs">
             <button v-if="sekai" :aria-pressed="options === 'chart'" @click="options = 'chart'">
-              <Icon name="inspector" />属性
+              <Icon name="inspector" />{{ tr('属性') }}
             </button>
             <button :aria-pressed="options === 'options'" @click="options = 'options'">
-              <Icon name="sliders" />选项
+              <Icon name="sliders" />{{ tr('选项') }}
             </button>
             <button :aria-pressed="options === 'presets'" @click="options = 'presets'">
-              <Icon name="copy" />预设
+              <Icon name="copy" />{{ tr('预设') }}
             </button>
             <button :aria-pressed="options === 'audio'" @click="options = 'audio'">
-              <Icon name="volume" />试听
+              <Icon name="volume" />{{ tr('试听') }}
             </button>
             <button :aria-pressed="options === 'issues'" @click="options = 'issues'">
-              <Icon name="check" />检查
+              <Icon name="check" />{{ tr('检查') }}
             </button>
           </div>
           <div v-if="options === 'options'" class="pulse-pane pulse-options">
             <label
-              >吸附<select v-model.number="snap" aria-label="吸附">
+              >{{ tr('吸附')
+              }}<select v-model.number="snap" :aria-label="tr('吸附')">
                 <option v-for="n in divisions" :key="n" :value="n">1/{{ n }}</option>
               </select></label
             >
-            <Stepper v-model="width" label="宽度" :min="1" :max="12" />
-            <Stepper v-model="zoom" label="缩放" :min="50" :max="500" :step="25" unit="%" />
-            <Stepper v-model="fall" label="预览流速" :min="1" :max="12" :step="0.5" />
+            <Stepper v-model="width" :label="tr('宽度')" :min="1" :max="12" />
+            <Stepper v-model="zoom" :label="tr('缩放')" :min="50" :max="500" :step="25" unit="%" />
+            <Stepper v-model="fall" :label="tr('预览流速')" :min="1" :max="12" :step="0.5" />
           </div>
           <div v-else-if="options === 'audio'" class="pulse-pane pulse-options pulse-mix">
             <label
-              >音乐
+              >{{ tr('音乐') }}
               <input type="range" min="0" max="100" step="1" v-model.number="musicVolume" /><output
                 >{{ musicVolume }}%</output
               ></label
             >
             <label
-              >音效
+              >{{ tr('音效') }}
               <input
                 type="range"
                 min="0"
@@ -1545,38 +1842,44 @@ onBeforeUnmount(() => {
                 v-model.number="effectsVolume"
               /><output>{{ effectsVolume }}%</output></label
             >
-            <label>落键试听<input type="checkbox" v-model="auditionEdits" /></label>
-            <label>打击特效<input type="checkbox" v-model="effects" /></label>
+            <label>{{ tr('落键试听') }}<input type="checkbox" v-model="auditionEdits" /></label>
+            <label>{{ tr('打击特效') }}<input type="checkbox" v-model="effects" /></label>
             <label
-              >简化特效<input type="checkbox" v-model="simpleEffects" :disabled="!effects"
+              >{{ tr('简化特效')
+              }}<input type="checkbox" v-model="simpleEffects" :disabled="!effects"
             /></label>
             <label
-              >起点 (秒)<input
+              >{{ tr('起点 (秒)')
+              }}<input
                 type="number"
                 min="0"
                 :max="duration"
                 step="0.001"
                 v-model.number="startAt"
-              /><button @click="startAt = +cursor.toFixed(3)">取播放线</button></label
+              /><button @click="startAt = +cursor.toFixed(3)">{{ tr('取播放线') }}</button></label
             >
             <div>
-              <button @click="fromPosition"><Icon name="play" />从此处预览</button>
+              <button @click="fromPosition"><Icon name="play" />{{ tr('从此处预览') }}</button>
               <button :aria-pressed="looped" @click="repeatSelection">
-                {{ looped ? '停止循环' : '循环选区 (L)' }}
+                {{ looped ? tr('停止循环') : tr('循环选区 (L)') }}
               </button>
             </div>
           </div>
           <div v-else-if="options === 'issues'" class="pulse-pane pulse-issues">
-            <button @click="adjust('quantize')">
-              按 1/{{ snap }} 量化{{ ids.length ? '选区' : '全谱' }} (Q)
+            <button type="button" @click="openAnalysis">
+              {{ tr('难度分析 · 定位难段与指法') }}
             </button>
-            <p v-if="!chart.notes.length">请先放置音符。</p>
-            <p v-else-if="!findings.length">未发现重叠、三键同押或时间越界。</p>
-            <p v-else>{{ findings.length }} 处提示 · 点击定位</p>
+            <button @click="adjust('quantize')">
+              {{ tr('按 1/') }}{{ snap }} {{ tr('量化')
+              }}{{ ids.length ? tr('选区') : tr('全谱') }} (Q)
+            </button>
+            <p v-if="!chart.notes.length">{{ tr('请先放置音符。') }}</p>
+            <p v-else-if="!findings.length">{{ tr('未发现重叠、三键同押或时间越界。') }}</p>
+            <p v-else>{{ findings.length }} {{ tr('处提示 · 点击定位') }}</p>
             <button v-for="(item, i) in findings.slice(0, 200)" :key="i" @click="jumpIssue(item)">
               {{ timecode(clock.seconds(item.tick), true) }} · {{ item.message }}
             </button>
-            <p v-if="findings.length > 200">仅展示前 200 条</p>
+            <p v-if="findings.length > 200">{{ tr('仅展示前 200 条') }}</p>
           </div>
           <PresetPanel
             v-else-if="options === 'presets'"
@@ -1587,22 +1890,53 @@ onBeforeUnmount(() => {
           />
         </aside>
       </main>
+      <TimelineMenu
+        v-if="contextual"
+        :target="contextual"
+        :count="ids.length"
+        :has-clip="!!clips.length"
+        :can-join="selected.length === 2 && selected.every((n) => n.type === 'hold')"
+        @close="closeContext"
+        @paste="paste"
+        @locate="locate"
+        @select-all="selectAll"
+        @copy="copy"
+        @cut="cut"
+        @mirror="mirror"
+        @quantize="adjust('quantize')"
+        @remove="remove"
+        @remove-step="removeStep"
+        @split="reshape"
+        @join="reshape()"
+      />
       <div v-if="help" class="pulse-shade" @click.self="help = false">
         <section>
-          <button aria-label="关闭说明" @click="help = false"><Icon name="close" /></button>
-          <h2>{{ sekai ? '触控制谱与快捷键' : '制谱快捷键' }}</h2>
+          <button :aria-label="tr('关闭说明')" @click="help = false"><Icon name="close" /></button>
+          <h2>{{ sekai ? tr('触控制谱与快捷键') : tr('制谱快捷键') }}</h2>
           <template v-if="sekai">
             <p>
-              滑动工具盘切换音符。点按落键，长按工具拖动可画出长按，轻点放置半拍。点音符选中，拖边缘调宽，拖中间移动。
+              {{
+                tr(
+                  '滑动工具盘切换音符。点按落键，长按工具拖动可画出长按，轻点放置半拍。点音符选中，拖边缘调宽，拖中间移动。',
+                )
+              }}
             </p>
             <p>
-              拖左侧小节尺滚动，双指缩放。选择工具下，斜拖框选，竖拖滚动。点剪贴板可镜像粘贴或上下翻转。
+              {{
+                tr(
+                  '拖左侧小节尺滚动，双指缩放。选择工具下，斜拖框选，竖拖滚动。点剪贴板可镜像粘贴或上下翻转。',
+                )
+              }}
             </p>
             <p>
-              点时间调打击音效和特效；点宽度数字调缩放。事件工具可点轨道新增，也可拖动右侧事件标记。
+              {{
+                tr(
+                  '点时间调打击音效和特效；点宽度数字调缩放。事件工具可点轨道新增，也可拖动右侧事件标记。',
+                )
+              }}
             </p>
           </template>
-          <p>{{ nativeLayout ? '桌面' : '网页' }}键位 · 可在「视图」切换</p>
+          <p>{{ nativeLayout ? tr('桌面') : tr('网页') }}{{ tr('键位 · 可在「视图」切换') }}</p>
           <p>
             {{
               Object.entries(tools)
@@ -1610,45 +1944,80 @@ onBeforeUnmount(() => {
                 .join(' · ')
             }}
           </p>
-          <p v-if="!sekai">点按长按路径增加中继点，点按已有音符切换金键或描点。</p>
-          <p>选择工具后点击时间轴放置或编辑事件，可拖动右侧标记调整位置。</p>
+          <p v-if="!sekai">{{ tr('点按长按路径增加中继点，点按已有音符切换金键或描点。') }}</p>
+          <p>{{ tr('选择工具后点击时间轴放置或编辑事件，可拖动右侧标记调整位置。') }}</p>
           <p>
-            拖动绘制长按，右键擦除（点中继只删该节点）。切换到选择工具后框选，Shift 追加选择。M
-            镜像，Delete 删除。
-          </p>
-          <p>F 专注预览，Esc 返回。L 循环选区。试听页签可设置音乐、音效音量，输入起点直接预览。</p>
-          <p>
-            选择「编辑 → 自动踩音」分析配乐。有音符时默认只校准偏移，试听后应用，Ctrl + Z 可撤销。
-          </p>
-          <p>
-            预览暂停时，滚轮移动半拍，上下拖动微调。在单独预览中 ↑ ↓ 移动一格，← → 微调 1 tick。
-            点页签右侧的滑杆或右键预览，可换按键贴图、切换镜像和打开逐帧工具栏。宽屏可并排编辑与预览。
-          </p>
-          <p>选择工具：拖键边缘改变宽度，拖中间单独移动节点，拖连接带或按住 Alt 拖动整条长按。</p>
-          <p>
-            触屏可双指平移、缩放；滚轮或拖动左侧小节尺定位，未选中时 ↑ ↓
-            移动播放线，选中后方向键移动音符，Q 量化。空格播放或暂停，Home 回到开头。
+            {{
+              tr(
+                '拖动绘制长按，右键打开快捷菜单（可单独删除中继），橡皮工具可拖动擦除。切换到选择工具后框选，Shift 追加选择。M 镜像，Delete 删除。',
+              )
+            }}
           </p>
           <p>
-            Ctrl + C / X / V 复制、剪切、粘贴到播放线。Ctrl + Shift + V 镜像粘贴。Ctrl + Z
-            撤销，Ctrl + S 保存到本地。音频不会随工程保存。
+            {{
+              tr(
+                'F 专注预览，Esc 返回。L 循环选区。试听页签可设置音乐、音效音量，输入起点直接预览。',
+              )
+            }}
           </p>
           <p>
-            可拖入社区 ZIP、MMWS、SUS、Maker JSON 或音频；也可在「文件 →
-            打开我的作品」修改已有谱面。发布前可先在本地导出 ZIP。
+            {{
+              tr(
+                '选择「编辑 → 自动踩音」分析配乐。有音符时默认只校准偏移，试听后应用，Ctrl + Z 可撤销。',
+              )
+            }}
           </p>
-          <a :href="sourceUrl" download>前端源码 · AGPL-3.0</a>
+          <p>
+            {{
+              tr(
+                '预览暂停时，滚轮移动半拍，上下拖动微调。在单独预览中 ↑ ↓ 移动一格，← → 微调 1 tick。 点页签右侧的滑杆或右键预览，可换按键贴图、切换镜像和打开逐帧工具栏。宽屏可并排编辑与预览，拖动分隔线调整宽度，双击恢复均分。',
+              )
+            }}
+          </p>
+          <p>
+            {{
+              tr(
+                '选择工具：拖键边缘改变宽度，拖中间单独移动节点，拖连接带或按住 Alt 拖动整条长按。',
+              )
+            }}
+          </p>
+          <p>
+            {{
+              tr(
+                '触屏可双指平移、缩放；滚轮或拖动左侧小节尺定位，未选中时 ↑ ↓ 移动播放线，选中后方向键移动音符，Q 量化。空格播放或暂停，Home 回到开头。',
+              )
+            }}
+          </p>
+          <p>
+            {{
+              tr(
+                'Ctrl + C / X / V 复制、剪切、粘贴到播放线。Ctrl + Shift + V 镜像粘贴。Ctrl + Z 撤销，Ctrl + S 保存到本地。音频不会随工程保存。',
+              )
+            }}
+          </p>
+          <p>
+            {{
+              tr(
+                '可拖入社区 ZIP、MMWS、SUS、Maker JSON 或音频；也可在「文件 → 打开我的作品」修改已有谱面。发布前可先在本地导出 ZIP。',
+              )
+            }}
+          </p>
+          <a :href="sourceUrl" download>{{ tr('前端源码 · AGPL-3.0') }}</a>
         </section>
       </div>
       <footer v-if="!sekai" :inert="blocked">
-        <button aria-label="回到开头" title="回到开头 (Home)" @click="scrub(0)">
+        <button :aria-label="tr('回到开头')" :title="tr('回到开头 (Home)')" @click="scrub(0)">
           <Icon name="home" />
         </button>
         <button
           class="pulse-primary"
-          :aria-label="!duration ? '选择试听音频' : playing ? '暂停' : '播放'"
+          :aria-label="!duration ? tr('选择试听音频') : playing ? tr('暂停') : tr('播放')"
           :title="
-            !duration ? '选择试听音频' : audio ? '播放 / 暂停 (空格)' : '仅播放按键音 / 暂停 (空格)'
+            !duration
+              ? tr('选择试听音频')
+              : audio
+                ? tr('播放 / 暂停 (空格)')
+                : tr('仅播放按键音 / 暂停 (空格)')
           "
           @click="toggle"
         >
@@ -1656,7 +2025,8 @@ onBeforeUnmount(() => {
         </button>
         <b class="pulse-divider"></b>
         <div class="pulse-time">
-          {{ timecode(cursor, true) }}<span> / {{ timecode(duration, true) }}</span>
+          {{ timecode(camera ? previewTime : cursor, true)
+          }}<span> / {{ timecode(duration, true) }}</span>
         </div>
         <div v-if="audio" class="pulse-wave" :title="name">
           <svg viewBox="0 0 720 40" preserveAspectRatio="none" aria-hidden="true">
@@ -1669,50 +2039,61 @@ onBeforeUnmount(() => {
             :max="duration"
             step="0.001"
             :value="cursor"
-            aria-label="播放位置"
+            :aria-label="tr('播放位置')"
             @input="scrub(($event.target as HTMLInputElement).valueAsNumber)"
           />
         </div>
         <button v-else class="pulse-audio" @click="musicPicker?.click()">
-          {{ restoredName ? '重新选择 · ' + restoredName : '选择音频试听' }}
+          {{ restoredName ? tr('重新选择 ·') + ' ' + restoredName : tr('选择音频试听') }}
         </button>
         <b class="pulse-divider"></b>
-        <select v-model="speed" aria-label="播放速度">
+        <select v-model="speed" :aria-label="tr('播放速度')">
           <option v-for="n in ['0.25', '0.5', '0.75', '1', '1.25', '1.5']" :key="n" :value="n">
             {{ n }}×
           </option>
         </select>
-        <button aria-label="节拍器" :aria-pressed="metro" @click="metro = !metro">
-          <Icon name="metro" /><span>节拍器</span>
+        <button :aria-label="tr('节拍器')" :aria-pressed="metro" @click="metro = !metro">
+          <Icon name="metro" /><span>{{ tr('节拍器') }}</span>
         </button>
       </footer>
       <div v-if="exportOpen" class="pulse-shade" @click.self="exportOpen = false">
-        <section aria-label="导出谱面">
-          <button aria-label="关闭导出" @click="exportOpen = false"><Icon name="close" /></button>
-          <h2>导出谱面</h2>
-          <p>{{ chart.notes.length }} 个音符 · 音频需单独保留</p>
-          <button v-for="(label, type) in formats" :key="type" @click="download(type)">
-            <Icon name="export" />{{ label }}
+        <section :aria-label="tr('导出谱面')">
+          <button :aria-label="tr('关闭导出')" @click="exportOpen = false">
+            <Icon name="close" />
           </button>
-          <button @click="publish"><Icon name="cloud" />社区 ZIP · 含音频与封面</button>
-          <button v-if="audio" @click="transfer"><Icon name="music" />送回自动踩音工具</button>
+          <h2>{{ tr('导出谱面') }}</h2>
+          <p>{{ chart.notes.length }} {{ tr('个音符 · 音频需单独保留') }}</p>
+          <button v-for="(label, type) in formats" :key="type" @click="download(type)">
+            <Icon name="export" />{{ tr(label) }}
+          </button>
+          <button @click="publish"><Icon name="cloud" />{{ tr('社区 ZIP · 含音频与封面') }}</button>
+          <button v-if="audio" @click="transfer">
+            <Icon name="music" />{{ tr('送回自动踩音工具') }}
+          </button>
         </section>
       </div>
       <div v-if="busy" class="pulse-shade" role="status">{{ busy }}</div>
       <div v-else-if="notice" class="pulse-notice" role="status">{{ notice }}</div>
       <div v-if="draftsOpen" class="pulse-shade" @click.self="draftsOpen = false">
-        <section role="dialog" aria-label="本地草稿">
-          <button aria-label="关闭草稿" @click="draftsOpen = false"><Icon name="close" /></button>
-          <h2>本地草稿</h2>
-          <p>此浏览器保留最近 5 份谱面和文字设置。恢复后需重新选择音频、封面和视频。</p>
-          <p v-if="!draftRows.length">{{ draftState || '还没有草稿。编辑谱面后会自动保存。' }}</p>
+        <section role="dialog" :aria-label="tr('本地草稿')">
+          <button :aria-label="tr('关闭草稿')" @click="draftsOpen = false">
+            <Icon name="close" />
+          </button>
+          <h2>{{ tr('本地草稿') }}</h2>
+          <p>{{ tr('此浏览器保留最近 5 份谱面和文字设置。恢复后需重新选择音频、封面和视频。') }}</p>
+          <p v-if="!draftRows.length">
+            {{ draftState || tr('还没有草稿。编辑谱面后会自动保存。') }}
+          </p>
           <article v-for="d in draftRows" :key="d.id" class="draft-row">
             <strong>{{ d.title }}</strong
             ><small
-              >{{ new Date(d.at).toLocaleString() }} · {{ d.chart.notes.length }} 个音符</small
+              >{{ new Date(d.at).toLocaleString(locale) }} · {{ d.chart.notes.length }}
+              {{ tr('个音符') }}</small
             >
-            <button @click="restoreDraft(d)">恢复</button
-            ><button aria-label="删除草稿" @click="discard(d.id)"><Icon name="delete" /></button>
+            <button @click="restoreDraft(d)">{{ tr('恢复') }}</button
+            ><button :aria-label="tr('删除草稿')" @click="discard(d.id)">
+              <Icon name="delete" />
+            </button>
           </article>
         </section>
       </div>
@@ -1723,6 +2104,19 @@ onBeforeUnmount(() => {
         :tick="eventEdit.tick"
         @save="properties"
         @close="eventEdit = null"
+      />
+      <AnalysisDialog
+        v-if="ratingMounted"
+        :open="ratingOpen"
+        :chart="chart"
+        :release="release"
+        @result="prediction = $event"
+        @show-hands="
+          showHands = true;
+          ratingOpen = false;
+        "
+        @close="ratingOpen = false"
+        @locate="jumpRating"
       />
       <TimingDialog
         v-if="timingOpen && audio"
@@ -1736,14 +2130,31 @@ onBeforeUnmount(() => {
       <OpenCommunity
         v-if="library"
         :initial-id="libraryId"
-        @close="library = false"
+        :joining="roomInvite?.kind === 'chart'"
+        @close="
+          library = false;
+          roomInvite = undefined;
+        "
         @open="importOwned"
+      />
+      <LiveToasts v-if="liveOnline && (!blocked || liveOpen)" :live />
+      <LivePanel
+        v-if="liveOpen"
+        :live
+        :bars
+        :tick="visibleTick"
+        :source="origin?.chartId"
+        :invitation="roomInvite"
+        :dirty="dirty || !!chart.notes.length"
+        @seek="locate"
       />
       <PublishDialog
         v-if="publishing"
         :origin
         :revision-edits="revisionEdits"
-        :chart
+        :chart="publishCopy"
+        :coauthors="live.coauthors.value"
+        :room-credits="live.hasRoomCredits.value"
         :audio
         :name
         :at="cursor"

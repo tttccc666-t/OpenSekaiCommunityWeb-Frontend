@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -68,25 +70,25 @@ async function render() {
         if (disposed || own !== generation) return;
         loading.value = false;
         emit('token', '');
-        error.value = '人机验证暂时不可用，请重新验证。';
+        error.value = tr('人机验证暂时不可用，请重新验证。');
       },
       'expired-callback': () => {
         if (disposed || own !== generation) return;
         emit('token', '');
-        error.value = '验证已过期，请重新验证后继续。';
+        error.value = tr('验证已过期，请重新验证后继续。');
       },
       'timeout-callback': () => {
         if (disposed || own !== generation) return;
         loading.value = false;
         emit('token', '');
-        error.value = '验证等待超时，请重新验证。';
+        error.value = tr('验证等待超时，请重新验证。');
       },
     });
     loading.value = false;
   } catch {
     if (disposed || own !== generation) return;
     loading.value = false;
-    error.value = '人机验证未能加载，请检查网络后重试。';
+    error.value = tr('人机验证未能加载，请检查网络后重试。');
   }
 }
 function reset() {
@@ -124,7 +126,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="account-challenge" :aria-busy="loading">
     <div ref="container" />
-    <p v-if="loading" class="account-muted" role="status">正在准备人机验证…</p>
+    <p v-if="loading" class="account-muted" role="status">{{ tr('正在准备人机验证…') }}</p>
     <p v-if="error" class="account-error" role="alert">{{ error }}</p>
     <UiButton
       class="account-text-button"
@@ -132,7 +134,7 @@ onBeforeUnmount(() => {
       :disabled="disabled || loading"
       @click="reset"
     >
-      <AppIcon name="shuffle" :size="16" />重新验证
+      <AppIcon name="shuffle" :size="16" />{{ tr('重新验证') }}
     </UiButton>
   </div>
 </template>

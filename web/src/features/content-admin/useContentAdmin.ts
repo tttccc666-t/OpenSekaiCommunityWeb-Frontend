@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
@@ -73,10 +74,10 @@ export function useContentAdmin() {
       )
         return;
       error.value = timedOut
-        ? '加载超时，请重试。'
+        ? tr('加载超时，请重试。')
         : reason instanceof Error
           ? reason.message
-          : '暂时无法读取内容。';
+          : tr('暂时无法读取内容。');
       if (reason instanceof RequestError && [401, 403, 419].includes(reason.status))
         void account.refresh();
     } finally {
@@ -96,7 +97,7 @@ export function useContentAdmin() {
     // The rules and results can each fit their character limits yet together
     // exceed the 64 KiB JSON limit set by Nginx and the PHP endpoint.
     if (new TextEncoder().encode(JSON.stringify(body)).byteLength > 65536) {
-      error.value = '提交内容合计超过 64 KiB，请缩短正文、规则或结果后再保存。';
+      error.value = tr('提交内容合计超过 64 KiB，请缩短正文、规则或结果后再保存。');
       return false;
     }
     busy.value = true;
@@ -129,18 +130,18 @@ export function useContentAdmin() {
         ack.id < 1 ||
         typeof ack.replayed !== 'boolean'
       )
-        throw new Error('操作回执异常，请刷新确认结果，勿重复创建。');
-      notice.value = action === 'delete' ? '内容已删除。' : '内容已保存。';
+        throw new Error(tr('操作回执异常，请刷新确认结果，勿重复创建。'));
+      notice.value = action === 'delete' ? tr('内容已删除。') : tr('内容已保存。');
       return true;
     } catch (reason) {
       if (ownsMutation()) {
         uncertain.value =
           mutation.signal.aborted || (reason instanceof RequestError && reason.status === 0);
         error.value = uncertain.value
-          ? '连接中断，结果尚未确认。可以重试原提交，或刷新列表确认；请勿修改后重复创建。'
+          ? tr('连接中断，结果尚未确认。可以重试原提交，或刷新列表确认；请勿修改后重复创建。')
           : reason instanceof Error
             ? reason.message
-            : '保存未完成，请重试。';
+            : tr('保存未完成，请重试。');
         if (reason instanceof RequestError && [401, 403, 419].includes(reason.status))
           void account.refresh();
       }

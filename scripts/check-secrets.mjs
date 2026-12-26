@@ -76,6 +76,7 @@ function binaryMatches(extension,bytes){
   return extension==='.png'&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))
     ||['.jpg','.jpeg'].includes(extension)&&first[0]===255&&first[1]===216&&first[2]===255
     ||extension==='.gif'&&/^GIF8[79]a/.test(ascii)
+    ||extension==='.mp3'&&ascii.startsWith('ID3')&&bytes.length>10
     ||extension==='.webp'&&ascii.startsWith('RIFF')&&ascii.slice(8,12)==='WEBP'
     ||extension==='.ico'&&bytes.subarray(0,4).equals(Buffer.from([0,0,1,0]))
     ||extension==='.woff2'&&ascii.startsWith('wOF2')
@@ -105,7 +106,7 @@ export function contentFindings(file,bytes,peer=()=>null){
     return out;
   }
   if(/\.(?:exe|dll|so|dylib|bin|dat|class|jar|wasm)$/i.test(path))return [...out,report(path,0,'UNREVIEWED_BINARY')];
-  if(/\.(?:png|jpe?g|gif|webp|ico|woff2?|otf|ttf)$/i.test(path))return [...out,report(path,0,'BINARY_SIGNATURE_MISMATCH')];
+  if(/\.(?:png|jpe?g|gif|webp|mp3|ico|woff2?|otf|ttf)$/i.test(path))return [...out,report(path,0,'BINARY_SIGNATURE_MISMATCH')];
   let text;
   try{text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{return [...out,report(path,0,'UNREVIEWED_BINARY')];}
   if(text.includes('\0'))return [...out,report(path,0,'UNREVIEWED_BINARY')];

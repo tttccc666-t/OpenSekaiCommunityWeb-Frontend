@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, watch, ref } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
@@ -32,7 +34,17 @@ const {
 const bars = computed(() => meterGrid(trial.value.meters));
 const label = computed(() => {
   const { measure, offset, beatLength } = bars.value.atTick(beat.value.tick);
-  return '第 ' + (measure + 1) + ' 小节 · 第 ' + (1 + Math.floor(offset / beatLength)) + ' 拍';
+  return (
+    tr('第') +
+    ' ' +
+    (measure + 1) +
+    ' ' +
+    tr('小节 · 第') +
+    ' ' +
+    (1 + Math.floor(offset / beatLength)) +
+    ' ' +
+    tr('拍')
+  );
 });
 const bpm = computed(() => {
   const end = Math.min(points.value.length - 1, selected.value + 1);
@@ -71,36 +83,51 @@ function loop() {
   looping.value = true;
   emit('loop', { start: Math.max(0, t - 1.5), end: Math.min(duration.value, t + 2) });
 }
-const qualities = { beat: '逐拍', pair: '两拍', bar: '整小节', adaptive: '智能精简' } as const;
+const qualities = {
+  get beat() {
+    return tr('逐拍');
+  },
+  get pair() {
+    return tr('两拍');
+  },
+  get bar() {
+    return tr('整小节');
+  },
+  get adaptive() {
+    return tr('智能精简');
+  },
+} as const;
 </script>
 <template>
-  <section class="live-panel" aria-label="实录曲校准">
+  <section class="live-panel" :aria-label="tr('实录曲校准')">
     <div v-if="beat" class="live-overview">
       <span
-        ><strong>{{ count }}</strong> 拍 · {{ trial.bpms.length }} 段 BPM</span
+        ><strong>{{ count }}</strong> {{ tr('拍 ·') }} {{ trial.bpms.length }}
+        {{ tr('段 BPM') }}</span
       >
       <button
         v-if="reviews"
         class="review-link"
         @click="act(() => live.jump(1, true))"
-        title="定位下一条待复核拍线"
+        :title="tr('定位下一条待复核拍线')"
       >
-        <AppIcon name="flag" :size="15" />待复核 {{ reviews }}<AppIcon name="right" :size="14" />
+        <AppIcon name="flag" :size="15" />{{ tr('待复核') }} {{ reviews
+        }}<AppIcon name="right" :size="14" />
       </button>
       <button class="undo" :disabled="!canUndo" @click="act(() => live.restore())">
-        <AppIcon name="history" :size="16" />撤销
+        <AppIcon name="history" :size="16" />{{ tr('撤销') }}
       </button>
-      <button :disabled="!canRedo" @click="act(() => live.restore(true))">重做</button>
+      <button :disabled="!canRedo" @click="act(() => live.restore(true))">{{ tr('重做') }}</button>
     </div>
     <label v-if="beat" class="scrub">
-      <span>全曲定位</span>
+      <span>{{ tr('全曲定位') }}</span>
       <input
         type="range"
         min="0"
         :max="duration"
         :value="cursor"
         step="0.001"
-        aria-label="全曲定位"
+        :aria-label="tr('全曲定位')"
         :aria-valuetext="timecode(cursor, true)"
         @input="navigate(($event.target as HTMLInputElement).valueAsNumber)"
       />
@@ -109,42 +136,43 @@ const qualities = { beat: '逐拍', pair: '两拍', bar: '整小节', adaptive: 
 
     <div v-if="beat" class="live-selection">
       <div class="beat-nav">
-        <button aria-label="上一拍" @click="act(() => live.jump(-1))">
+        <button :aria-label="tr('上一拍')" @click="act(() => live.jump(-1))">
           <AppIcon name="rewind" :size="16" />
         </button>
-        <button class="beat-readout" title="定位到选中拍线" @click="act(() => {})">
+        <button class="beat-readout" :title="tr('定位到选中拍线')" @click="act(() => {})">
           <b>{{ label }}</b>
           <span>{{ timecode(beat.time, true) }} · {{ bpm }} BPM</span>
         </button>
-        <button aria-label="下一拍" @click="act(() => live.jump(1))">
+        <button :aria-label="tr('下一拍')" @click="act(() => live.jump(1))">
           <AppIcon name="forward" :size="16" />
         </button>
       </div>
       <div class="beat-fine">
-        <button aria-label="提前 1 毫秒" @click="shift(-1)">−1 ms</button>
-        <button aria-label="推迟 1 毫秒" @click="shift(1)">+1 ms</button>
+        <button :aria-label="tr('提前 1 毫秒')" @click="shift(-1)">−1 ms</button>
+        <button :aria-label="tr('推迟 1 毫秒')" @click="shift(1)">+1 ms</button>
         <button :aria-pressed="!!beat.locked" @click="beat.locked ? live.unlock() : shift(0)">
-          <AppIcon name="lock" :size="15" />{{ beat.locked ? '解锁' : '锁定' }}
+          <AppIcon name="lock" :size="15" />{{ beat.locked ? tr('解锁') : tr('锁定') }}
         </button>
         <button class="beat-loop" :aria-pressed="looping && playing" @click="loop">
           <AppIcon :name="looping && playing ? 'pause' : 'play'" :size="15" />{{
-            looping && playing ? '停止循环' : '循环试听'
+            looping && playing ? tr('停止循环') : tr('循环试听')
           }}
         </button>
       </div>
     </div>
     <p class="guide">
-      左右拖动拍线校准并锁定，黄色菱形建议复核。<template v-if="locks"
-        >已锁定 {{ locks }} 拍。</template
-      >
+      {{ tr('左右拖动拍线校准并锁定，黄色菱形建议复核。')
+      }}<template v-if="locks">{{ tr('已锁定') }} {{ locks }} {{ tr('拍。') }}</template>
     </p>
     <p v-if="message" role="status">{{ message }}</p>
-    <p v-if="trial.bpms.length > 1295">变速段较多。若 SUS 导出超限，请尝试「智能精简」。</p>
+    <p v-if="trial.bpms.length > 1295">
+      {{ tr('变速段较多。若 SUS 导出超限，请尝试「智能精简」。') }}
+    </p>
     <details>
-      <summary>识别与校准选项 · {{ qualities[precision] }}</summary>
+      <summary>{{ tr('识别与校准选项 ·') }} {{ qualities[precision] }}</summary>
       <div class="options">
         <div class="choice">
-          <span>变速精度</span>
+          <span>{{ tr('变速精度') }}</span>
           <button
             v-for="(name, key) in qualities"
             :key
@@ -158,36 +186,38 @@ const qualities = { beat: '逐拍', pair: '两拍', bar: '整小节', adaptive: 
           </button>
         </div>
         <label v-if="precision === 'adaptive'" class="choice"
-          >允许误差 {{ tolerance }} ms
+          >{{ tr('允许误差') }} {{ tolerance }} ms
           <input type="range" v-model.number="tolerance" min="1" max="30" @input="emit('pause')" />
         </label>
         <p v-if="precision !== 'beat'">
-          拍线显示识别位置，试听和导出会按所选精度合并变速段，已锁定的拍线不变。
+          {{ tr('拍线显示识别位置，试听和导出会按所选精度合并变速段，已锁定的拍线不变。') }}
         </p>
 
         <div class="choice">
           <label
-            >参考 BPM
+            >{{ tr('参考 BPM') }}
             <input
               v-model="hint"
               :disabled="!!locks"
               type="number"
               min="20"
               max="1000"
-              placeholder="自动"
+              :placeholder="tr('自动')"
               step="any"
           /></label>
           <button @click="act(() => live.detect(cursor, 'free'))">
-            {{ locks ? '重估未锁定拍' : '自动逐拍识别' }}
+            {{ locks ? tr('重估未锁定拍') : tr('自动逐拍识别') }}
           </button>
-          <button v-if="locks" @click="live.unlock(true)">全部解锁</button>
-          <button v-else @click="act(() => live.detect(cursor, 'grid'))">沿用原网格</button>
+          <button v-if="locks" @click="live.unlock(true)">{{ tr('全部解锁') }}</button>
+          <button v-else @click="act(() => live.detect(cursor, 'grid'))">
+            {{ tr('沿用原网格') }}
+          </button>
         </div>
         <div v-if="canRegrid" class="choice">
-          <button @click="act(() => live.regrid('insert', cursor))">播放头补拍</button>
-          <button @click="act(() => live.regrid('remove', cursor))">删除选中拍</button>
+          <button @click="act(() => live.regrid('insert', cursor))">{{ tr('播放头补拍') }}</button>
+          <button @click="act(() => live.regrid('remove', cursor))">{{ tr('删除选中拍') }}</button>
           <button :disabled="!selected" @click="act(() => live.regrid('first', cursor))">
-            从选中拍开始
+            {{ tr('从选中拍开始') }}
           </button>
         </div>
       </div>

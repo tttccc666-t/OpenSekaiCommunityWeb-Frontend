@@ -1,9 +1,10 @@
+import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 // Read only the five known files. Never extract paths or follow references in the manifest.
 import { zipCrc } from '../engine/timing';
 import { fileProblem } from '../../publishing/contract';
 const MB = 1024 ** 2;
-const check = (ok: unknown, msg = 'ZIP 目录损坏或不完整。') => {
+const check = (ok: unknown, msg = tr('ZIP 目录损坏或不完整。')) => {
   if (!ok) throw Error(msg);
 };
 type Entry = {
@@ -37,7 +38,7 @@ async function directory(file: File, signal: AbortSignal) {
       end + 22 + tail.getUint16(end + 20, true) !== tail.byteLength)
   )
     end--;
-  check(end >= 0, '无法识别 ZIP 文件。');
+  check(end >= 0, tr('无法识别 ZIP 文件。'));
   const count = tail.getUint16(end + 10, true),
     offset = tail.getUint32(end + 16, true),
     length = tail.getUint32(end + 12, true);
@@ -47,7 +48,7 @@ async function directory(file: File, signal: AbortSignal) {
       count <= 1024 &&
       length <= 2 * MB &&
       offset + length <= file.size - tail.byteLength + end,
-    '不支持分卷、ZIP64 或过大的 ZIP 目录。',
+    tr('不支持分卷、ZIP64 或过大的 ZIP 目录。'),
   );
   const data = await record(file, offset, length);
   const entries: Entry[] = [];
@@ -68,10 +69,16 @@ async function directory(file: File, signal: AbortSignal) {
     if (limit && !path.startsWith('__MACOSX/')) {
       check(
         !path.startsWith('/') && !path.includes('\0') && !path.split('/').includes('..'),
-        'ZIP 包含不安全的目录。',
+        tr('ZIP 包含不安全的目录。'),
       );
-      check((word(8) & 1) === 0 && [0, 8].includes(word(10)), '仅支持未加密的存储或 Deflate ZIP。');
-      check(dword(24) > 0 && dword(24) <= limit, name + ' 为空或超过 ' + limit / MB + ' MB。');
+      check(
+        (word(8) & 1) === 0 && [0, 8].includes(word(10)),
+        tr('仅支持未加密的存储或 Deflate ZIP。'),
+      );
+      check(
+        dword(24) > 0 && dword(24) <= limit,
+        name + ' ' + tr('为空或超过') + ' ' + limit / MB + ' MB。',
+      );
       entries.push({
         path,
         offset: dword(42),
@@ -85,7 +92,7 @@ async function directory(file: File, signal: AbortSignal) {
   }
 
   const manifests = entries.filter((e) => /(^|\/)manifest\.json$/i.test(e.path));
-  check(manifests.length === 1, '每次请导入包含一份 manifest.json 的单谱 ZIP。');
+  check(manifests.length === 1, tr('每次请导入包含一份 manifest.json 的单谱 ZIP。'));
   const folder = manifests[0].path.slice(0, -'manifest.json'.length);
   const files = new Map<string, Entry>();
   let total = 0;
@@ -93,11 +100,11 @@ async function directory(file: File, signal: AbortSignal) {
     if (!entry.path.startsWith(folder)) continue;
     const name = entry.path.slice(folder.length).toLowerCase();
     if (!budget(name)) continue;
-    check(!files.has(name), 'ZIP 中有重复文件：' + name);
+    check(!files.has(name), tr('ZIP 中有重复文件：') + name);
     files.set(name, entry);
     total += entry.size;
   }
-  check(total <= 320 * MB, '展开后的媒体文件过大。');
+  check(total <= 320 * MB, tr('展开后的媒体文件过大。'));
   return { files, offset };
 }
 
@@ -114,7 +121,8 @@ async function extract(file: File, entry: Entry, limit: number, signal: AbortSig
   const raw = file.slice(start, start + entry.compressed);
   let output = raw;
   if (entry.method === 8) {
-    if (!globalThis.DecompressionStream) throw Error('浏览器不支持 ZIP 解压，请使用新版浏览器。');
+    if (!globalThis.DecompressionStream)
+      throw Error(tr('浏览器不支持 ZIP 解压，请使用新版浏览器。'));
     const reader = raw.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
     let size = 0;
     const chunks: BlobPart[] = [];
@@ -124,7 +132,7 @@ async function extract(file: File, entry: Entry, limit: number, signal: AbortSig
         const { value, done } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        check(size <= entry.size, 'ZIP 解压结果超过声明大小。');
+        check(size <= entry.size, tr('ZIP 解压结果超过声明大小。'));
         chunks.push(value);
       }
     } finally {
@@ -135,7 +143,7 @@ async function extract(file: File, entry: Entry, limit: number, signal: AbortSig
   check(
     output.size === entry.size &&
       (await zipCrc(output, () => signal.throwIfAborted())) === entry.crc,
-    'ZIP 内容校验失败，请重新选择原文件。',
+    tr('ZIP 内容校验失败，请重新选择原文件。'),
   );
   return output;
 }
@@ -145,7 +153,7 @@ export async function openZip(file: File, signal: AbortSignal) {
     names: [...files.keys()],
     async get(name: string, type: string) {
       const entry = files.get(name);
-      if (!entry) throw Error('谱面包中缺少 ' + name + '。');
+      if (!entry) throw Error(tr('谱面包中缺少') + ' ' + name + '。');
       return new File([await extract(file, entry, offset, signal)], name, { type });
     },
   };

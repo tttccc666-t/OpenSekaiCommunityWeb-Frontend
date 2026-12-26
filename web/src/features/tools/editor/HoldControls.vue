@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, ref, watch } from 'vue';
 import { setGuide, putStep, type HoldNote, type Note } from './model';
@@ -72,79 +74,83 @@ function add() {
   <div class="parts">
     <div class="part-toggle">
       <button :aria-pressed="guide" @click="edit((n) => setGuide(n, !guide))">
-        <Icon name="guide" />引导线
+        <Icon name="guide" />{{ tr('引导线') }}
       </button>
       <button
         v-if="!guide && hold.end.type === 'normal'"
         :aria-pressed="hold.end.friction"
         @click="edit((n) => ({ ...n, end: { ...n.end, friction: !n.end.friction } }))"
       >
-        <Icon name="trace" />尾部描点
+        <Icon name="trace" />{{ tr('尾部描点') }}
       </button>
     </div>
     <template v-if="!guide">
       <label
-        >起点类型<select :value="hold.start_type" @change="endpoint($event, false)">
-          <option value="normal">普通</option>
-          <option value="hidden">隐藏</option>
+        >{{ tr('起点类型')
+        }}<select :value="hold.start_type" @change="endpoint($event, false)">
+          <option value="normal">{{ tr('普通') }}</option>
+          <option value="hidden">{{ tr('隐藏') }}</option>
         </select></label
       >
       <label
-        >终点类型<select :value="hold.end.type" @change="endpoint($event, true)">
-          <option value="normal">普通</option>
-          <option value="hidden">隐藏</option>
+        >{{ tr('终点类型')
+        }}<select :value="hold.end.type" @change="endpoint($event, true)">
+          <option value="normal">{{ tr('普通') }}</option>
+          <option value="hidden">{{ tr('隐藏') }}</option>
         </select></label
       >
     </template>
 
     <div class="part-toggle">
-      <strong>中继点 · {{ hold.steps.length }}</strong>
+      <strong>{{ tr('中继点 ·') }} {{ hold.steps.length }}</strong>
       <button
         :disabled="
           tick <= hold.tick || tick >= hold.end.tick || hold.steps.some((p) => p.tick === tick)
         "
-        title="在播放线添加中继点"
+        :title="tr('在播放线添加中继点')"
         @click="add"
       >
-        <Icon name="plus" />添加
+        <Icon name="plus" />{{ tr('添加') }}
       </button>
     </div>
     <template v-if="row">
       <div class="part-row">
-        <select v-model.number="active" aria-label="编辑中继点">
+        <select v-model.number="active" :aria-label="tr('编辑中继点')">
           <option v-for="(p, i) in hold.steps" :key="i" :value="i">
             {{ i + 1 }} · Tick {{ p.tick }}
           </option>
         </select>
-        <button aria-label="定位中继点" @click="emit('locate', row.tick)">
+        <button :aria-label="tr('定位中继点')" @click="emit('locate', row.tick)">
           <Icon name="snap" />
         </button>
         <button
-          aria-label="在此中继点分割长按"
-          title="在此中继点分割长按"
+          :aria-label="tr('在此中继点分割长按')"
+          :title="tr('在此中继点分割长按')"
           @click="emit('split', active)"
         >
           <Icon name="cut" />
         </button>
         <button
-          aria-label="删除中继点"
+          :aria-label="tr('删除中继点')"
           @click="edit((n) => ({ ...n, steps: n.steps.filter((_, i) => i !== active) }))"
         >
           <Icon name="delete" />
         </button>
       </div>
       <label
-        >节点类型<select
+        >{{ tr('节点类型')
+        }}<select
           :value="row.type"
           @change="change({ type: ($event.target as HTMLSelectElement).value as Step['type'] })"
         >
-          <option value="normal">普通</option>
-          <option value="hidden">隐藏</option>
-          <option value="skip">跳过</option>
+          <option value="normal">{{ tr('普通') }}</option>
+          <option value="hidden">{{ tr('隐藏') }}</option>
+          <option value="skip">{{ tr('跳过') }}</option>
         </select></label
       >
       <label
-        >节点位置<input
+        >{{ tr('节点位置')
+        }}<input
           type="number"
           :min="minimum"
           :max="maximum"
@@ -152,7 +158,8 @@ function add() {
           @change="numeric($event, 'tick')"
       /></label>
       <label
-        >节点轨道<input
+        >{{ tr('节点轨道')
+        }}<input
           type="number"
           min="1"
           :max="13 - row.width"
@@ -160,7 +167,8 @@ function add() {
           @change="numeric($event, 'lane')"
       /></label>
       <label
-        >节点宽度<input
+        >{{ tr('节点宽度')
+        }}<input
           type="number"
           min="1"
           :max="12 - row.lane"
@@ -168,7 +176,8 @@ function add() {
           @change="numeric($event, 'width')"
       /></label>
       <label
-        >节点流速<input
+        >{{ tr('节点流速')
+        }}<input
           type="number"
           min="-1000"
           max="1000"
@@ -177,13 +186,14 @@ function add() {
           @change="numeric($event, 'speed')"
       /></label>
       <label
-        >节点缓动<select
+        >{{ tr('节点缓动')
+        }}<select
           :value="row.ease"
           @change="change({ ease: ($event.target as HTMLSelectElement).value as Step['ease'] })"
         >
-          <option value="linear">线性</option>
-          <option value="in">缓入</option>
-          <option value="out">缓出</option>
+          <option value="linear">{{ tr('线性') }}</option>
+          <option value="in">{{ tr('缓入') }}</option>
+          <option value="out">{{ tr('缓出') }}</option>
         </select></label
       >
     </template>

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
+import { levelLabel } from '../catalog/types';
 import { computed } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import CoverImage from '../../components/CoverImage.vue';
@@ -11,13 +14,13 @@ const props = defineProps<{ chart: Chart; playing: boolean; loading: boolean }>(
 defineEmits<{ listen: [] }>();
 const titles = computed(() => preferredTitles(props.chart));
 const to = computed(() => ({ path: '/chart', query: { id: props.chart.id } }));
-const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + props.chart.playLevel);
+const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelLabel(props.chart));
 </script>
 
 <template>
   <article class="chart-card compact record" :class="{ playing }">
     <div class="jacket">
-      <RouterLink class="chart-cover" :to="to" :aria-label="`查看谱面：${titles.primary}`">
+      <RouterLink class="chart-cover" :to="to" :aria-label="tr('查看谱面：{0}', titles.primary)">
         <CoverImage :src="chart.coverUrl"><AppIcon name="music" :size="34" /></CoverImage>
         <span class="difficulty-marker" :class="chart.difficulty" :title="level">{{ level }}</span>
       </RouterLink>
@@ -26,7 +29,7 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + props.
           class="record-play"
           type="button"
           :aria-pressed="playing"
-          :aria-label="`${playing ? '暂停' : '试听'}：${titles.primary}`"
+          :aria-label="`${playing ? tr('暂停') : tr('试听')}：${titles.primary}`"
           :loading="loading"
           :icon="playing ? 'pause' : 'play'"
           @click="$emit('listen')"
@@ -50,8 +53,16 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + props.
           :verification="chart.author.verificationType"
           :size="28"
         />
-        <span>{{ chart.author.username }}</span>
+        <span class="author-name">{{ chart.author.username }}</span>
       </RouterLink>
+      <RouterLink
+        v-if="chart.cocreators.length"
+        class="joint"
+        :to="{ path: '/chart', query: { id: chart.id } }"
+        :title="chart.cocreators.map((p) => p.username).join('、')"
+        :aria-label="tr('查看联合谱师：') + chart.cocreators.map((p) => p.username).join('、')"
+        >+{{ chart.cocreators.length }}</RouterLink
+      >
       <span class="zone">{{ zoneLabels[chart.zone] }}</span>
     </div>
     <RouterLink
@@ -64,7 +75,11 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + props.
       }"
     >
       <AppIcon name="trophy" :size="14" />
-      {{ chart.eventGroup.count > 1 ? '同曲合集 · ' + chart.eventGroup.count + ' 谱' : '查看活动' }}
+      {{
+        chart.eventGroup.count > 1
+          ? tr('同曲合集 ·') + ' ' + chart.eventGroup.count + ' ' + tr('谱')
+          : tr('查看活动')
+      }}
     </RouterLink>
   </article>
 </template>
@@ -176,7 +191,7 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + props.
   color: var(--color-primary);
 }
 .chart-title,
-.author span {
+.author-name {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -204,6 +219,12 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + props.
 }
 .author :deep(.public-avatar) {
   flex: none;
+}
+.joint {
+  flex: none;
+  color: var(--color-primary);
+  font-size: 0.8em;
+  font-weight: 700;
 }
 .zone {
   flex: none;
@@ -250,9 +271,6 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + props.
   .zone {
     padding-left: 5px;
     font-size: 0.6875rem;
-  }
-  .credit :deep(.public-avatar) {
-    zoom: 0.8;
   }
 }
 </style>

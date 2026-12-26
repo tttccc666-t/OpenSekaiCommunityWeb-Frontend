@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import AppIcon from '../../components/AppIcon.vue';
 import GlisseControl from '../glass/GlisseControl.vue';
 import { surfaceStyle } from '../../lib/preferences';
@@ -19,23 +21,23 @@ const query = defineModel<string>({ required: true });
         id="catalog-search"
         v-model="query"
         kind="search"
-        label="搜索曲名、谱师或标签"
-        placeholder="曲名、谱师或 #标签"
+        :label="tr('搜索曲名、谱师或标签')"
+        :placeholder="tr('曲名、谱师或 #标签')"
         :max-length="100"
         class="catalog-glass-search"
       />
-      <GlisseControl kind="button" icon-only icon="search" label="搜索" type="submit" />
+      <GlisseControl kind="button" icon-only icon="search" :label="tr('搜索')" type="submit" />
     </template>
     <div v-else class="catalog-search-input">
-      <button type="submit" aria-label="搜索"><AppIcon name="search" :size="22" /></button>
+      <button type="submit" :aria-label="tr('搜索')"><AppIcon name="search" :size="22" /></button>
       <input
         id="catalog-search"
         v-model="query"
         maxlength="100"
         type="search"
         enterkeyhint="search"
-        placeholder="曲名、谱师或 #标签"
-        aria-label="搜索曲名、谱师或标签"
+        :placeholder="tr('曲名、谱师或 #标签')"
+        :aria-label="tr('搜索曲名、谱师或标签')"
       />
     </div>
   </form>

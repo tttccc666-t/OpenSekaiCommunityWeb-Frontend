@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from './i18n';
+
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppIcon from './components/AppIcon.vue';
@@ -136,7 +138,7 @@ const groups = computed(() =>
 );
 </script>
 <template>
-  <a class="skip-link" href="#main">跳到主要内容</a>
+  <a class="skip-link" href="#main">{{ tr('跳到主要内容') }}</a>
   <template v-if="!campaign">
     <GlisseBackdrop v-if="surfaceStyle === 'glass'" />
     <GlisseNavigation
@@ -151,7 +153,8 @@ const groups = computed(() =>
         type="button"
         class="btn btn-ghost btn-square"
         ref="menuButton"
-        aria-label="打开导航"
+        data-tour-menu
+        :aria-label="tr('打开导航')"
         :aria-expanded="opened"
         aria-controls="app-navigation"
         @click="opened = true"
@@ -163,7 +166,8 @@ const groups = computed(() =>
       <button
         class="btn btn-ghost btn-square"
         ref="menuButton"
-        aria-label="打开导航"
+        data-tour-menu
+        :aria-label="tr('打开导航')"
         :aria-expanded="opened"
         aria-controls="app-navigation"
         @click="opened = !opened"
@@ -175,13 +179,14 @@ const groups = computed(() =>
         class="btn btn-ghost btn-square"
         :to="{ path: '/', query: route.path === '/' ? route.query : {}, hash: '#catalog-search' }"
         @click="refocusSearch"
-        aria-label="搜索社区"
+        data-tour-search
+        :aria-label="tr('搜索社区')"
         ><AppIcon name="search" :size="22"
       /></RouterLink>
       <RouterLink
         class="mobile-account"
         :to="accountUser ? '/account' : '/login'"
-        :aria-label="accountUser ? '我的账户' : '登录 / 注册'"
+        :aria-label="accountUser ? tr('我的账户') : tr('登录 / 注册')"
       >
         <PublicAvatar
           v-if="accountUser"
@@ -192,7 +197,12 @@ const groups = computed(() =>
         <AppIcon v-else name="user" :size="22" />
       </RouterLink>
     </div>
-    <button v-if="opened" class="drawer-overlay" aria-label="关闭导航" @click="opened = false" />
+    <button
+      v-if="opened"
+      class="drawer-overlay"
+      :aria-label="tr('关闭导航')"
+      @click="opened = false"
+    />
     <aside
       v-if="theme !== 'game' && !glassNavigation"
       ref="navigation"
@@ -201,7 +211,7 @@ const groups = computed(() =>
       :class="{ opened, 'tablet-drawer': tablet }"
       :role="opened ? 'dialog' : undefined"
       :aria-modal="opened ? true : undefined"
-      :aria-label="opened ? '社区导航' : undefined"
+      :aria-label="opened ? tr('社区导航') : undefined"
       @keydown="trapNavigation"
       @keydown.esc="opened = false"
       @click="closeNavigation"
@@ -216,7 +226,7 @@ const groups = computed(() =>
           v-for="(group, index) in groups"
           :key="group.label"
           :class="['primary-navigation', 'secondary-navigation', 'navigation-extras'][index]"
-          :aria-label="index === 0 ? '主导航' : group.label"
+          :aria-label="index === 0 ? tr('主导航') : group.label"
         >
           <button
             v-if="index === 2"
@@ -225,7 +235,7 @@ const groups = computed(() =>
             :aria-expanded="showMore"
             @click="toggleMore"
           >
-            <AppIcon name="more" />更多<AppIcon name="arrow" :size="16" />
+            <AppIcon name="more" />{{ tr('更多') }}<AppIcon name="arrow" :size="16" />
           </button>
           <RouterLink
             v-for="link in group.entries"
@@ -249,34 +259,34 @@ const groups = computed(() =>
           :name="accountUser.username"
           :size="26"
         /><AppIcon v-else name="user" /><span class="account-entry-copy">{{
-          accountUser ? '我的账户' : '登录 / 注册'
+          accountUser ? tr('我的账户') : tr('登录 / 注册')
         }}</span>
       </RouterLink>
     </aside>
     <nav
       v-if="theme !== 'game' && !glassNavigation && !tablet"
       class="mobile-navigation"
-      aria-label="快捷导航"
+      :aria-label="tr('快捷导航')"
       :inert="opened || undefined"
     >
       <RouterLink to="/" exact-active-class="selected"
-        ><AppIcon name="home" /><span>广场</span></RouterLink
+        ><AppIcon name="home" /><span>{{ tr('广场') }}</span></RouterLink
       >
       <RouterLink
         to="/artists"
         :class="{ selected: route.path === '/artists' || route.path === '/artist' }"
-        ><AppIcon name="users" /><span>谱师</span></RouterLink
+        ><AppIcon name="users" /><span>{{ tr('谱师') }}</span></RouterLink
       >
       <RouterLink to="/upload" class="mobile-publish" exact-active-class="selected"
-        ><AppIcon name="add-square" /><span>发布</span></RouterLink
+        ><AppIcon name="add-square" /><span>{{ tr('发布') }}</span></RouterLink
       >
       <RouterLink to="/inbox" exact-active-class="selected"
-        ><AppIcon name="bell" /><span>消息</span></RouterLink
+        ><AppIcon name="bell" /><span>{{ tr('消息') }}</span></RouterLink
       >
       <RouterLink
         :to="accountUser ? '/account' : '/login'"
         :class="{ selected: ['/account', '/login'].includes(route.path) }"
-        ><AppIcon name="user" /><span>我的</span></RouterLink
+        ><AppIcon name="user" /><span>{{ tr('我的') }}</span></RouterLink
       >
     </nav>
   </template>
@@ -290,11 +300,11 @@ const groups = computed(() =>
     :inert="opened || undefined"
   >
     <p v-if="!campaign && glassNavigationFailed" class="inline-error" role="status">
-      液态玻璃导航未能加载，已保留标准导航。可在设置中重新选择材质后重试。
+      {{ tr('液态玻璃导航未能加载，已保留标准导航。可在设置中重新选择材质后重试。') }}
     </p>
     <p v-if="!campaign && preview" class="migration-notice" role="status">
       <AppIcon name="info" :size="16" />
-      重构预览 · 新旧数据互通，功能正在分批迁移。发现问题请保留操作步骤与错误提示。
+      {{ tr('重构预览 · 新旧数据互通，功能正在分批迁移。发现问题请保留操作步骤与错误提示。') }}
     </p>
     <main id="main" tabindex="-1">
       <RouterView v-slot="{ Component, route: currentRoute }">
@@ -305,7 +315,7 @@ const groups = computed(() =>
     </main>
     <footer v-if="!campaign" class="site-footer">
       <span>OpenSekai Community Web</span
-      ><span>本站与 OpenSekai 无合作、附属或官方关联，仅为玩家自制谱资源站。</span>
+      ><span>{{ tr('本站与 OpenSekai 无合作、附属或官方关联，仅为玩家自制谱资源站。') }}</span>
     </footer>
   </div>
   <PreviewDock

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { timecode } from './analysis';
 import { meterGrid, type Attack, type Clock, type Meter } from './engine/timing';
@@ -62,7 +64,7 @@ function draw() {
     ctx.fillRect(x(p.padding) - 1, 0, 2, h);
     if (x(p.padding) > 72) {
       ctx.textAlign = 'left';
-      ctx.fillText('前置静音', 8, h - 14);
+      ctx.fillText(tr('前置静音'), 8, h - 14);
     }
   }
   const beats: { position: number; downbeat: boolean }[] = [];
@@ -224,7 +226,7 @@ onBeforeUnmount(() => {
       :max="span"
       step=".001"
       :value="cursor - left"
-      aria-label="波形定位"
+      :aria-label="tr('波形定位')"
       :aria-valuetext="timecode(cursor, true)"
       @input="emit('seek', left + ($event.target as HTMLInputElement).valueAsNumber)"
     />

@@ -1,3 +1,4 @@
+import type { SonolusLevel } from '../sonolus/contract';
 import type { Chart } from '../catalog/types';
 
 export interface ChartDetailData {
@@ -17,6 +18,7 @@ export interface ChartDetailData {
     updatedAt: string | null;
     revision: number;
     publicCommit?: number;
+    sonolus?: SonolusLevel;
     views: number;
     downloads: number;
     dislikes: number;

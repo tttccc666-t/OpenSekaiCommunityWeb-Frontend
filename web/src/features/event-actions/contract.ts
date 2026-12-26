@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 export type EventView = 'charts' | 'mine' | 'review';
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
 export type ReviewFilter = 'all' | ReviewStatus;
@@ -16,6 +17,7 @@ export interface EventChartSummary {
   scoreTitle: string | null;
   difficulty: string | null;
   playLevel: number | null;
+  isPlus?: boolean;
   zone: string | null;
   coverUrl: string | null;
   imageUrl: string | null;
@@ -65,9 +67,15 @@ const integer = (value: unknown, min = 0): value is number =>
 const text = (value: unknown, max = 5000): value is string =>
   typeof value === 'string' && value.length <= max;
 export const reviewStatusLabels: Record<ReviewStatus, string> = {
-  pending: '待评审',
-  approved: '已通过',
-  rejected: '未通过',
+  get pending() {
+    return tr('待评审');
+  },
+  get approved() {
+    return tr('已通过');
+  },
+  get rejected() {
+    return tr('未通过');
+  },
 };
 export function scoreInput(value: string | number): number | null | 'invalid' {
   // Vue normalizes <input type="number"> to a number even without .number.
@@ -86,7 +94,7 @@ export function requestKey() {
   ).join('');
 }
 function invalid(): never {
-  throw new Error('活动数据格式异常，请重新加载。');
+  throw new Error(tr('活动数据格式异常，请重新加载。'));
 }
 function media(value: unknown): value is string | null {
   if (value === null) return true;

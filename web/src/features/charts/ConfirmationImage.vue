@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 import { vGlassPanel } from '../glass/glassPanel';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
@@ -293,7 +295,7 @@ onBeforeUnmount(() => {
 <template>
   <div v-if="failed" class="empty-state">
     <AppIcon name="info" :size="28" />
-    <p>确认图暂时无法加载。</p>
+    <p>{{ tr('确认图暂时无法加载。') }}</p>
   </div>
   <button
     v-else
@@ -301,13 +303,21 @@ onBeforeUnmount(() => {
     class="confirmation-trigger"
     :class="{ 'confirmation-compact': compact, 'confirmation-embedded': embedded }"
     type="button"
-    :aria-label="editable ? '框选批注' : reviewing ? '查看审核批注' : '放大查看谱面确认图'"
+    :aria-label="
+      editable ? tr('框选批注') : reviewing ? tr('查看审核批注') : tr('放大查看谱面确认图')
+    "
     @click="open = true"
   >
-    <img :src="src" loading="lazy" alt="谱面确认图缩略视图" @error="failed = true" /><span
+    <img :src="src" loading="lazy" :alt="tr('谱面确认图缩略视图')" @error="failed = true" /><span
       v-if="!embedded"
       ><AppIcon :name="editable ? 'edit' : 'expand'" :size="17" />{{
-        editable ? '框选批注' : reviewing ? '查看审核批注' : compact ? '放大' : '放大查看确认图'
+        editable
+          ? tr('框选批注')
+          : reviewing
+            ? tr('查看审核批注')
+            : compact
+              ? tr('放大')
+              : tr('放大查看确认图')
       }}</span
     >
   </button>
@@ -323,34 +333,34 @@ onBeforeUnmount(() => {
       <template v-if="open">
         <div class="confirmation-toolbar">
           <div class="confirmation-title">
-            <h2 :id="titleId">{{ title }} · 确认图</h2>
+            <h2 :id="titleId">{{ title }} {{ tr('· 确认图') }}</h2>
             <span>{{ Math.round(transform.scale * 100) }}%</span>
           </div>
           <div class="confirmation-actions">
             <UiButton
               type="button"
-              aria-label="缩小确认图"
+              :aria-label="tr('缩小确认图')"
               :disabled="transform.scale <= fit"
               @click="changeZoom(transform.scale / 1.4)"
             >
               <AppIcon name="minus" /></UiButton
-            ><UiButton type="button" aria-label="适应窗口" @click="fitView">
+            ><UiButton type="button" :aria-label="tr('适应窗口')" @click="fitView">
               <AppIcon name="expand" /></UiButton
             ><UiButton
               class="confirmation-original"
               type="button"
-              aria-label="查看原始分辨率"
+              :aria-label="tr('查看原始分辨率')"
               @click="originalView"
             >
               1:1</UiButton
             ><UiButton
               type="button"
-              aria-label="放大确认图"
+              :aria-label="tr('放大确认图')"
               :disabled="transform.scale >= 8"
               @click="changeZoom(transform.scale * 1.4)"
             >
               <AppIcon name="plus" /></UiButton
-            ><UiButton type="button" aria-label="关闭确认图" autofocus @click="close">
+            ><UiButton type="button" :aria-label="tr('关闭确认图')" autofocus @click="close">
               <AppIcon name="close" />
             </UiButton>
           </div>
@@ -361,7 +371,7 @@ onBeforeUnmount(() => {
             class="confirmation-stage"
             :class="{ drawing }"
             tabindex="0"
-            aria-label="确认图画布，方向键移动，加减键缩放，0 适应窗口，1 原始分辨率"
+            :aria-label="tr('确认图画布，方向键移动，加减键缩放，0 适应窗口，1 原始分辨率')"
             @pointerdown="pointerDown"
             @pointermove="pointerMove"
             @pointerup="pointerUp"
@@ -373,7 +383,7 @@ onBeforeUnmount(() => {
             <img
               :src="src"
               :style="imageStyle"
-              alt="完整分辨率谱面确认图"
+              :alt="tr('完整分辨率谱面确认图')"
               draggable="false"
               @load="loaded"
               @error="
@@ -418,7 +428,7 @@ onBeforeUnmount(() => {
             :disabled="marks.length >= maxAnnotations"
             @click="drawing = true"
           >
-            <AppIcon name="edit" :size="16" />框选
+            <AppIcon name="edit" :size="16" />{{ tr('框选') }}
           </UiButton>
           <UiButton
             type="button"
@@ -427,15 +437,17 @@ onBeforeUnmount(() => {
             :aria-pressed="!drawing"
             @click="drawing = false"
           >
-            <AppIcon name="move" :size="16" />移动
+            <AppIcon name="move" :size="16" />{{ tr('移动') }}
           </UiButton>
-          <span>{{ marks.length >= maxAnnotations ? '已达批注上限' : '双指或滚轮缩放' }}</span>
+          <span>{{
+            marks.length >= maxAnnotations ? tr('已达批注上限') : tr('双指或滚轮缩放')
+          }}</span>
         </div>
         <p v-else class="confirmation-hint">
           {{
             reviewing
-              ? '点击批注定位 · 双指或滚轮缩放 · 拖动查看'
-              : '双指或滚轮缩放 · 拖动查看 · 1:1 原始分辨率 · Esc 退出'
+              ? tr('点击批注定位 · 双指或滚轮缩放 · 拖动查看')
+              : tr('双指或滚轮缩放 · 拖动查看 · 1:1 原始分辨率 · Esc 退出')
           }}
         </p>
       </template>

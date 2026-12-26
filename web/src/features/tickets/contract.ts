@@ -1,10 +1,32 @@
+import { tr } from '../../i18n';
 export const ticketCategories = ['系统bug', '功能意见', '黄v申请', '友链申请'] as const;
-export const ticketPriorities = { low: '低', normal: '普通', high: '高', urgent: '紧急' } as const;
+export const ticketPriorities = {
+  get low() {
+    return tr('低');
+  },
+  get normal() {
+    return tr('普通');
+  },
+  get high() {
+    return tr('高');
+  },
+  get urgent() {
+    return tr('紧急');
+  },
+} as const;
 export const ticketStatuses = {
-  pending: '未处理',
-  rejected: '已驳回',
-  processing: '处理中',
-  completed: '已完成',
+  get pending() {
+    return tr('未处理');
+  },
+  get rejected() {
+    return tr('已驳回');
+  },
+  get processing() {
+    return tr('处理中');
+  },
+  get completed() {
+    return tr('已完成');
+  },
 } as const;
 export type TicketPriority = keyof typeof ticketPriorities;
 export type TicketStatus = keyof typeof ticketStatuses;
@@ -58,7 +80,7 @@ const text = (value: unknown, maximum: number): value is string =>
   value.length <= maximum &&
   !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value);
 function invalid(): never {
-  throw new Error('工单数据格式异常，请重新加载。');
+  throw new Error(tr('工单数据格式异常，请重新加载。'));
 }
 function validItem(item: unknown): item is TicketItem {
   return (

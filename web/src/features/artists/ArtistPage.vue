@@ -1,10 +1,13 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
+import PageArtwork from '../../components/PageArtwork.vue';
 import PublicAvatar from '../../components/PublicAvatar.vue';
 import GlisseControl from '../glass/GlisseControl.vue';
 import { surfaceStyle } from '../../lib/preferences';
@@ -29,19 +32,15 @@ const artist = computed(() => profile.result.value?.artist);
 const charts = computed(() => profile.result.value?.charts);
 const page = computed(() => charts.value?.page ?? pageFromQuery(route.query.page));
 const days = computed(() => (artist.value ? memberDays(artist.value.createdAt) : null));
-const failedBanner = ref(false);
-const banner = computed(() =>
-  !profile.error.value && !failedBanner.value ? artist.value?.bannerUrl : undefined,
-);
 const followersOverride = ref<number | null>(null);
 watch(artistId, () => {
   followersOverride.value = null;
 });
 const verificationLabel = computed(() =>
   artist.value?.verificationType === 'yellow'
-    ? '黄 V 认证'
+    ? tr('黄 V 认证')
     : artist.value?.verificationType === 'blue'
-      ? '蓝 V 认证'
+      ? tr('蓝 V 认证')
       : '',
 );
 
@@ -89,40 +88,25 @@ watch(
   },
   { immediate: true },
 );
-watch(
-  () => artist.value?.bannerUrl,
-  () => {
-    failedBanner.value = false;
-  },
-);
 </script>
 <template>
-  <div v-if="banner" class="artist-profile-banner" aria-hidden="true">
-    <img
-      :key="banner"
-      :src="banner"
-      alt=""
-      fetchpriority="high"
-      decoding="async"
-      @error="failedBanner = true"
-    />
-  </div>
+  <PageArtwork v-if="!profile.error.value" class="artist-profile-banner" :src="artist?.bannerUrl" />
   <div class="artist-back">
     <RouterLink to="/artists"
-      ><AppIcon name="arrow" class="rotate-arrow" :size="15" />返回谱师列表</RouterLink
+      ><AppIcon name="arrow" class="rotate-arrow" :size="15" />{{ tr('返回谱师列表') }}</RouterLink
     >
   </div>
   <div v-if="artistId === null" class="error-state" role="alert">
     <AppIcon name="users" :size="32" />
-    <h1>无法打开谱师主页</h1>
-    <p>链接中的谱师编号无效，请从谱师列表重新选择。</p>
-    <UiLink variant="filled" class="btn btn-primary" to="/artists">浏览社区谱师</UiLink>
+    <h1>{{ tr('无法打开谱师主页') }}</h1>
+    <p>{{ tr('链接中的谱师编号无效，请从谱师列表重新选择。') }}</p>
+    <UiLink variant="filled" class="btn btn-primary" to="/artists">{{ tr('浏览社区谱师') }}</UiLink>
   </div>
   <div v-else-if="profile.error.value" class="error-state" role="alert">
     <AppIcon name="info" :size="32" />
-    <h1>暂时无法打开谱师主页</h1>
+    <h1>{{ tr('暂时无法打开谱师主页') }}</h1>
     <p>{{ profile.error.value }}</p>
-    <UiButton class="btn btn-outline" @click="refresh">重新加载</UiButton>
+    <UiButton class="btn btn-outline" @click="refresh">{{ tr('重新加载') }}</UiButton>
   </div>
   <div
     v-else-if="profile.pending.value && !artist"
@@ -131,8 +115,8 @@ watch(
     aria-busy="true"
   >
     <span class="loading loading-spinner" />
-    <h1>谱师主页</h1>
-    <p>正在加载公开资料与谱面…</p>
+    <h1>{{ tr('谱师主页') }}</h1>
+    <p>{{ tr('正在加载公开资料与谱面…') }}</p>
   </div>
   <template v-else-if="artist && charts">
     <section class="artist-profile" aria-labelledby="artist-name">
@@ -153,24 +137,26 @@ watch(
               >
             </p>
             <p v-if="days !== null" class="artist-membership">
-              <time :datetime="artist.createdAt.replace(' ', 'T')">加入社区 {{ days }} 天</time>
+              <time :datetime="artist.createdAt.replace(' ', 'T')"
+                >{{ tr('加入社区') }} {{ days }} {{ tr('天') }}</time
+              >
             </p>
           </div>
         </div>
-        <p class="artist-profile-bio">{{ artist.bio || '这位谱师还没有填写简介。' }}</p>
+        <p class="artist-profile-bio">{{ artist.bio || tr('这位谱师还没有填写简介。') }}</p>
         <div class="artist-profile-bottom">
           <dl class="artist-profile-stats">
             <div>
-              <dt>公开谱面</dt>
+              <dt>{{ tr('公开谱面') }}</dt>
               <dd>{{ artist.chartCount }}</dd>
             </div>
             <div>
-              <dt>关注者</dt>
+              <dt>{{ tr('关注者') }}</dt>
               <dd>{{ followersOverride ?? artist.followersCount }}</dd>
             </div>
           </dl>
           <UiLink class="btn btn-outline btn-sm" :href="`/web-api/feed.php?artist=${artist.id}`"
-            ><AppIcon name="rss" :size="16" />RSS 订阅谱面更新</UiLink
+            ><AppIcon name="rss" :size="16" />{{ tr('RSS 订阅谱面更新') }}</UiLink
           >
         </div>
       </div>
@@ -182,9 +168,9 @@ watch(
     >
       <div class="section-heading">
         <h2 id="artist-charts-title">
-          {{ parseArtistChartsFilter(route.query).q ? '谱面搜索结果' : '公开谱面' }}
+          {{ parseArtistChartsFilter(route.query).q ? tr('谱面搜索结果') : tr('公开谱面') }}
         </h2>
-        <span class="result-count" role="status">{{ charts.total }} 个谱面</span>
+        <span class="result-count" role="status">{{ charts.total }} {{ tr('个谱面') }}</span>
       </div>
       <form class="artist-chart-filters" @submit.prevent="apply">
         <GlisseControl
@@ -192,8 +178,8 @@ watch(
           v-model="filter.q"
           kind="search"
           class="artist-glass-search"
-          label="搜索这位谱师的公开谱面"
-          placeholder="搜索这位谱师的曲名、简介或 #标签"
+          :label="tr('搜索这位谱师的公开谱面')"
+          :placeholder="tr('搜索这位谱师的曲名、简介或 #标签')"
           :max-length="100"
         />
         <label v-else class="search-field input"
@@ -201,27 +187,27 @@ watch(
             v-model="filter.q"
             type="search"
             maxlength="100"
-            placeholder="搜索这位谱师的曲名、简介或 #标签"
-            aria-label="搜索这位谱师的公开谱面" /></label
+            :placeholder="tr('搜索这位谱师的曲名、简介或 #标签')"
+            :aria-label="tr('搜索这位谱师的公开谱面')" /></label
         ><label class="filter-field"
-          ><span>排序</span
+          ><span>{{ tr('排序') }}</span
           ><GlisseControl
             v-if="surfaceStyle === 'glass'"
             v-model="filter.sort"
             kind="select"
-            label="谱面排序"
+            :label="tr('谱面排序')"
             :items="[
-              { value: 'new', label: '最新发布' },
-              { value: 'hot', label: '热度优先' },
-              { value: 'rating', label: '评分优先' },
+              { value: 'new', label: tr('最新发布') },
+              { value: 'hot', label: tr('热度优先') },
+              { value: 'rating', label: tr('评分优先') },
             ]"
           /><select v-else v-model="filter.sort" class="select">
-            <option value="new">最新发布</option>
-            <option value="hot">热度优先</option>
-            <option value="rating">评分优先</option>
+            <option value="new">{{ tr('最新发布') }}</option>
+            <option value="hot">{{ tr('热度优先') }}</option>
+            <option value="rating">{{ tr('评分优先') }}</option>
           </select></label
         ><UiButton variant="filled" class="btn btn-primary" type="submit"
-          ><AppIcon name="search" />搜索谱面</UiButton
+          ><AppIcon name="search" />{{ tr('搜索谱面') }}</UiButton
         >
       </form>
       <div v-if="charts.items.length" class="chart-grid">
@@ -229,14 +215,14 @@ watch(
       </div>
       <div v-else class="empty-state">
         <AppIcon name="music" :size="32" />
-        <h3>没有匹配的公开谱面</h3>
-        <p>试试其他曲名或标签关键词。</p>
+        <h3>{{ tr('没有匹配的公开谱面') }}</h3>
+        <p>{{ tr('试试其他曲名或标签关键词。') }}</p>
       </div>
       <ArtistPagination
         :page="page"
         :pages="charts.pages"
         :pending="profile.pending.value"
-        label="谱师作品分页"
+        :label="tr('谱师作品分页')"
         @navigate="go"
       />
     </section>
@@ -256,42 +242,9 @@ watch(
 .artist-back a:hover {
   color: var(--color-primary);
 }
-/* The cover spans the main column, including its gutters, but never the navigation. */
-:global(.app-main:has(.artist-profile-banner)) {
-  position: relative;
-  --artist-cover-height: clamp(236px, 18.5vw, 400px);
-}
-:global(.app-main:has(.artist-profile-banner) > [role='status']) {
-  position: relative;
-  z-index: 1;
-}
-:global(.page-content:has(> .artist-profile-banner)) {
-  transform: none;
-  transition-property: opacity;
-}
-.artist-profile-banner {
-  position: absolute;
-  inset: 0 0 auto;
-  height: var(--artist-cover-height);
-  pointer-events: none;
-  mask-image: linear-gradient(
-    to bottom,
-    #000 15%,
-    rgb(0 0 0 / 88%) 40%,
-    rgb(0 0 0 / 36%) 68%,
-    rgb(0 0 0 / 7%) 88%,
-    transparent
-  );
-}
-.artist-profile-banner img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 .artist-profile-banner + .artist-back {
   position: relative;
-  min-height: calc(var(--artist-cover-height) - 92px);
+  min-height: calc(var(--page-banner-height) - 92px);
   margin-bottom: 0;
 }
 .artist-profile-banner + .artist-back a {
@@ -380,11 +333,8 @@ watch(
   margin: 20px 0 24px;
 }
 @media (max-width: 560px) {
-  :global(.app-main:has(.artist-profile-banner)) {
-    --artist-cover-height: clamp(188px, 48vw, 236px);
-  }
   .artist-profile-banner + .artist-back {
-    min-height: calc(var(--artist-cover-height) - 64px);
+    min-height: calc(var(--page-banner-height) - 64px);
   }
   .artist-profile-banner + .artist-back a {
     min-height: 44px;

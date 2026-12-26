@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../../i18n';
+
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, ref, watch } from 'vue';
 import HoldControls from './HoldControls.vue';
@@ -109,7 +111,7 @@ function numeric(event: Event, previous: number, apply: (value: number) => void)
   const valid = Number.isFinite(value) && input.validity.valid;
   input.value = String(previous);
   if (!valid) {
-    emit('error', '请输入范围内的有效数值。');
+    emit('error', tr('请输入范围内的有效数值。'));
     return;
   }
   if (value !== previous) apply(value);
@@ -153,7 +155,7 @@ function endPoint(patch: Partial<Point>) {
   <div class="inspector" @keydown.enter="commitInput" @keydown.space.stop>
     <!-- Playhead changes must not reset text while a field is being edited. -->
     <details open v-memo="[chart.metadata, chart.bpms]">
-      <summary><EditorIcon name="play" />谱面信息</summary>
+      <summary><EditorIcon name="play" />{{ tr('谱面信息') }}</summary>
       <section>
         <label
           v-for="(label, key) in { title: '曲名', designer: '谱师', artist: '曲师' }"
@@ -163,12 +165,12 @@ function endPoint(patch: Partial<Point>) {
           <input
             :value="chart.metadata[key]"
             type="text"
-            :placeholder="key === 'title' ? '未命名' : '未填写'"
+            :placeholder="key === 'title' ? tr('未命名') : tr('未填写')"
             @change="metadata({ [key]: ($event.target as HTMLInputElement).value })"
           />
         </label>
         <label
-          >乐曲 ID
+          >{{ tr('乐曲 ID') }}
           <input
             type="number"
             min="-2147483648"
@@ -193,23 +195,23 @@ function endPoint(patch: Partial<Point>) {
       </section>
     </details>
     <details open v-memo="[name, chart.metadata.offset_ms]">
-      <summary><EditorIcon name="play" />音频</summary>
+      <summary><EditorIcon name="play" />{{ tr('音频') }}</summary>
       <section>
         <div class="row">
-          <span>音乐文件</span>
+          <span>{{ tr('音乐文件') }}</span>
           <button
             class="file"
-            :title="name || '导入音频'"
-            aria-label="选择音乐文件"
+            :title="name || tr('导入音频')"
+            :aria-label="tr('选择音乐文件')"
             type="button"
             @click="emit('music')"
           >
-            <span>{{ name || '导入音频' }}</span>
+            <span>{{ name || tr('导入音频') }}</span>
             <EditorIcon name="folder" />
           </button>
         </div>
         <label
-          >偏移 (ms)
+          >{{ tr('偏移 (ms)') }}
           <input
             :value="chart.metadata.offset_ms"
             type="number"
@@ -223,7 +225,8 @@ function endPoint(patch: Partial<Point>) {
     </details>
     <details @toggle="tempoOpen = ($event.target as HTMLDetailsElement).open">
       <summary>
-        <EditorIcon name="play" />变速点 <small v-if="changes.length">{{ changes.length }}</small>
+        <EditorIcon name="play" />{{ tr('变速点') }}
+        <small v-if="changes.length">{{ changes.length }}</small>
       </summary>
       <div v-if="tempoOpen" class="tempo">
         <div class="tempo-row">
@@ -233,10 +236,10 @@ function endPoint(patch: Partial<Point>) {
             :disabled="chart.bpms.some((row) => row.tick === tick)"
             @click="setTempo(tick, tempo)"
           >
-            <EditorIcon name="plus" />添加变速点
+            <EditorIcon name="plus" />{{ tr('添加变速点') }}
           </button>
         </div>
-        <p v-if="!tick">移动播放头，在新的位置添加变速点。</p>
+        <p v-if="!tick">{{ tr('移动播放头，在新的位置添加变速点。') }}</p>
         <div v-if="changes.length" v-memo="[chart.bpms]" class="events">
           <div v-for="row in changes" :key="row.tick" class="tempo-row">
             <label>
@@ -246,14 +249,14 @@ function endPoint(patch: Partial<Point>) {
                 type="number"
                 min="0.001"
                 step="any"
-                :aria-label="'Tick ' + row.tick + ' 的 BPM'"
+                :aria-label="'Tick ' + row.tick + ' ' + tr('的 BPM')"
                 @change="numeric($event, row.bpm, (value) => setTempo(row.tick, value))"
               />
             </label>
             <button
               type="button"
-              :aria-label="'删除 Tick ' + row.tick + ' 的变速点'"
-              title="删除变速点"
+              :aria-label="tr('删除 Tick') + ' ' + row.tick + ' ' + tr('的变速点')"
+              :title="tr('删除变速点')"
               @click="setTempo(row.tick)"
             >
               <EditorIcon name="delete" />
@@ -265,31 +268,31 @@ function endPoint(patch: Partial<Point>) {
 
     <details @toggle="showEvents = ($event.target as HTMLDetailsElement).open">
       <summary>
-        <EditorIcon name="play" />时间轴事件 <small>{{ timelineEvents.length }}</small>
+        <EditorIcon name="play" />{{ tr('时间轴事件') }} <small>{{ timelineEvents.length }}</small>
       </summary>
       <section v-if="showEvents">
         <div class="event-tools">
           <button
             v-for="(label, k) in eventLabels"
             :key="k"
-            :title="'在播放线添加' + label"
+            :title="tr('在播放线添加') + label"
             @click="emit('event', k, tick)"
           >
             <EditorIcon :name="k" :style="{ color: eventColors[k] }" />{{
-              k === 'volume' ? '音量' : label
+              k === 'volume' ? tr('音量') : label
             }}
           </button>
         </div>
         <div v-memo="[timelineEvents]" class="events">
           <div class="tempo-row" v-for="p in timelineEvents" :key="p.kind + p.tick">
             <button
-              :aria-label="'定位' + eventLabels[p.kind] + ' ' + p.tick"
+              :aria-label="tr('定位') + eventLabels[p.kind] + ' ' + p.tick"
               @click="emit('locate', p.tick)"
             >
               <EditorIcon name="snap" />{{ p.tick }}
             </button>
             <button
-              :aria-label="'编辑' + eventLabels[p.kind] + ' ' + p.tick"
+              :aria-label="tr('编辑') + eventLabels[p.kind] + ' ' + p.tick"
               @click="emit('event', p.kind, p.tick)"
             >
               <EditorIcon :name="p.kind" :style="{ color: eventColors[p.kind] }" />{{
@@ -302,15 +305,17 @@ function endPoint(patch: Partial<Point>) {
     </details>
     <details ref="noteSection" class="note-section" open v-memo="[selected, hold ? tick : 0]">
       <summary>
-        <EditorIcon name="play" />音符属性
-        <small v-if="selected.length > 1">已选 {{ selected.length }} 个</small>
+        <EditorIcon name="play" />{{ tr('音符属性') }}
+        <small v-if="selected.length > 1"
+          >{{ tr('已选') }} {{ selected.length }} {{ tr('个') }}</small
+        >
       </summary>
       <section>
-        <p v-if="!selected.length">用选择工具点选音符，即可调整位置、轨道和宽度。</p>
+        <p v-if="!selected.length">{{ tr('用选择工具点选音符，即可调整位置、轨道和宽度。') }}</p>
         <template v-else>
           <template v-if="single">
             <label
-              >位置 (tick)
+              >{{ tr('位置 (tick)') }}
               <input
                 :value="single.tick"
                 type="number"
@@ -320,7 +325,7 @@ function endPoint(patch: Partial<Point>) {
               />
             </label>
             <label
-              >轨道
+              >{{ tr('轨道') }}
               <select :value="single.lane" @change="selectLane">
                 <option v-for="lane in 13 - single.width" :key="lane" :value="lane - 1">
                   {{ single.width === 1 ? lane : lane + ' – ' + (lane + single.width - 1) }}
@@ -329,21 +334,21 @@ function endPoint(patch: Partial<Point>) {
             </label>
           </template>
           <div class="row">
-            <span>宽度</span>
+            <span>{{ tr('宽度') }}</span>
             <div class="stepper">
               <button
                 type="button"
                 :disabled="!canNarrow"
-                aria-label="缩小键宽"
+                :aria-label="tr('缩小键宽')"
                 @click="adjustWidth(-1)"
               >
                 <EditorIcon name="minus" />
               </button>
-              <output aria-label="宽度">{{ width ?? '混合' }}</output>
+              <output :aria-label="tr('宽度')">{{ width ?? tr('混合') }}</output>
               <button
                 type="button"
                 :disabled="!canWiden"
-                aria-label="增大键宽"
+                :aria-label="tr('增大键宽')"
                 @click="adjustWidth(1)"
               >
                 <EditorIcon name="plus" />
@@ -351,17 +356,18 @@ function endPoint(patch: Partial<Point>) {
             </div>
           </div>
           <div class="row">
-            <span>金键</span>
+            <span>{{ tr('金键') }}</span>
             <button
               type="button"
               class="critical"
-              aria-label="金键"
+              :aria-label="tr('金键')"
               :aria-pressed="mixed ? 'mixed' : critical"
               @click="modify({ critical: !critical })"
             ></button>
           </div>
           <label v-if="single"
-            >音符流速<input
+            >{{ tr('音符流速')
+            }}<input
               type="number"
               min="-1000"
               max="1000"
@@ -370,27 +376,27 @@ function endPoint(patch: Partial<Point>) {
               @change="numeric($event, single.speed, (speed) => modify({ speed }))"
           /></label>
           <div v-if="single && (!hold || hold.start_type === 'normal')" class="row">
-            <span>{{ hold ? '起点描点' : '描点' }}</span>
+            <span>{{ hold ? tr('起点描点') : tr('描点') }}</span>
             <button :aria-pressed="single.friction" @click="modify({ friction: !single.friction })">
-              <EditorIcon name="trace" />{{ single.friction ? '开启' : '关闭' }}
+              <EditorIcon name="trace" />{{ single.friction ? tr('开启') : tr('关闭') }}
             </button>
           </div>
           <template v-if="hold">
             <label
-              >缓动
+              >{{ tr('缓动') }}
               <select
                 :value="hold.ease"
                 @change="
                   modify({ ease: ($event.target as HTMLSelectElement).value as Point['ease'] })
                 "
               >
-                <option value="linear">线性</option>
-                <option value="in">缓入</option>
-                <option value="out">缓出</option>
+                <option value="linear">{{ tr('线性') }}</option>
+                <option value="in">{{ tr('缓入') }}</option>
+                <option value="out">{{ tr('缓出') }}</option>
               </select>
             </label>
             <label
-              >尾部 (tick)
+              >{{ tr('尾部 (tick)') }}
               <input
                 :value="hold.end.tick"
                 type="number"
@@ -400,7 +406,7 @@ function endPoint(patch: Partial<Point>) {
               />
             </label>
             <label
-              >尾部轨道
+              >{{ tr('尾部轨道') }}
               <input
                 :value="hold.end.lane + 1"
                 type="number"
@@ -411,7 +417,7 @@ function endPoint(patch: Partial<Point>) {
               />
             </label>
             <label
-              >尾部宽度
+              >{{ tr('尾部宽度') }}
               <input
                 :value="hold.end.width"
                 type="number"
@@ -431,17 +437,17 @@ function endPoint(patch: Partial<Point>) {
             @locate="emit('locate', $event)"
           />
           <label v-if="single && (!hold || hold.end.type === 'normal')">
-            {{ hold ? '尾部方向' : '方向' }}
+            {{ hold ? tr('尾部方向') : tr('方向') }}
             <select
               :value="direction"
               @change="
                 modify({ flick: ($event.target as HTMLSelectElement).value as Point['flick'] })
               "
             >
-              <option value="none">无</option>
-              <option value="up">向上</option>
-              <option value="left">向左</option>
-              <option value="right">向右</option>
+              <option value="none">{{ tr('无') }}</option>
+              <option value="up">{{ tr('向上') }}</option>
+              <option value="left">{{ tr('向左') }}</option>
+              <option value="right">{{ tr('向右') }}</option>
             </select>
           </label>
         </template>
@@ -450,23 +456,23 @@ function endPoint(patch: Partial<Point>) {
         v-if="selected.length === 2 && selected.every((n) => n.type === 'hold')"
         @click="emit('join')"
       >
-        <EditorIcon name="hold" />连接两条长按
+        <EditorIcon name="hold" />{{ tr('连接两条长按') }}
       </button>
       <div class="actions" v-if="selected.length">
-        <button type="button" title="复制" aria-label="复制" @click="emit('copy')">
+        <button type="button" :title="tr('复制')" :aria-label="tr('复制')" @click="emit('copy')">
           <EditorIcon name="copy" />
         </button>
-        <button type="button" title="镜像" aria-label="镜像" @click="emit('mirror')">
+        <button type="button" :title="tr('镜像')" :aria-label="tr('镜像')" @click="emit('mirror')">
           <EditorIcon name="mirror" />
         </button>
-        <button type="button" title="删除" aria-label="删除" @click="emit('remove')">
+        <button type="button" :title="tr('删除')" :aria-label="tr('删除')" @click="emit('remove')">
           <EditorIcon name="delete" />
         </button>
       </div>
     </details>
     <details open v-memo="[chart.notes]">
-      <summary><EditorIcon name="play" />统计信息</summary>
-      <table aria-label="谱面统计">
+      <summary><EditorIcon name="play" />{{ tr('统计信息') }}</summary>
+      <table :aria-label="tr('谱面统计')">
         <tbody>
           <tr v-for="(count, label) in stats" :key="label">
             <th scope="row">{{ label }}</th>

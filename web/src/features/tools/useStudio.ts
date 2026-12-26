@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { ref, shallowRef, computed, onBeforeUnmount, watch } from 'vue';
 import {
   blankChart,
@@ -126,7 +127,7 @@ export function useStudio() {
       return controller === local && !local.signal.aborted;
     } catch (e) {
       if (controller === local)
-        error.value = e instanceof Error ? e.message : '处理未完成，请换一个文件重试。';
+        error.value = e instanceof Error ? tr(e.message) : tr('处理未完成，请换一个文件重试。');
     } finally {
       if (controller === local) {
         controller = undefined;
@@ -148,7 +149,7 @@ export function useStudio() {
     if (!buffer) return;
     advanced.value = false;
     outputs.value = false;
-    await perform('分析节奏', async (signal, update) => {
+    await perform(tr('分析节奏'), async (signal, update) => {
       scanning.value = true;
       const input = (original ??= chart.value);
       const fixedBpm = lock && !input.notes.length ? input.bpms[0].bpm : null;
@@ -181,23 +182,26 @@ export function useStudio() {
         };
         if (fit)
           notice.value =
-            '已匹配 ' +
+            tr('已匹配') +
+            ' ' +
             fit.matched +
             ' / ' +
             fit.tested +
-            ' 组起手，中位误差 ' +
+            ' ' +
+            tr('组起手，中位误差') +
+            ' ' +
             fit.median_abs_ms.toFixed(1) +
             ' ms。';
         else {
           if (tempo?.events.some((e) => e.review))
-            notice.value = '检测到可能的变速，请在「变速与跳拍」中试听复核。';
+            notice.value = tr('检测到可能的变速，请在「变速与跳拍」中试听复核。');
           if (tempo?.downbeatReview)
-            notice.value += '小节起点不确定。打开节拍器试听，若重拍错位，可前后移动一拍。';
+            notice.value += tr('小节起点不确定。打开节拍器试听，若重拍错位，可前后移动一拍。');
         }
       } else
         notice.value = input.notes.length
-          ? '没有可靠的整体偏移，请手动定位首拍。'
-          : '节拍证据不足，请连续跟拍至少 4 次，再定位首拍。';
+          ? tr('没有可靠的整体偏移，请手动定位首拍。')
+          : tr('节拍证据不足，请连续跟拍至少 4 次，再定位首拍。');
     });
   }
 
@@ -205,10 +209,10 @@ export function useStudio() {
     let loaded: boolean | undefined;
     if (/\.(sus|json|gz)$/i.test(file.name)) {
       if (!audio.value) {
-        error.value = '先导入音频，再选择要校准的谱面。';
+        error.value = tr('先导入音频，再选择要校准的谱面。');
         return;
       }
-      loaded = await perform('读取谱面', async (signal) => {
+      loaded = await perform(tr('读取谱面'), async (signal) => {
         const result = await readChart(file);
         signal.throwIfAborted();
         const { bpms, metadata } = result.chart;
@@ -216,14 +220,14 @@ export function useStudio() {
           bpms.some((b) => b.bpm < 0.001 || b.bpm > 1_000_000) ||
           Math.abs(metadata.offset_ms) > 3_600_000
         )
-          throw Error('谱面的 BPM 或偏移超出可处理范围。');
+          throw Error(tr('谱面的 BPM 或偏移超出可处理范围。'));
         resetChart();
         kind.value = result.kind;
         chartName.value = file.name;
         chart.value = result.chart;
       });
     } else {
-      loaded = await perform('读取音频', async (signal, update) => {
+      loaded = await perform(tr('读取音频'), async (signal, update) => {
         const decoded = await decodeMedia(file, signal, update);
         signal.throwIfAborted();
         name.value = file.name;
@@ -247,10 +251,10 @@ export function useStudio() {
     audio.value = project.audio;
     name.value = project.name;
     filler.value = false;
-    kind.value = '编辑器';
-    chartName.value = project.chart.metadata.title || '未命名';
+    kind.value = tr('编辑器');
+    chartName.value = project.chart.metadata.title || tr('未命名');
     apply(project.chart);
-    notice.value = '已接收编辑器中的谱面和音频。';
+    notice.value = tr('已接收编辑器中的谱面和音频。');
   }
   function apply(next: Chart) {
     clearStatus();
@@ -276,25 +280,25 @@ export function useStudio() {
     if (!lock) return scanTempo(false);
     const bpm = chart.value.bpms[current.value].bpm;
     if (bpm < 20 || bpm > 1000) {
-      error.value = '请先将当前 BPM 设在 20 到 1000 之间。';
+      error.value = tr('请先将当前 BPM 设在 20 到 1000 之间。');
       return;
     }
     player.pause();
     apply({ ...chart.value, bpms: [{ tick: 0, bpm }] });
     fixed.value = true;
-    notice.value = '已将全曲设为固定速度。可直接修改 BPM，或重新分析首拍。';
+    notice.value = tr('已将全曲设为固定速度。可直接修改 BPM，或重新分析首拍。');
   }
   function shiftBar(direction: -1 | 1) {
     const c = chart.value;
     if (task.value || c.notes.length) return;
     const delta = direction * meterGrid(c.meters).beatAt(0).next;
     if (c.meters.length > 1 || (c.bpms[1] && c.bpms[1].tick <= delta)) {
-      error.value = '移动会改变变拍或变速位置，请手动调整。';
+      error.value = tr('移动会改变变拍或变速位置，请手动调整。');
       return;
     }
     const offset = c.metadata.offset_ms - (delta / 480) * (60000 / c.bpms[0].bpm);
     if (Math.abs(offset) > 3600000 || offset < -player.duration.value * 1000) {
-      error.value = '移动后首拍超出音频或偏移范围。';
+      error.value = tr('移动后首拍超出音频或偏移范围。');
       return;
     }
     player.pause();
@@ -309,7 +313,9 @@ export function useStudio() {
     const limits = field === 'bpm' ? [20, 1000] : [-3600000, 3600000];
     if (!Number.isFinite(n) || n < limits[0] || n > limits[1]) {
       error.value =
-        field === 'bpm' ? 'BPM 请填写 20 到 1000 之间的数。' : '偏移请填写 ±3600000 毫秒内的数。';
+        field === 'bpm'
+          ? tr('BPM 请填写 20 到 1000 之间的数。')
+          : tr('偏移请填写 ±3600000 毫秒内的数。');
       return;
     }
     const c = chart.value;
@@ -325,13 +331,13 @@ export function useStudio() {
     taps = [...taps.slice(-7), now];
     const bpm = tapBpm(taps);
     if (bpm) setValue('bpm', bpm);
-    else notice.value = '继续跟着音乐点击，还需 ' + (4 - taps.length) + ' 次。';
+    else notice.value = tr('继续跟着音乐点击，还需') + ' ' + (4 - taps.length) + ' ' + tr('次。');
   }
   function download(format: AudioFormat) {
     const buffer = audio.value;
     if (!buffer || !validBlank.value) return;
     const pad = padding.value;
-    return perform('导出 ' + format.toUpperCase(), async (signal, update) => {
+    return perform(tr('导出') + ' ' + format.toUpperCase(), async (signal, update) => {
       const blob = await exportAudio(buffer, pad, format, +quality.value, signal, update);
       signal.throwIfAborted();
       save(blob, outputName(name.value, pad, format));
@@ -340,7 +346,7 @@ export function useStudio() {
   function exportChart(type: Output, details: ZipSettings, preroll: boolean) {
     const buffer = audio.value;
     if (!buffer) return;
-    return perform('准备下载', (signal, progress) =>
+    return perform(tr('准备下载'), (signal, progress) =>
       chartDownload(
         type,
         base.value,

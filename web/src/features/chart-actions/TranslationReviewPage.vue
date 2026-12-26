@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
+import PendingDot from '../admin/PendingDot.vue';
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
@@ -46,13 +49,35 @@ const user = computed(() => account.session.value?.user),
   localError = ref(''),
   savedNotice = ref('');
 const tabs = [
-  { id: 'contributions' as const, label: '译名贡献', icon: 'plus' },
-  { id: 'reports' as const, label: '译名举报', icon: 'shield' },
-  { id: 'charts' as const, label: '曲名编辑', icon: 'music' },
+  {
+    id: 'contributions' as const,
+    get label() {
+      return tr('译名贡献');
+    },
+    icon: 'plus',
+  },
+  {
+    id: 'reports' as const,
+    get label() {
+      return tr('译名举报');
+    },
+    icon: 'shield',
+  },
+  {
+    id: 'charts' as const,
+    get label() {
+      return tr('曲名编辑');
+    },
+    icon: 'music',
+  },
 ];
 const glass = computed(() => surfaceStyle.value === 'glass');
 const dialogTitle = computed(() =>
-  view.value === 'charts' ? '修改曲名' : view.value === 'reports' ? '处理译名举报' : '审核译名贡献',
+  view.value === 'charts'
+    ? tr('修改曲名')
+    : view.value === 'reports'
+      ? tr('处理译名举报')
+      : tr('审核译名贡献'),
 );
 function nativeDialog() {
   return dialog.value instanceof HTMLDialogElement ? dialog.value : undefined;
@@ -104,13 +129,13 @@ async function save() {
     Array.from(originalTitle.value).length > 200 ||
     Array.from(note.value).length > 500
   ) {
-    localError.value = '曲名最多 200 字，审核备注最多 500 字。';
+    localError.value = tr('曲名最多 200 字，审核备注最多 500 字。');
     return;
   }
   if (view.value === 'contributions') {
     action = 'review-contribution';
     if (decision.value === 'approve' && !finalTitle.value.trim()) {
-      localError.value = '请填写最终采用的中文译名。';
+      localError.value = tr('请填写最终采用的中文译名。');
       return;
     }
     fields = {
@@ -123,7 +148,7 @@ async function save() {
   } else if (view.value === 'reports') {
     action = 'review-report';
     if (decision.value === 'edit' && !finalTitle.value.trim()) {
-      localError.value = '请填写修正后的译名。';
+      localError.value = tr('请填写修正后的译名。');
       return;
     }
     fields = {
@@ -147,8 +172,8 @@ async function save() {
   selected.value = null;
   savedNotice.value =
     action === 'edit-title'
-      ? '原曲名与中文译名已保存。'
-      : '审核结果已保存，相关用户将收到站内消息。';
+      ? tr('原曲名与中文译名已保存。')
+      : tr('审核结果已保存，相关用户将收到站内消息。');
   await review.load(view.value, q.value, page.value);
 }
 watch(
@@ -177,33 +202,35 @@ onBeforeUnmount(forceClose);
     <header class="translation-review-heading">
       <div>
         <RouterLink to="/admin" class="translation-back"
-          ><AppIcon name="arrow" class="rotate-arrow" :size="14" />管理后台</RouterLink
+          ><AppIcon name="arrow" class="rotate-arrow" :size="14" />{{ tr('管理后台') }}</RouterLink
         >
-        <h1 id="translation-review-heading">曲名与译名审核</h1>
-        <p>核对出处、保留原意，一起完善社区曲目信息。</p>
+        <h1 id="translation-review-heading">{{ tr('曲名与译名审核') }}</h1>
+        <p>{{ tr('核对出处、保留原意，一起完善社区曲目信息。') }}</p>
       </div>
-      <span class="translation-admin-label"><AppIcon name="shield" :size="17" />管理员工作区</span>
+      <span class="translation-admin-label"
+        ><AppIcon name="shield" :size="17" />{{ tr('管理员工作区') }}</span
+      >
     </header>
     <div v-if="account.pending.value" class="translation-empty" role="status">
-      正在检查管理权限…
+      {{ tr('正在检查管理权限…') }}
     </div>
     <div v-else-if="!isAdmin" class="translation-empty">
       <AppIcon name="lock" :size="34" />
-      <h2>需要管理员权限</h2>
-      <p>译名贡献、举报和曲名修改仅向当前站点管理员开放。</p>
+      <h2>{{ tr('需要管理员权限') }}</h2>
+      <p>{{ tr('译名贡献、举报和曲名修改仅向当前站点管理员开放。') }}</p>
       <UiLink
         v-if="!user"
         class="btn btn-primary"
         :to="{ path: '/login', query: { return: '/admin-translations' } }"
-        >登录管理员账户</UiLink
-      ><UiLink v-else class="btn btn-outline" to="/">返回谱面广场</UiLink>
+        >{{ tr('登录管理员账户') }}</UiLink
+      ><UiLink v-else class="btn btn-outline" to="/">{{ tr('返回谱面广场') }}</UiLink>
     </div>
     <template v-else>
-      <nav class="translation-tabs" aria-label="译名审核类型">
+      <nav class="translation-tabs" :aria-label="tr('译名审核类型')">
         <GlisseControl
           v-if="glass"
           kind="segmented"
-          label="译名审核类型"
+          :label="tr('译名审核类型')"
           :model-value="view"
           :items="
             tabs.map((tab) => ({
@@ -239,23 +266,23 @@ onBeforeUnmount(forceClose);
           v-model="search"
           class="translation-search-control"
           kind="search"
-          label="搜索需要审核的谱面"
+          :label="tr('搜索需要审核的谱面')"
           :max-length="100"
-          placeholder="搜索曲名、译名或谱面编号…"
+          :placeholder="tr('搜索曲名、译名或谱面编号…')"
         /><input
           v-else
           v-model="search"
           class="input"
           maxlength="100"
-          placeholder="搜索曲名、译名或谱面编号…"
-          aria-label="搜索需要审核的谱面"
+          :placeholder="tr('搜索曲名、译名或谱面编号…')"
+          :aria-label="tr('搜索需要审核的谱面')"
         /><UiButton type="submit" class="btn btn-primary" :disabled="locked">
-          <AppIcon name="search" :size="17" />搜索</UiButton
+          <AppIcon name="search" :size="17" />{{ tr('搜索') }}</UiButton
         ><UiButton
           type="button"
           class="btn btn-outline"
           :disabled="locked"
-          aria-label="刷新审核列表"
+          :aria-label="tr('刷新审核列表')"
           @click="review.load(view, q, page)"
         >
           <AppIcon name="refresh" :size="18" />
@@ -272,51 +299,61 @@ onBeforeUnmount(forceClose);
         class="translation-empty"
         role="status"
       >
-        <span class="loading loading-spinner" />正在读取审核记录…
+        <span class="loading loading-spinner" />{{ tr('正在读取审核记录…') }}
       </div>
       <div v-else-if="review.result.value?.items.length === 0" class="translation-empty">
         <AppIcon name="check" :size="34" />
         <h2>
-          {{ q ? '没有找到匹配记录' : view === 'charts' ? '暂无公开谱面' : '待处理列表已清空' }}
+          {{
+            q
+              ? tr('没有找到匹配记录')
+              : view === 'charts'
+                ? tr('暂无公开谱面')
+                : tr('待处理列表已清空')
+          }}
         </h2>
-        <p>可以更换关键词或稍后刷新。</p>
+        <p>{{ tr('可以更换关键词或稍后刷新。') }}</p>
       </div>
       <div class="translation-cards" :aria-busy="locked">
         <article v-glass-panel v-for="item in review.result.value?.items" :key="item.id">
           <header>
             <div>
-              <span class="translation-chart-id">谱面 #{{ item.chartId }}</span>
+              <span class="translation-chart-id"
+                >{{ tr('谱面 #') }}{{ item.chartId
+                }}<PendingDot v-if="view !== 'charts'" :count="1"
+              /></span>
               <h2>{{ item.title }}</h2>
             </div>
             <UiLink
               class="btn btn-ghost btn-square"
               :to="{ path: '/chart', query: { id: item.chartId } }"
-              aria-label="打开谱面详情"
+              :aria-label="tr('打开谱面详情')"
               ><AppIcon name="external" :size="18"
             /></UiLink>
           </header>
           <dl>
             <div v-if="item.originalTitle">
-              <dt>原曲名</dt>
+              <dt>{{ tr('原曲名') }}</dt>
               <dd>{{ item.originalTitle }}</dd>
             </div>
             <div>
-              <dt>当前中文译名</dt>
-              <dd>{{ item.translatedTitle || '未填写' }}</dd>
+              <dt>{{ tr('当前中文译名') }}</dt>
+              <dd>{{ item.translatedTitle || tr('未填写') }}</dd>
             </div>
             <div v-if="view === 'contributions'" class="suggested">
-              <dt>建议译名</dt>
+              <dt>{{ tr('建议译名') }}</dt>
               <dd>{{ item.suggestedTitle }}</dd>
             </div>
           </dl>
           <template v-if="view === 'contributions'"
             ><p class="translation-note" v-if="item.note">{{ item.note }}</p>
             <p class="translation-meta">
-              由 {{ item.username }} 提交 · {{ item.createdAt?.slice(0, 16) }}
+              {{ tr('由') }} {{ item.username }} {{ tr('提交 ·') }}
+              {{ item.createdAt?.slice(0, 16) }}
             </p></template
           >
           <details v-else-if="view === 'reports'" class="translation-reports">
-            <summary>{{ item.reports?.length }} 条待处理举报（展开查看）</summary>
+            <summary>{{ item.reports?.length }} {{ tr('条待处理举报（展开查看）') }}</summary>
             <div v-for="report in item.reports" :key="report.id">
               <strong>{{ report.reason }}</strong>
               <p v-if="report.details">{{ report.details }}</p>
@@ -325,10 +362,12 @@ onBeforeUnmount(forceClose);
           </details>
           <footer>
             <p v-if="view === 'reports'" class="translation-meta">
-              本次仅处理已显示的举报，最多 25 条。
+              {{ tr('本次仅处理已显示的举报，最多 25 条。') }}
             </p>
             <UiButton type="button" class="btn btn-outline" :disabled="locked" @click="open(item)">
-              <AppIcon name="shield" :size="17" />{{ view === 'charts' ? '修改曲名' : '审核处理' }}
+              <AppIcon name="shield" :size="17" />{{
+                view === 'charts' ? tr('修改曲名') : tr('审核处理')
+              }}
             </UiButton>
           </footer>
         </article>
@@ -338,7 +377,7 @@ onBeforeUnmount(forceClose);
         :page="review.result.value.page"
         :pages="review.result.value.pages"
         :pending="locked"
-        label="译名审核分页"
+        :label="tr('译名审核分页')"
         @navigate="navigate(view, $event)"
       />
     </template>
@@ -373,7 +412,7 @@ onBeforeUnmount(forceClose);
             type="button"
             class="btn btn-ghost btn-square"
             :disabled="review.busy.value"
-            aria-label="关闭译名审核窗口"
+            :aria-label="tr('关闭译名审核窗口')"
             @click="close"
           >
             <AppIcon name="close" />
@@ -381,26 +420,32 @@ onBeforeUnmount(forceClose);
         </header>
         <h2 v-if="!glass" id="translation-dialog-heading">
           {{
-            view === 'charts' ? '修改曲名' : view === 'reports' ? '处理译名举报' : '审核译名贡献'
+            view === 'charts'
+              ? tr('修改曲名')
+              : view === 'reports'
+                ? tr('处理译名举报')
+                : tr('审核译名贡献')
           }}
         </h2>
         <p class="translation-muted">{{ selected.title }}</p>
-        <blockquote>当前译名：{{ selected.translatedTitle || '未填写' }}</blockquote>
+        <blockquote>
+          {{ tr('当前译名：') }}{{ selected.translatedTitle || tr('未填写') }}
+        </blockquote>
         <template v-if="view === 'contributions'"
-          ><label for="translation-decision">审核结果</label
+          ><label for="translation-decision">{{ tr('审核结果') }}</label
           ><GlisseControl
             v-if="glass"
             id="translation-decision"
             v-model="decision"
             kind="select"
-            label="审核结果"
+            :label="tr('审核结果')"
             :items="[
               {
                 value: 'approve',
-                label: '采纳译名（可修改后采纳）',
+                label: tr('采纳译名（可修改后采纳）'),
                 disabled: !selected.canApprove,
               },
-              { value: 'reject', label: '不采纳' },
+              { value: 'reject', label: tr('不采纳') },
             ]"
             :disabled="review.busy.value"
           /><select
@@ -411,25 +456,25 @@ onBeforeUnmount(forceClose);
             :disabled="review.busy.value"
           >
             <option value="approve" :disabled="!selected.canApprove">
-              采纳译名（可修改后采纳）
+              {{ tr('采纳译名（可修改后采纳）') }}
             </option>
-            <option value="reject">不采纳</option>
+            <option value="reject">{{ tr('不采纳') }}</option>
           </select>
           <p v-if="!selected.canApprove" class="translation-muted">
-            此谱面不再公开，仅可驳回申请。
+            {{ tr('此谱面不再公开，仅可驳回申请。') }}
           </p></template
         ><template v-else-if="view === 'reports'"
-          ><label for="translation-report-decision">处理方式</label
+          ><label for="translation-report-decision">{{ tr('处理方式') }}</label
           ><GlisseControl
             v-if="glass"
             id="translation-report-decision"
             v-model="decision"
             kind="select"
-            label="处理方式"
+            :label="tr('处理方式')"
             :items="[
-              { value: 'keep', label: '保留当前译名' },
-              { value: 'remove', label: '移除当前译名', disabled: !selected.canEdit },
-              { value: 'edit', label: '修正译名并解决举报', disabled: !selected.canEdit },
+              { value: 'keep', label: tr('保留当前译名') },
+              { value: 'remove', label: tr('移除当前译名'), disabled: !selected.canEdit },
+              { value: 'edit', label: tr('修正译名并解决举报'), disabled: !selected.canEdit },
             ]"
             :disabled="review.busy.value"
           /><select
@@ -439,22 +484,24 @@ onBeforeUnmount(forceClose);
             class="select"
             :disabled="review.busy.value"
           >
-            <option value="keep">保留当前译名</option>
-            <option value="remove" :disabled="!selected.canEdit">移除当前译名</option>
-            <option value="edit" :disabled="!selected.canEdit">修正译名并解决举报</option>
+            <option value="keep">{{ tr('保留当前译名') }}</option>
+            <option value="remove" :disabled="!selected.canEdit">{{ tr('移除当前译名') }}</option>
+            <option value="edit" :disabled="!selected.canEdit">
+              {{ tr('修正译名并解决举报') }}
+            </option>
           </select>
           <p class="translation-muted">
-            将处理此页读取时确认的
-            {{ selected.reports?.length }} 条举报。新举报或曲名有变化时需重新读取。
+            {{ tr('将处理此页读取时确认的') }}
+            {{ selected.reports?.length }} {{ tr('条举报。新举报或曲名有变化时需重新读取。') }}
           </p></template
         ><template v-else
-          ><label for="translation-original">原曲名</label
+          ><label for="translation-original">{{ tr('原曲名') }}</label
           ><GlisseControl
             v-if="glass"
             id="translation-original"
             v-model="originalTitle"
             kind="input"
-            label="原曲名"
+            :label="tr('原曲名')"
             :max-length="200"
             :disabled="review.busy.value" /><input
             v-else
@@ -471,14 +518,14 @@ onBeforeUnmount(forceClose);
             (view === 'reports' && decision === 'edit')
           "
           ><label for="translation-final">{{
-            view === 'charts' ? '中文译名（留空可移除）' : '最终采用的中文译名'
+            view === 'charts' ? tr('中文译名（留空可移除）') : tr('最终采用的中文译名')
           }}</label
           ><GlisseControl
             v-if="glass"
             id="translation-final"
             v-model="finalTitle"
             kind="input"
-            :label="view === 'charts' ? '中文译名（留空可移除）' : '最终采用的中文译名'"
+            :label="view === 'charts' ? tr('中文译名（留空可移除）') : tr('最终采用的中文译名')"
             :max-length="200"
             :required="view !== 'charts'"
             :disabled="review.busy.value" /><input
@@ -490,7 +537,7 @@ onBeforeUnmount(forceClose);
             :required="view !== 'charts'"
             :disabled="review.busy.value" /></template
         ><template v-if="view === 'contributions'"
-          ><label for="translation-review-note">审核备注（可选）</label
+          ><label for="translation-review-note">{{ tr('审核备注（可选）') }}</label
           ><textarea
             id="translation-review-note"
             v-model="note"
@@ -510,7 +557,7 @@ onBeforeUnmount(forceClose);
             :disabled="review.busy.value"
             @click="close"
           >
-            取消</UiButton
+            {{ tr('取消') }}</UiButton
           ><UiButton
             type="submit"
             class="btn btn-primary"
@@ -522,7 +569,7 @@ onBeforeUnmount(forceClose);
             <span
               v-if="review.busy.value && !glass"
               class="loading loading-spinner loading-xs"
-            /><AppIcon v-else name="check" :size="17" />确认保存
+            /><AppIcon v-else name="check" :size="17" />{{ tr('确认保存') }}
           </UiButton>
         </footer>
       </form>

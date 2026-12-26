@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from '../../i18n';
+
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import { useNoteSkin } from '../tools/editor/noteSkins';
@@ -163,24 +165,28 @@ onBeforeUnmount(() => {
   <div ref="root" class="score-comparison">
     <dialog
       ref="popup"
-      aria-label="放大谱面差异"
+      :aria-label="tr('放大谱面差异')"
       class="score-popup"
       @close="expanded = false"
     ></dialog>
     <Teleport :to="popup ?? 'body'" :disabled="!expanded">
-      <section class="diff-picture" aria-label="谱面预览">
+      <section class="diff-picture" :aria-label="tr('谱面预览')">
         <header>
-          <h3><AppIcon name="waveform" :size="18" />谱面预览</h3>
-          <div role="group" aria-label="对比方式" class="diff-modes">
-            <button type="button" :aria-pressed="!overlay" @click="overlay = false">并排</button>
-            <button type="button" :aria-pressed="overlay" @click="overlay = true">叠加</button>
+          <h3><AppIcon name="waveform" :size="18" />{{ tr('谱面预览') }}</h3>
+          <div role="group" :aria-label="tr('对比方式')" class="diff-modes">
+            <button type="button" :aria-pressed="!overlay" @click="overlay = false">
+              {{ tr('并排') }}
+            </button>
+            <button type="button" :aria-pressed="overlay" @click="overlay = true">
+              {{ tr('叠加') }}
+            </button>
           </div>
           <button
             type="button"
             class="pic-control"
             ref="toggle"
-            :aria-label="expanded ? '退出放大' : '放大谱面预览'"
-            :title="expanded ? '退出放大' : '放大谱面预览'"
+            :aria-label="expanded ? tr('退出放大') : tr('放大谱面预览')"
+            :title="expanded ? tr('退出放大') : tr('放大谱面预览')"
             @click="expand"
             @touchend="closeOnTouch"
           >
@@ -191,28 +197,36 @@ onBeforeUnmount(() => {
         <div class="notation">
           <div class="legend">
             <span class="old"
-              ><AppIcon name="minus" :size="15" />第 {{ revision - 1 }} 版 · 移除</span
+              ><AppIcon name="minus" :size="15" />{{ tr('第') }} {{ revision - 1 }}
+              {{ tr('版 · 移除') }}</span
             >
-            <span class="new"><AppIcon name="plus" :size="15" />第 {{ revision }} 版 · 新增</span>
+            <span class="new"
+              ><AppIcon name="plus" :size="15" />{{ tr('第') }} {{ revision }}
+              {{ tr('版 · 新增') }}</span
+            >
           </div>
           <div class="score-stage" ref="stage">
             <canvas
               ref="canvas"
               role="img"
               :aria-label="
-                (overlay ? '叠加' : '并排') +
-                '对比，第 ' +
+                (overlay ? tr('叠加') : tr('并排')) +
+                tr('对比，第') +
+                ' ' +
                 (revision - 1) +
-                ' 版红色移除，第 ' +
+                ' ' +
+                tr('版红色移除，第') +
+                ' ' +
                 revision +
-                ' 版绿色新增。对应文字见下方明细。'
+                ' ' +
+                tr('版绿色新增。对应文字见下方明细。')
               "
             ></canvas>
             <div
               class="score-scroll"
               tabindex="0"
               ref="scroller"
-              aria-label="上下滚动谱面，左右方向键切换改动"
+              :aria-label="tr('上下滚动谱面，左右方向键切换改动')"
               role="region"
               @scroll.passive="scroll"
               @keydown.left.prevent="go(position - 1)"
@@ -227,8 +241,8 @@ onBeforeUnmount(() => {
                 class="pic-control"
                 type="button"
                 :disabled="position === 0"
-                aria-label="上一处改动"
-                title="上一处改动"
+                :aria-label="tr('上一处改动')"
+                :title="tr('上一处改动')"
                 @click="go(position - 1)"
               >
                 <AppIcon name="arrow" class="rotate-arrow" />
@@ -237,7 +251,7 @@ onBeforeUnmount(() => {
                 class="pic-target"
                 type="button"
                 aria-live="polite"
-                title="回到当前改动"
+                :title="tr('回到当前改动')"
                 @click="go(position)"
               >
                 <b>{{ beat(focus) }}</b> <span>{{ position + 1 }} / {{ ticks.length }}</span>
@@ -246,8 +260,8 @@ onBeforeUnmount(() => {
                 class="pic-control"
                 type="button"
                 :disabled="position + 1 >= ticks.length"
-                aria-label="下一处改动"
-                title="下一处改动"
+                :aria-label="tr('下一处改动')"
+                :title="tr('下一处改动')"
                 @click="go(position + 1)"
               >
                 <AppIcon name="arrow" />
@@ -257,8 +271,8 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="pic-control"
-                aria-label="缩小拍距"
-                title="缩小拍距"
+                :aria-label="tr('缩小拍距')"
+                :title="tr('缩小拍距')"
                 :disabled="zoom === 0"
                 @click="resizeZoom(-1)"
               >
@@ -267,8 +281,8 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="pic-control"
-                aria-label="放大拍距"
-                title="放大拍距"
+                :aria-label="tr('放大拍距')"
+                :title="tr('放大拍距')"
                 :disabled="zoom === zooms.length - 1"
                 @click="resizeZoom(1)"
               >
@@ -277,7 +291,9 @@ onBeforeUnmount(() => {
             </div>
           </div>
         </div>
-        <p v-if="crowded" role="status">此处音符过密，仅显示部分标记。请放大拍距或查看文字明细。</p>
+        <p v-if="crowded" role="status">
+          {{ tr('此处音符过密，仅显示部分标记。请放大拍距或查看文字明细。') }}
+        </p>
       </section>
     </Teleport>
   </div>
