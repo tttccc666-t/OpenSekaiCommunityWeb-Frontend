@@ -33,6 +33,8 @@ import { inspectScore } from './assist';
 import Icon from './EditorIcon.vue';
 import ReplacementPicker from './ReplacementPicker.vue';
 import './release.css';
+import AgentByline from '../../catalog/AgentByline.vue';
+import type { AgentAttribution } from '../../catalog/agentCredits';
 
 const props = defineProps<{
   chart: EditorChart;
@@ -40,6 +42,7 @@ const props = defineProps<{
   name: string;
   origin?: SourceVersion;
   coauthors?: WorkspaceUser[];
+  attribution?: AgentAttribution;
   roomCredits?: boolean;
   revisionEdits: ReturnType<typeof createRevisionEdits>;
   initial?: Release;
@@ -86,6 +89,31 @@ const art = ref(''),
   progress = ref(0),
   message = ref('');
 const packet = shallowRef<Awaited<ReturnType<typeof buildPackage>> | null>(null);
+// Freeze the exact roster at review time; an agent must not change a
+// public name or picture after the publisher has checked this screen.
+const signed = props.attribution;
+const ownerId = user.value?.id;
+const receipt = computed(() =>
+  ownerId === user.value?.id &&
+  signed &&
+  (!signed.chart || (replace.value && signed.chart === target.value?.id))
+    ? signed
+    : undefined,
+);
+const names = computed(() => {
+  const existing = replace.value ? target.value : undefined;
+  if (replace.value && (!existing || existing.editingForOther)) return [];
+  const rows = [...(existing?.aiCredits ?? []), ...(receipt.value?.items ?? [])];
+  return [...new Map(rows.map((a) => [a.profile + ':' + a.name, a])).values()].slice(-16);
+});
+const showAI = ref(true);
+watch(
+  [replace, () => target.value?.id, () => target.value?.showAI],
+  () => {
+    showAI.value = replace.value ? (target.value?.showAI ?? true) : true;
+  },
+  { immediate: true },
+);
 let controller: AbortController | undefined;
 // Seed the publish form once. Roster refreshes must not re-add a person
 // the publisher explicitly removed or alter a snapshot mid-upload.
@@ -380,6 +408,7 @@ async function send() {
     { ...toRaw(form) },
     start,
     collaborators.value.map((p) => p.id),
+    names.value.length ? { showAI: showAI.value, aiReceipt: receipt.value?.receipt } : undefined,
   );
   challenge.value?.reset();
 }
@@ -572,6 +601,16 @@ function refresh() {
               }}
               {{ tr('发布成功后自动发邀请，接受后才会署名并获得编辑和重传权限。') }}
             </p>
+            <div v-if="names.length && loggedIn" class="ai-publish">
+              <label>
+                <input type="checkbox" v-model="showAI" :disabled="packing || locked" />
+                {{ tr('在谱师栏展示 AI 署名') }}
+              </label>
+              <AgentByline :items="names" />
+              <small>{{
+                tr('仅署名，不授予账号权限。关闭后仅自己可见，可在「我的作品」调整。')
+              }}</small>
+            </div>
             <CoauthorPicker
               v-if="!replace && loggedIn"
               v-model="collaborators"
@@ -864,3 +903,34 @@ function refresh() {
     </section>
   </div>
 </template>
+
+<style scoped>
+.ai-publish {
+  margin: 0.75rem 0;
+  display: grid;
+  gap: 0.55rem;
+  border: 1px solid #9082cb63;
+  border-radius: 0.7rem;
+  padding: 0.8rem;
+}
+.ai-publish label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.52rem;
+  color: inherit;
+  cursor: pointer;
+}
+.ai-publish label input[type='checkbox'] {
+  width: 1.12rem;
+  height: 1.12rem;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  accent-color: #ac96ff;
+}
+.ai-publish small {
+  color: #c0c3d5;
+  line-height: 1.45;
+}
+</style>

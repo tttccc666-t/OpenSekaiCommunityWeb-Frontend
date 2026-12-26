@@ -2,7 +2,14 @@ import { tr } from '../../i18n';
 import { parseDownloadGrant, parsePreviewGrant } from '../charts/distribution';
 export type WorkspaceView = 'mine' | 'invitations' | 'members' | 'users' | 'candidates';
 export type MemberStatus = 'pending' | 'accepted' | 'declined' | 'left' | 'removed';
-export type WorkspaceAction = 'visibility' | 'invite' | 'remove' | 'respond' | 'leave';
+import { hasValidCredits, type AgentCredit } from '../catalog/agentCredits';
+export type WorkspaceAction =
+  | 'visibility'
+  | 'invite'
+  | 'remove'
+  | 'respond'
+  | 'leave'
+  | 'ai-credit';
 export const memberLabels: Record<MemberStatus, string> = {
   get pending() {
     return tr('待接受');
@@ -21,6 +28,8 @@ export const memberLabels: Record<MemberStatus, string> = {
   },
 };
 export interface WorkspaceChart {
+  aiCredits?: readonly AgentCredit[];
+  showAI?: boolean;
   id: number;
   title: string;
   scoreTitle: string;
@@ -95,6 +104,8 @@ export interface WorkspaceDetail {
   status: 'published' | 'draft';
   owner: WorkspaceUser;
   cocreators: WorkspaceUser[];
+  aiCredits?: readonly AgentCredit[];
+  showAI?: boolean;
   credits: Record<'charter' | 'composer' | 'lyricist' | 'arranger' | 'singer', string>;
   createdAt: string;
   updatedAt: string | null;
@@ -147,6 +158,7 @@ function chart(v: unknown): v is WorkspaceChart {
     typeof v.statusLocked === 'boolean' &&
     text(v.lockReason, 400) &&
     typeof v.canPublish === 'boolean' &&
+    hasValidCredits(v) &&
     !(v.statusLocked && v.canPublish) &&
     token(v.version) &&
     detailLink(v.detailUrl, v.id) &&
@@ -282,6 +294,7 @@ export function parseWorkspaceDetail(
     !integer(value.revision, 1) ||
     !user(value.owner) ||
     !Array.isArray(value.cocreators) ||
+    !hasValidCredits(value) ||
     value.cocreators.length > 10 ||
     !value.cocreators.every(user) ||
     !object(value.credits) ||

@@ -13,7 +13,7 @@ export function usePortraits(members: ShallowRef<Peer[]>, roster: ShallowRef<str
   const avatars = shallowRef(new Map<number, string | null>());
 
   watch([members, roster, () => user.value?.id], ([list, proof, viewer], _, cleanup) => {
-    const ids = new Set(list.map((p) => p.uid));
+    const ids = new Set(list.filter((p) => !p.agent).map((p) => p.uid));
     const known = new Map([...avatars.value].filter(([id]) => ids.has(id)));
     avatars.value = known;
     if (!proof || !viewer || ![...ids].some((id) => id !== viewer && !known.has(id))) return;

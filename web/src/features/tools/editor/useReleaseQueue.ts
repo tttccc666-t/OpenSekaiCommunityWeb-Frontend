@@ -94,6 +94,7 @@ export function useReleaseQueue() {
     fields: Release,
     previewStartSec: number | null,
     coauthorIds: number[] = [],
+    attribution?: { aiReceipt?: string; showAI: boolean },
   ) {
     if (!ready.value) return;
     const replacement = replace.value ? target.value : null;
@@ -105,6 +106,7 @@ export function useReleaseQueue() {
       zone: replacement ? ('beginner' as const) : zone,
       previewStartSec,
       ...(!replacement && coauthorIds.length ? { coauthorIds } : {}),
+      ...attribution,
       ...(replacement
         ? {
             replaceChartId: replacement.id,

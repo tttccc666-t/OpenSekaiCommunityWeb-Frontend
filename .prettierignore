@@ -1,0 +1,5 @@
+node_modules/
+web/dist/
+package-lock.json
+# Preserve reviewed upstream bytes and their supplied integrity manifest.
+web/src/features/game/vendor/**

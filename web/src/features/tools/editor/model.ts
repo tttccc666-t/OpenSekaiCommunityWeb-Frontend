@@ -41,6 +41,10 @@ export type HoldNote = Point & {
 export type Note = HoldNote | (Point & { id: string; type: 'tap' | 'flick' });
 export type EditorChart = Omit<Chart, 'notes'> & { notes: Note[] };
 
+export function isGuide(note: Note) {
+  return note.type === 'hold' && (note.start_type === 'guide' || note.end.type === 'guide');
+}
+
 const MAX_TICK = 2_147_483_647;
 const MAX_POINTS = 50_000;
 const LANES = 12;

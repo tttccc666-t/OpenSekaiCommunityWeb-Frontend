@@ -57,6 +57,8 @@ import LiveToasts from './live/LiveToasts.vue';
 import LiveToggle from './live/LiveToggle.vue';
 import LivePanel from './live/LivePanel.vue';
 import FollowStrip from './live/FollowStrip.vue';
+import ReplayStrip from './live/ReplayStrip.vue';
+import type { LocalState } from './live/studioJobs';
 import { snapped } from './roll';
 import RollCanvas from './RollCanvas.vue';
 import SplitHandle from './SplitHandle.vue';
@@ -400,7 +402,42 @@ const {
 const draftsOpen = ref(false);
 const restoredName = ref('');
 const publishCopy = shallowRef(chart.value);
+function studioState(): LocalState {
+  return {
+    chart: chart.value,
+    ids: ids.value,
+    snap: snap.value,
+    playhead: Math.round(position.value),
+    audio: audio.value,
+    csrf: account.session.value?.csrf,
+    release: release.value,
+    replacing: !!origin.value,
+    following: !!following.value,
+    showRating: (data) => {
+      prediction.value = data;
+    },
+    review: () => {
+      if (
+        (blocked.value && !liveOpen.value) ||
+        busy.value ||
+        sending.value ||
+        publishing.value ||
+        live.pending.value ||
+        !live.online.value ||
+        !live.host.value
+      )
+        return false;
+      if (!window.confirm(tr('AI 请求打开发布草稿，供你检查。不会自动上传或发布。'))) return false;
+      liveOpen.value = false;
+      live.replay.skip();
+      publish();
+      return true;
+    },
+  };
+}
 const live = useCollaboration({
+  studio: studioState,
+  instant: () => playing.value || preview.value,
   chart,
   origin,
   report,
@@ -427,7 +464,12 @@ watch(
     if (preview.value) showWorkspace('timeline');
   },
 );
+function onRollInteraction(e: PointerEvent) {
+  if (!(e.target instanceof Element && e.target.closest('.replay-strip,.follow-strip')))
+    live.replay.skip();
+}
 function takeOver() {
+  live.replay.skip();
   if (camera.value) locate(camera.value.tick);
 }
 const roomInvite = ref<Invitation>();
@@ -664,6 +706,9 @@ const paired = computed(() => !sekai.value && canSplit.value && sideBySide.value
 const showPreview = computed(() => preview.value || paired.value);
 // A full-screen player has no roll canvas. Keep sharing its playhead on
 // a virtual timeline rather than leaving peers at a stale beat.
+watch([playing, preview], ([running, full]) => {
+  if (running || full) live.replay.skip();
+});
 watch([preview, liveOnline, tick, zoom], ([full, online, at, scale]) => {
   if (!full || !online) return;
   const span = ((sekai.value ? 6000 : 7680) * 100) / scale;
@@ -924,7 +969,7 @@ function dismiss(e: Event) {
   if (
     camera.value &&
     !(e.target as Element).closest(
-      '.live-shade, .collab-toggle, .follow-strip, .split-handle, .pulse-roll',
+      '.live-shade, .collab-toggle, .follow-strip, .replay-strip, .split-handle, .pulse-roll',
     )
   )
     takeOver();
@@ -1716,10 +1761,13 @@ onBeforeUnmount(() => {
           />
           <RollCanvas
             v-if="!preview"
+            :guide-alpha="guideAlpha"
             :hints
             :sekai
             :locked="sekai && locked"
             :presence="liveOnline ? live.presence : undefined"
+            :reveal="live.replay.frame.value"
+            @pointerdown.capture="onRollInteraction"
             :camera
             :stamp="sekai ? stamp : undefined"
             :skin
@@ -1747,6 +1795,7 @@ onBeforeUnmount(() => {
             @error="report"
             @seek="locate"
           >
+            <ReplayStrip :live />
             <FollowStrip
               v-if="following"
               :peer="following"
@@ -2108,6 +2157,7 @@ onBeforeUnmount(() => {
       <AnalysisDialog
         v-if="ratingMounted"
         :open="ratingOpen"
+        :audio
         :chart="chart"
         :release="release"
         @result="prediction = $event"
@@ -2154,6 +2204,7 @@ onBeforeUnmount(() => {
         :revision-edits="revisionEdits"
         :chart="publishCopy"
         :coauthors="live.coauthors.value"
+        :attribution="live.attribution.value"
         :room-credits="live.hasRoomCredits.value"
         :audio
         :name

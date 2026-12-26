@@ -8,7 +8,7 @@ type Ctx = CanvasRenderingContext2D;
 const paints = {
   hold: ['#0fe6a5', '#d5ffbc', '#72fff4'],
   gold: ['#ffb220', '#fff4b0', '#fff871'],
-  guide: ['#9680f1', '#f0d9ff', '#e3acff'],
+  guide: ['#0fd76d', '#42eb8d', '#63ffac'],
 };
 
 type KeyFace = 'tap' | 'hold' | 'guide' | 'hidden' | 'skip' | 'step' | 'waypoint';
@@ -35,7 +35,7 @@ export function drawTouchKey(
     c.stroke();
   }
   if (face === 'hidden' || face === 'waypoint' || face === 'guide') {
-    const color = p.critical ? '#fff871' : face === 'hidden' ? '#a8fbff' : '#e3acff';
+    const color = p.critical ? '#fff871' : face === 'hidden' ? '#a8fbff' : paints.guide[2];
     if (face === 'hidden') c.setLineDash([3, 2]);
     if (face === 'waypoint') c.setLineDash([1, 2]);
     c.beginPath();
@@ -63,7 +63,6 @@ export function drawRibbon(
   v: View,
   from: Point,
   to: Point,
-  guide: boolean,
   gold: boolean,
   selected: boolean,
 ) {
@@ -74,7 +73,7 @@ export function drawRibbon(
     x1 = v.x(to.lane + to.width / 2);
   const a = halfWidth(v, from),
     b = halfWidth(v, to);
-  const ink = gold ? paints.gold : guide ? paints.guide : paints.hold;
+  const ink = gold ? paints.gold : paints.hold;
   const edge = (u: number) =>
     from.ease === 'in'
       ? x0 + a * u
@@ -92,7 +91,7 @@ export function drawRibbon(
     c.fill();
   }
   c.save();
-  c.globalAlpha *= guide ? 0.53 : selected ? 1 : 0.9;
+  c.globalAlpha *= selected ? 1 : 0.9;
   strip(-1, 1, ink[0] + '91');
   strip(-0.9, 0.9, ink[1] + '5b');
   strip(-0.78, 0.78, ink[1] + '55');

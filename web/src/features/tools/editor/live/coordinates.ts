@@ -18,7 +18,15 @@ export function validView(v: MemberView | null | undefined): v is MemberView {
     v.first >= v.tick - v.span
   );
 }
-export type Peer = { id: string; uid: number; host: boolean; name: string };
+export type AgentIdentity = { profile: string; model: string; label?: string; avatar?: string };
+export type AgentScope = 'edit' | 'audio' | 'rating' | 'publish' | 'chat';
+export type Peer = {
+  id: string;
+  uid: number;
+  host: boolean;
+  name: string;
+  agent?: AgentIdentity & { permissions: AgentScope[]; expires: number; changeId?: string };
+};
 export type PeerCursor = Peer & { point: ChartPoint; at: number };
 export type Presence = {
   cursors: ShallowRef<PeerCursor[]>;

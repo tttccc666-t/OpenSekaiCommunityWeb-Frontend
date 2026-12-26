@@ -1,6 +1,7 @@
 import { tr } from '../../i18n';
 import { difficulties, type CatalogPage, type Chart } from './types';
 import { isSummary } from '../rating/contract';
+import { hasValidCredits } from './agentCredits';
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const integer = (value: unknown, minimum = 0) =>
@@ -48,6 +49,7 @@ export function isChart(value: unknown): value is Chart {
         value.ratingAverage <= 5)) &&
     Array.isArray(value.tags) &&
     value.tags.every(string) &&
+    hasValidCredits(value) &&
     Array.isArray(value.cocreators) &&
     value.cocreators.every(
       (person) =>

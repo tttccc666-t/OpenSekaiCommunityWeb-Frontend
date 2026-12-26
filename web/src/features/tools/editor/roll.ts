@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { meterGrid } from '../engine/timing.js';
-import type { HoldNote, Note, Point } from './model';
+import { isGuide, type HoldNote, type Note, type Point } from './model';
 import type { MemberView } from './live/coordinates';
 
 export type Grid = ReturnType<typeof meterGrid>;
@@ -168,7 +168,7 @@ export function holdShape(hold: HoldNote) {
   return shape;
 }
 export function visibleControls(n: Note, v: View) {
-  return n.type === 'hold' && v.sekai ? holdShape(n).points : controls(n);
+  return n.type === 'hold' && (v.sekai || isGuide(n)) ? holdShape(n).points : controls(n);
 }
 
 export type PointHandle = { index: number; part: 'left' | 'center' | 'right' };
@@ -284,21 +284,28 @@ export function hitTest(notes: Note[], v: View, pos: Position, touch = false, st
     const points = visibleControls(note, v);
     for (const p of points) {
       const dy = Math.abs(v.y(p.tick) - pos.y);
-      if (pos.x >= v.x(p.lane) && pos.x < v.x(p.lane + p.width) && dy <= margin && dy < distance) {
+      // A playable key sits above its Guide regardless of the import order.
+      if (
+        pos.x >= v.x(p.lane) &&
+        pos.x < v.x(p.lane + p.width) &&
+        dy <= margin &&
+        (dy < distance || (dy === distance && nearest && isGuide(nearest) && !isGuide(note)))
+      ) {
         distance = dy;
         nearest = note;
       }
     }
     if (nearest || note.type !== 'hold') continue;
     // The centre of a hold is draggable even when its endpoints are off screen.
-    const anchors = v.sekai ? holdShape(note).anchors : points;
+    const guide = isGuide(note);
+    const anchors = v.sekai || guide ? holdShape(note).anchors : points;
     for (const [i, p] of anchors.entries()) {
       const prev = anchors[i - 1];
       if (!prev || tick < prev.tick || tick > p.tick || p.tick === prev.tick) continue;
       const t = (tick - prev.tick) / (p.tick - prev.tick);
       const at = bend(prev, p, t);
       const x = v.x(at.lane + at.width / 2);
-      if (Math.abs(pos.x - x) <= halfWidth(v, at)) {
+      if (Math.abs(pos.x - x) <= (guide ? (v.lane * at.width) / 2 : halfWidth(v, at))) {
         nearest = note;
         break;
       }

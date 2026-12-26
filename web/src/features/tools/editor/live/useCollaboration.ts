@@ -1,4 +1,5 @@
 import { tr } from '../../../../i18n';
+import type { AgentAttribution } from '../../../catalog/agentCredits';
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, onScopeDispose, ref, shallowRef, watch, type ShallowRef } from 'vue';
 import { postJson, RequestError } from '../../../../lib/http';
@@ -11,13 +12,18 @@ import type { ChartPoint, MemberView, Peer, PeerCursor, Presence } from './coord
 import { useMemberViews, type RosterPeer } from './memberViews';
 import { useRoomToasts } from './toasts';
 import { usePortraits } from './portraits';
+import { useReplay } from './replay';
+import { useStudio, type StudioFrame } from './studio';
+import type { LocalState } from './studioJobs';
 
 type Message = { id: string; name: string; uid: number; at: number; text: string };
 type Frame =
+  | StudioFrame
   | { type: 'seed' }
   | {
       type: 'welcome';
       views?: boolean;
+      studio?: boolean;
       chart: EditorChart;
       self: string;
       code: string;
@@ -26,16 +32,30 @@ type Frame =
       epoch: string;
       rev: number;
     }
-  | { type: 'members'; members: RosterPeer[]; credits?: WorkspaceUser[]; avatarRoster?: string }
+  | {
+      type: 'members';
+      members: RosterPeer[];
+      credits?: WorkspaceUser[];
+      avatarRoster?: string;
+      attribution?: AgentAttribution;
+    }
   | { type: 'view'; from: string; view: MemberView | null }
   | { type: 'chat'; entry: Message }
   | { type: 'chatRejected' | 'endRejected' }
-  | { type: 'edit'; from: string; patch: Change; rev: number }
+  | {
+      type: 'edit';
+      from: string;
+      patch: Change;
+      rev: number;
+      agent?: { changeId: string; undo: boolean };
+    }
   | { type: 'cursor'; from: string; point: ChartPoint | null }
   | { type: 'stale'; rev: number };
 
 type Document = {
   chart: ShallowRef<EditorChart>;
+  studio?: () => LocalState;
+  instant?: () => boolean;
   origin: ShallowRef<SourceVersion | undefined>;
   adopt: (chart: EditorChart) => void;
   receive: (chart: EditorChart) => void;
@@ -80,7 +100,10 @@ export function useCollaboration(doc: Document) {
     self,
     (view) => online.value && (socket?.bufferedAmount ?? 0) < 65536 && send({ type: 'view', view }),
   );
+  const studio = useStudio(doc.studio, members, host, pending, revision, send);
+  const replay = useReplay(cursor, views.receive);
   const credits = shallowRef<WorkspaceUser[]>();
+  const attribution = shallowRef<AgentAttribution>();
   const enrolled = computed(() => credits.value?.some((person) => person.id === uid.value));
   // A member may be connected on both desktop and phone; offer one account per person.
   const coauthors = computed(
@@ -89,7 +112,7 @@ export function useCollaboration(doc: Document) {
       Array.from(
         new Map(
           members.value
-            .filter((m) => m.uid !== uid.value)
+            .filter((m) => m.uid !== uid.value && !m.agent)
             .map((m) => [m.uid, { id: m.uid, username: m.name }]),
         ).values(),
       ),
@@ -114,6 +137,8 @@ export function useCollaboration(doc: Document) {
   };
 
   function clearConnection() {
+    studio.clear();
+    replay.finish();
     notifications.clear();
     views.clear();
     avatarRoster.value = '';
@@ -141,6 +166,7 @@ export function useCollaboration(doc: Document) {
     clearConnection();
     host.value = false;
     credits.value = undefined;
+    attribution.value = undefined;
     code.value = self.value = sessionId.value = epoch = '';
     status.value = 'idle';
     messages.value = [];
@@ -195,6 +221,7 @@ export function useCollaboration(doc: Document) {
   }
   function queue() {
     if (!base || applying) return;
+    replay.skip();
     pending.value = true;
     if (!sent && !sendTimer && online.value) sendTimer = window.setTimeout(flush, 70);
   }
@@ -254,6 +281,7 @@ export function useCollaboration(doc: Document) {
         self.value = frame.self;
         // Old servers close the connection on unknown messages.
         if (frame.views === true) views.enable();
+        studio.enabled.value = frame.studio === true && !!doc.studio;
         sessionId.value = epoch = frame.epoch;
         status.value = 'online';
         revision.value = frame.rev;
@@ -265,12 +293,17 @@ export function useCollaboration(doc: Document) {
         flush();
         break;
       }
+      case 'studio':
+        studio.receive(frame);
+        break;
       case 'members':
+        replay.roster(frame.members);
         notifications.roster(members.value, frame.members, uid.value);
         members.value = frame.members;
         avatarRoster.value = frame.avatarRoster ?? '';
         views.roster(frame.members);
         credits.value = frame.credits;
+        attribution.value = host.value ? frame.attribution : undefined;
         for (const c of cursors.value)
           if (!members.value.some((m) => m.id === c.id)) cursor(c.id, null);
         break;
@@ -308,7 +341,26 @@ export function useCollaboration(doc: Document) {
           sent = undefined;
           if (!sendTimer) sendTimer = window.setTimeout(flush, 70);
         } else {
+          const previous = base.notes;
           combine(applyChange(base, frame.patch));
+          const peer = members.value.find((p) => p.id === frame.from);
+          if (frame.agent && peer?.agent) {
+            const next = {
+              ...peer,
+              agent: {
+                ...peer.agent,
+                changeId: frame.agent.undo ? undefined : frame.agent.changeId,
+              },
+            };
+            members.value = members.value.map((p) => (p === peer ? next : p));
+            replay.start(
+              next,
+              previous,
+              frame.patch,
+              views.spanFor(peer.id),
+              pending.value || frame.agent.undo || doc.instant?.(),
+            );
+          } else replay.skip();
         }
         revision.value = frame.rev;
         break;
@@ -349,8 +401,10 @@ export function useCollaboration(doc: Document) {
       // document or room calls leave() and clears it.
       const finalCredits =
         reasonCode === 4410 && host.value && code.value ? credits.value : undefined;
+      const names = reasonCode === 4410 && host.value ? attribution.value : undefined;
       leave(reason + (pending.value ? ' ' + tr('未同步的改动仍留在本地。') : ''));
       credits.value = finalCredits;
+      attribution.value = names;
       return;
     }
     clearConnection();
@@ -392,7 +446,16 @@ export function useCollaboration(doc: Document) {
       }
       ws.onopen = () => {
         if (!activeAttempt()) return;
-        send({ type: 'join', views: true, create, code: roomCode, epoch, ticket: auth, credit });
+        send({
+          type: 'join',
+          views: true,
+          studio: doc.studio ? true : undefined,
+          create,
+          code: roomCode,
+          epoch,
+          ticket: auth,
+          credit,
+        });
         renewTimer = window.setTimeout(renew, 24000);
       };
       ws.onmessage = (e) => {
@@ -442,6 +505,8 @@ export function useCollaboration(doc: Document) {
     messages,
     members,
     portrait,
+    studio,
+    replay,
     toasts: notifications.items,
     following: views.following,
     camera: views.camera,
@@ -449,6 +514,7 @@ export function useCollaboration(doc: Document) {
     canFollow: views.available,
     tickFor: views.tickFor,
     coauthors,
+    attribution,
     hasRoomCredits: computed(() => credits.value !== undefined),
     sessionId,
     enrolled,

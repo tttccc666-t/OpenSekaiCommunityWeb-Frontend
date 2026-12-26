@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AgentByline from '../catalog/AgentByline.vue';
 import { tr } from '../../i18n';
 
 import { levelLabel } from '../catalog/types';
@@ -110,6 +111,12 @@ async function manage(id: number) {
   userSearch.value = '';
   users.reset();
   await members.load('', 1, 'all', id);
+}
+async function toggleAgents(row: WorkspaceChart) {
+  if (await mine.mutate('ai-credit', row.id, row.version, { showAI: !row.showAI })) {
+    notice.value = row.showAI ? tr('已隐藏 AI 署名。') : tr('已恢复 AI 署名。');
+    await load();
+  }
 }
 async function visibility() {
   const chart = confirm.value;
@@ -282,6 +289,18 @@ onMounted(() => void account.refresh());
             ><h2>{{ row.title }}</h2></RouterLink
           >
           <p>{{ row.scoreTitle }}</p>
+          <div v-if="row.aiCredits?.length">
+            <AgentByline :items="row.aiCredits" />
+            <UiButton
+              type="button"
+              size="sm"
+              variant="glass"
+              :disabled="busy"
+              @click="toggleAgents(row)"
+            >
+              {{ row.showAI ? tr('隐藏 AI 署名') : tr('恢复 AI 署名') }}
+            </UiButton>
+          </div>
           <div class="workspace-badges">
             <span class="difficulty-pill" :data-difficulty="row.difficulty"
               >{{ row.difficulty.toUpperCase() }} · {{ levelLabel(row) }}</span

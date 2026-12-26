@@ -5,7 +5,7 @@ import type { Skin } from './noteSkins';
 import { bend, clamp, mix, type PreviewFrame, type Key, type Trail } from './previewScore';
 import { connection, type Ctx, type Stage } from './stage';
 import { paintSprite, texturedQuad } from './previewSprites';
-import type { FetchSprite } from './previewAssets';
+import { guideRow, trailTexture, type FetchSprite } from './previewAssets';
 import type { Mesh } from './previewMesh';
 import { drawHand, hintFor, type HandHints } from './handHints';
 type Display = {
@@ -34,12 +34,7 @@ function path(c: Ctx, v: Stage, frame: PreviewFrame, trail: Trail, display: Disp
   const end = (b.position - frame.pos) / head.duration;
   const active = time >= head.at;
   const reverse = head.speed < 0;
-  const tex = display.get(
-    'notes/' +
-      (display.skin.id() === 'custom02' ? '02' : '01') +
-      '/' +
-      (guide ? 'touchLine_eff' : 'longNoteLine'),
-  );
+  const tex = display.get(trailTexture(display.skin.id(), guide));
   if (start !== end && tex) {
     const zero = -start / (end - start),
       one = (1 - start) / (end - start);
@@ -59,7 +54,7 @@ function path(c: Ctx, v: Stage, frame: PreviewFrame, trail: Trail, display: Disp
       const x = r.x(p.lane + p.width / 2),
         hw = (p.width * r.lane) / 2;
       const rate = (trail.index + progressInSegment) / trail.segments;
-      const sy = guide ? (head.critical ? 210 : 98) + 13 - 54 * rate : head.critical ? 13 : 5;
+      const sy = guide ? guideRow(head.critical, rate) : head.critical ? 13 : 5;
       return { left: x - hw, right: x + hw, y: r.y, sy };
     }
 

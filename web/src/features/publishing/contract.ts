@@ -48,6 +48,8 @@ export interface UploadSnapshot {
 }
 export interface UploadFields {
   coauthorIds?: number[];
+  aiReceipt?: string;
+  showAI?: boolean;
   description: string;
   originalTitle: string;
   translatedTitle: string;

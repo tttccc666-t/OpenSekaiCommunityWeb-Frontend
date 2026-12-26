@@ -1,6 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Keep the ChartMaker resource tree intact. No fetches outside the built site.
 import { onScopeDispose } from 'vue';
+import type { SkinId } from './noteSkins';
+
+export function trailTexture(skin: SkinId, guide: boolean) {
+  return (
+    'notes/' +
+    (skin === 'custom02' ? '02' : '01') +
+    '/' +
+    (guide ? 'touchLine_eff' : 'longNoteLine')
+  );
+}
+
+// The lower 56px strip of each colour pair is the unlit Guide. Stay
+// one pixel inside each edge to avoid sampling the neighbouring strip.
+export function guideRow(critical: boolean, progress: number) {
+  return (critical ? 223 : 111) - 54 * progress;
+}
+
 const sources = import.meta.glob<string>('./chartmaker/**/*.png', {
   eager: true,
   query: '?url',

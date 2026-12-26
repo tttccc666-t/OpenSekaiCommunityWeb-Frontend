@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AgentByline from './AgentByline.vue';
 import { tr } from '../../i18n';
 
 import { levelLabel } from '../catalog/types';
@@ -91,6 +92,7 @@ const titles = computed(() => preferredTitles(props.chart));
             >{{ tr('另') }} {{ chart.cocreators.length - 1 }} {{ tr('位谱师') }}
             <AppIcon name="arrow" :size="14"
           /></RouterLink>
+          <AgentByline :items="chart.aiCredits" compact />
         </div>
         <div class="chart-stats">
           <span :aria-label="tr('平均分 {0}', chart.ratingAverage ?? tr('暂无'))"

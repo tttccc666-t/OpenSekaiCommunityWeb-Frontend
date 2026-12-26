@@ -8,7 +8,7 @@ import { pointsTrack } from './previewPoints';
 import { scrollMap } from './audition';
 import { bend } from './roll';
 export { bend };
-import type { EditorChart, Point } from './model';
+import { isGuide, type EditorChart, type Point } from './model';
 
 const HALF_BEAT = 240;
 const EPSILON = 1e-8;
@@ -52,7 +52,7 @@ function upperBound<T>(rows: T[], n: number, get: (r: T) => number) {
 function sustainCounts(chart: EditorChart, criticalOnly = false) {
   const changes = new Map<number, number>();
   for (const note of chart.notes) {
-    if (note.type !== 'hold' || note.start_type === 'guide' || note.end.type === 'guide') continue;
+    if (note.type !== 'hold' || isGuide(note)) continue;
     if (criticalOnly && !note.critical) continue;
     const start = Math.floor(note.tick / HALF_BEAT) + 1;
     const end = Math.ceil(note.end.tick / HALF_BEAT);
@@ -154,12 +154,14 @@ export function previewScore(chart: EditorChart, speed: number) {
       key(head, false);
       continue;
     }
-    const guide = n.start_type === 'guide' || n.end.type === 'guide';
+    const guide = isGuide(n);
     const normal = n.start_type === 'normal' && !guide;
     if (normal) key(head, true);
     const skipped: Point[] = [];
     let a = head;
-    const parts = [...n.steps, n.end];
+    // Only curve anchors consume a slice of the Guide's continuous fade.
+    const steps = guide ? n.steps.filter((p) => p.type !== 'skip') : n.steps;
+    const parts = [...steps, n.end];
     for (const [index, step] of parts.entries()) {
       if (step.type === 'skip') {
         if (!guide) skipped.push(step);

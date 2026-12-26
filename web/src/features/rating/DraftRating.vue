@@ -11,6 +11,8 @@ import RatingPanel from './RatingPanel.vue';
 
 const props = defineProps<{
   chart?: Chart;
+  audio?: AudioBuffer | null;
+  active?: boolean;
   archive?: File;
   difficulty?: string;
   level?: number;
@@ -187,6 +189,9 @@ function jump(t: number) {
     <RatingPanel
       v-if="analysis"
       :analysis
+      :source
+      :audio
+      :active
       :jump-label="chart ? tr('定位拍线') : undefined"
       @jump="jump"
     />

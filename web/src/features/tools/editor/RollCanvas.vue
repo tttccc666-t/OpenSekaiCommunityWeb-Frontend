@@ -4,7 +4,8 @@ import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { particleSheet } from './particleSheet';
-import { usePreviewAssets } from './previewAssets';
+import { trailTexture, usePreviewAssets } from './previewAssets';
+import { drawGuide, guideGrip } from './guideRibbon';
 import type { TimelineTarget } from './TimelineMenu.vue';
 import LiveCursors from './live/LiveCursors.vue';
 import { chartPoint, rollPosition, type MemberView, type Presence } from './live/coordinates';
@@ -19,6 +20,7 @@ import { events, placeEvent, eventLabel, eventColors, type EventPoint } from './
 import {
   isEventTool,
   putStep,
+  isGuide,
   setGuide,
   updateNote,
   type EventTool,
@@ -52,6 +54,7 @@ const props = defineProps<{
   chart: EditorChart;
   hints?: HandHints;
   skin: SkinId;
+  guideAlpha: number;
   sekai?: boolean;
   locked?: boolean;
   stamp?: Stamp;
@@ -70,6 +73,7 @@ const props = defineProps<{
   cues?: ReturnType<typeof soundIndex>;
   hideWave?: boolean;
   presence?: Presence;
+  reveal?: import('./live/replay').Reveal;
   camera?: MemberView;
 }>();
 const emit = defineEmits<{
@@ -206,6 +210,8 @@ watch(
 );
 watch(view, requestPaint);
 watch(() => props.hints, requestPaint);
+watch(() => props.reveal, requestPaint);
+watch(() => props.guideAlpha, requestPaint);
 watch(
   () => !!props.camera,
   (on) => {
@@ -477,8 +483,7 @@ function connector(
   hold: Extract<Note, { type: 'hold' }>,
   selected: boolean,
 ) {
-  const guide = hold.start_type === 'guide';
-  const color = guide ? '#9189ff' : hold.critical ? '#ffda60' : '#60f6c4';
+  const color = hold.critical ? '#ffda60' : '#60f6c4';
   const x1 = v.x(from.lane + from.width / 2),
     x2 = v.x(to.lane + to.width / 2);
   const y1 = v.y(from.tick),
@@ -486,7 +491,7 @@ function connector(
   const a = halfWidth(v, from),
     b = halfWidth(v, to);
   ctx.save();
-  if (props.sekai) drawRibbon(ctx, v, from, to, guide, hold.critical, selected);
+  if (props.sekai) drawRibbon(ctx, v, from, to, hold.critical, selected);
   else {
     ctx.beginPath();
     ctx.moveTo(x1 - a, y1);
@@ -510,7 +515,6 @@ function connector(
     props.playing &&
     props.effects &&
     !reducedMotion.matches &&
-    !guide &&
     from.tick <= props.tick &&
     props.tick < to.tick
   ) {
@@ -538,39 +542,26 @@ function keycap(
   selected: boolean,
   small: boolean,
   thickness = v.thickness,
-  waypoint = false,
   authored = p,
 ) {
   const y = v.y(p.tick);
   if (y < v.top - v.thickness || y > v.bottom + v.thickness) return;
   const cx = v.x(p.lane + p.width / 2);
   const type = 'type' in p ? p.type : null;
-  const guide = type === 'guide' || ('start_type' in p && p.start_type === 'guide');
   const faded =
     type === 'hidden' || type === 'skip' || ('start_type' in p && p.start_type === 'hidden');
-  const color = guide ? '#a09bff' : keyTint(p, hold);
+  const color = keyTint(p, hold);
   const width = (small ? 1.3 : 2) * halfWidth(v, p);
   const h = thickness * (small ? 0.54 : 1);
   const mark =
-    props.hints && !guide && !waypoint && (!faded || type === 'skip')
+    props.hints && (!faded || type === 'skip')
       ? hintFor(props.hints, authored, hold, small)
       : undefined;
   ctx.save();
   if (props.sekai) {
     ctx.translate(Math.round(cx * dpr) / dpr, Math.round(y * dpr) / dpr);
-    const face = guide
-      ? 'guide'
-      : waypoint
-        ? 'waypoint'
-        : type === 'skip'
-          ? 'skip'
-          : faded
-            ? 'hidden'
-            : small
-              ? 'step'
-              : hold
-                ? 'hold'
-                : 'tap';
+    const face =
+      type === 'skip' ? 'skip' : faded ? 'hidden' : small ? 'step' : hold ? 'hold' : 'tap';
     drawTouchKey(ctx, skin, p, face, 2 * halfWidth(v, p), thickness, selected);
     if (mark) drawHand(ctx, mark, 0, 0, width, h);
     if (p.speed !== 1) {
@@ -587,9 +578,9 @@ function keycap(
     return;
   }
   ctx.translate(cx, y);
-  if (faded || guide) {
+  if (faded) {
     ctx.strokeStyle = selected ? '#fff' : color;
-    ctx.fillStyle = guide ? '#a098ff73' : '#1b1e25c0';
+    ctx.fillStyle = '#1b1e25c0';
     if (type === 'skip') ctx.setLineDash([3, 2]);
     ctx.lineWidth = selected ? 2.5 : 1.5;
     ctx.beginPath();
@@ -666,7 +657,8 @@ function guides(ctx: CanvasRenderingContext2D, v: View) {
     ctx.fillStyle = '#dde6ff13';
     ctx.fillRect(v.x(lane), v.top, v.lane * p.width, v.bottom - v.top);
     ctx.globalAlpha = 0.62;
-    keycap(ctx, v, p, props.tool === 'hold' || props.tool === 'guide', false, false);
+    if (props.tool === 'guide') guideGrip(ctx, v, p);
+    else keycap(ctx, v, p, props.tool === 'hold', false, false);
   }
   ctx.setLineDash([3, 3]);
   line(ctx, v.left, y, v.right, y, '#e6ecff9d');
@@ -694,45 +686,84 @@ function paint() {
   drawGrid(ctx, v);
   const selected = new Set(drag?.ids ?? props.selected);
   const replaced = drag?.mode === 'erase' || (drag?.mode === 'move' && drag.ghost.length);
+  const reveal = props.reveal;
   const notes = props.chart.notes.filter(
     (n) =>
+      !reveal?.hide.has(n.id) &&
       !(replaced && selected.has(n.id)) &&
       n.tick <= v.last &&
       (n.type === 'hold' ? n.end.tick : n.tick) >= v.first,
   );
+  if (reveal)
+    notes.push(
+      ...reveal.restore.filter(
+        (n) => n.tick <= v.last && (n.type === 'hold' ? n.end.tick : n.tick) >= v.first,
+      ),
+    );
+  function clip(note: Note, pen: CanvasRenderingContext2D) {
+    const t = reveal?.clip.get(note.id);
+    if (t === undefined) return false;
+    const y = Math.max(-8, Math.min(v.h + 8, v.y(t)));
+    pen.save();
+    pen.beginPath();
+    pen.rect(0, y, v.w, v.h + 8 - y);
+    pen.clip();
+    return true;
+  }
   if (drag) notes.push(...drag.ghost);
   ctx.save();
   ctx.beginPath();
   ctx.rect(v.left, v.top - 6, v.right - v.left, v.bottom - v.top + 18);
   ctx.clip();
   guides(ctx, v);
+  // Guides are a background layer, never keycaps or neighbours that
+  // compress the height of a playable key. Import order must not matter.
+  const playable: Note[] = [];
+  const editable = !props.playing && !props.locked;
+  const over =
+    editable && !drag && hover && props.tool === 'select' ? hitTest(notes, v, hover) : undefined;
   for (const n of notes) {
+    if (n.type !== 'hold' || !isGuide(n)) {
+      playable.push(n);
+      continue;
+    }
+    const active = selected.has(n.id);
+    const handles =
+      editable && (active || over === n || props.tool === 'guide' || props.guideAlpha === 0);
+    const clipped = clip(n, ctx);
+    drawGuide(
+      ctx,
+      v,
+      n,
+      effectTexture(trailTexture(props.skin, true)),
+      props.guideAlpha / 100,
+      dpr,
+      handles,
+      active,
+    );
+    if (clipped) ctx.restore();
+  }
+  for (const n of playable) {
     if (n.type !== 'hold') continue;
+    const clipped = clip(n, ctx);
     const pts = v.sekai ? holdShape(n).anchors : controls(n);
     for (let i = 1; i < pts.length; i++) {
       if (pts[i].tick < v.first || pts[i - 1].tick > v.last) continue;
       connector(ctx, v, pts[i - 1], pts[i], n, selected.has(n.id));
     }
+    if (clipped) ctx.restore();
   }
-  const heights = keyHeights(notes, v);
-  for (const n of notes) {
+  const heights = keyHeights(playable, v);
+  for (const n of playable) {
     const active = selected.has(n.id);
     keycap(ctx, v, n, n.type === 'hold', active, false, heights.get(n));
     if (n.type === 'hold') {
       const shape = v.sekai ? holdShape(n) : undefined;
+      const through = reveal?.clip.get(n.id) ?? Infinity;
       for (const [i, p] of n.steps.entries())
-        keycap(
-          ctx,
-          v,
-          shape?.points[i + 1] ?? p,
-          true,
-          active,
-          true,
-          heights.get(p),
-          n.start_type === 'guide',
-          p,
-        );
-      keycap(ctx, v, n.end, true, active, false, heights.get(n.end));
+        if (p.tick <= through)
+          keycap(ctx, v, shape?.points[i + 1] ?? p, true, active, true, heights.get(p), p);
+      if (n.end.tick <= through) keycap(ctx, v, n.end, true, active, false, heights.get(n.end));
     }
   }
   if (drag?.mode === 'box') {
@@ -833,10 +864,16 @@ function begin(e: PointerEvent) {
         e.pointerType !== 'mouse',
         placing && props.snap > 0 ? step.value : Infinity,
       );
-  if (hit && props.sekai && props.selected.length === 1 && props.selected[0] !== hit.id) {
+  if (
+    hit &&
+    (props.sekai || props.tool === 'select') &&
+    props.selected.length === 1 &&
+    props.selected[0] !== hit.id
+  ) {
     const selected = props.chart.notes.find((n) => n.id === props.selected[0]);
     if (
       selected &&
+      (props.sekai || isGuide(selected)) &&
       hitTest([selected], v, start, e.pointerType !== 'mouse', placing ? step.value : Infinity)
     )
       hit = selected;

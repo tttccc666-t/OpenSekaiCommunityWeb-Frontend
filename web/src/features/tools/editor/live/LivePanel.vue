@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router';
 import { useAccount } from '../../../account/useAccount';
 import Icon from '../EditorIcon.vue';
 import PeerAvatar from './PeerAvatar.vue';
+import StudioPanel from './StudioPanel.vue';
 import { scratchCode, invitationUrl, type Invitation } from './invitation';
 import { peerColor } from './coordinates';
 import type { Collaboration } from './useCollaboration';
@@ -61,7 +62,7 @@ const peers = computed(() =>
       tick === undefined
         ? ''
         : tr('第') + ' ' + (props.bars.atTick(tick).measure + 1) + ' ' + tr('小节');
-    const meta = [own ? tr('我') : peer.host ? tr('房主') : '', device, measure]
+    const meta = [own ? tr('我') : peer.host ? tr('房主') : peer.agent?.model, device, measure]
       .filter(Boolean)
       .join(' · ');
     return { ...peer, label: device ? peer.name + ' ' + device : peer.name, meta };
@@ -290,6 +291,7 @@ watch(link, () => {
           >{{ tr('仅分享给信任的人。已选共创：') }}{{ live.coauthors.value.length }}
           {{ tr('人，发布时可调整。') }}</small
         >
+        <StudioPanel v-if="host && online && live.studio.enabled.value" :live />
         <section v-if="members.length" class="views" :aria-label="tr('成员视角')">
           <header>
             <strong>{{ tr('成员视角') }}</strong

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AgentByline from './AgentByline.vue';
 import { tr } from '../../i18n';
 
 import { levelLabel } from '../catalog/types';
@@ -63,6 +64,7 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
         :aria-label="tr('查看联合谱师：') + chart.cocreators.map((p) => p.username).join('、')"
         >+{{ chart.cocreators.length }}</RouterLink
       >
+      <AgentByline :items="chart.aiCredits" compact icon-only />
       <span class="zone">{{ zoneLabels[chart.zone] }}</span>
     </div>
     <RouterLink

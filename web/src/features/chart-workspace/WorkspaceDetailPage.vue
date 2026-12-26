@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AgentByline from '../catalog/AgentByline.vue';
 import { tr } from '../../i18n';
 
 import { levelLabel } from '../catalog/types';
@@ -104,6 +105,8 @@ async function grant(isPreview: boolean) {
             {{ tr('共创') }}</template
           ></span
         >
+        <AgentByline :items="detail.aiCredits" />
+        <small v-if="detail.showAI === false">{{ tr('AI 署名仅自己可见') }}</small>
         <span
           >{{ tr('发布于') }} {{ detail.createdAt }} {{ tr('· 第') }} {{ detail.revision }}
           {{ tr('版') }}</span

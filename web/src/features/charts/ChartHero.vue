@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AgentByline from '../catalog/AgentByline.vue';
 import { tr } from '../../i18n';
 
 import { levelLabel } from '../catalog/types';
@@ -68,6 +69,7 @@ const audio = computed(() => chartTrack(props));
         }}
         <AppIcon name="arrow" :size="14" />
       </button>
+      <AgentByline :items="chart.aiCredits" />
       <div class="chart-detail-counts">
         <span :title="detail.views + ' ' + tr('次浏览')"
           ><AppIcon name="eye" :size="18" />{{ detail.views

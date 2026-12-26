@@ -43,6 +43,7 @@ export interface Chart {
   ratingAverage: number | null;
   ratingCount: number;
   author: { id: number; username: string; avatarUrl: string; verificationType: string };
+  aiCredits?: import('./agentCredits').AgentCredit[];
   cocreators: { id: number; username: string; avatarUrl?: string; verificationType?: string }[];
   tags: string[];
   previewStartSec: number | null;

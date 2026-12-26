@@ -5,8 +5,8 @@ import vue from '@vitejs/plugin-vue';
 import tailwindcss from '@tailwindcss/vite';
 import { frontendSourcePlugin } from '../scripts/frontend-source.mjs';
 
-// Only encode the three large backgrounds during the production build. Keep
-// the editable PNGs, sprite sheets and the resources used by Sonolus intact.
+// Keep the editable PNGs and Sonolus sources intact. WebP for the large
+// particle sheet is lossless, like the two editor backgrounds.
 function backgroundAssets(): Plugin {
   return {
     name: 'ojsk-background-assets',
@@ -19,6 +19,7 @@ function backgroundAssets(): Plugin {
         'assets/game/sekai-background',
         'features/tools/editor/chartmaker/editor/stage',
         'features/tools/editor/chartmaker/editor/default',
+        'features/tools/editor/chartmaker/effect/0/tex_note_common_all_v2',
       ];
       const alias = await Promise.all(
         paths.map(async (path) => {

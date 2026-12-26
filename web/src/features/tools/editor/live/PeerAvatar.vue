@@ -4,6 +4,7 @@ import { ref, watch } from 'vue';
 import { peerColor, type Peer } from './coordinates';
 const props = defineProps<{ peer: Peer; src?: string | null }>();
 const failed = ref(false);
+import AgentAvatar from '../../../catalog/AgentAvatar.vue';
 watch(
   () => props.src,
   () => {
@@ -14,8 +15,9 @@ watch(
 
 <template>
   <span class="peer-avatar" :style="{ '--peer': peerColor(peer.id) }" aria-hidden="true">
+    <AgentAvatar v-if="peer.agent" :profile="peer.agent.profile" :avatar="peer.agent.avatar" />
     <img
-      v-if="src && !failed"
+      v-else-if="src && !failed"
       :src="src"
       alt=""
       referrerpolicy="no-referrer"
@@ -41,7 +43,7 @@ watch(
   border: 1.5px solid var(--peer);
   border-radius: 50%;
 }
-.peer-avatar img {
+.peer-avatar > img {
   display: block;
   width: 100%;
   height: 100%;

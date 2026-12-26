@@ -104,6 +104,7 @@ export function useMemberViews(
     following,
     camera,
     publish,
+    spanFor: (id: string) => views.get(id)?.span,
     tickFor: (id: string) => views.get(id)?.tick,
     available: (id: string) => views.has(id),
     enable() {

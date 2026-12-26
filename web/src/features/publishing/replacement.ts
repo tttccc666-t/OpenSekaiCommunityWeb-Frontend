@@ -1,8 +1,11 @@
 import { tr } from '../../i18n';
 import { readJson } from '../../lib/http';
+import { hasValidCredits, type AgentCredit } from '../catalog/agentCredits';
 import { parseSnapshot } from './contract';
 import { isListingFields, type ListingFields } from '../listings/edits';
 export type Target = {
+  aiCredits?: AgentCredit[];
+  showAI?: boolean;
   fields?: ListingFields;
   id: number;
   title: string;
@@ -43,6 +46,7 @@ export async function readReplacement(
   if (
     !value ||
     value.id !== expected ||
+    !hasValidCredits(value) ||
     typeof value.title !== 'string' ||
     (value.ownerName !== undefined && typeof value.ownerName !== 'string') ||
     (value.editingForOther !== undefined && typeof value.editingForOther !== 'boolean') ||

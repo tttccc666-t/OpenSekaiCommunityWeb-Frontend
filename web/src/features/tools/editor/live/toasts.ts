@@ -39,7 +39,8 @@ export function useRoomToasts(portrait: (peer: Peer) => string | null | undefine
     for (const [id, p] of old)
       if (id !== self && !current.has(id)) show(p, 'leave', tr('离开了房间'));
     for (const [id, p] of current)
-      if (id !== self && !old.has(id)) show(p, 'join', tr('加入了房间'));
+      if (id !== self && !old.has(id))
+        show(p, 'join', p.agent ? tr('加入了协作，点头像可跟随制谱') : tr('加入了房间'));
   }
   function clear(onlyChat = false) {
     for (const t of items.value) if (!onlyChat || t.kind === 'chat') remove(t.key);

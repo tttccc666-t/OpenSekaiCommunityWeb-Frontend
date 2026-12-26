@@ -18,7 +18,13 @@ const { toasts, following, open } = live;
     aria-relevant="additions"
     :aria-label="tr('协作动态')"
   >
-    <div v-for="item in toasts" :key="item.key" class="room-toast" :class="item.kind">
+    <div
+      v-for="item in toasts"
+      :key="item.key"
+      v-show="item.kind !== 'join' || item.peer.id !== following?.id"
+      class="room-toast"
+      :class="item.kind"
+    >
       <PeerAvatar :peer="item.peer" :src="live.portrait(item.peer) ?? item.avatar" />
       <bdi>{{ item.peer.name }}</bdi>
       <span dir="auto">{{ item.text }}</span>
@@ -94,7 +100,7 @@ const { toasts, following, open } = live;
   -webkit-line-clamp: 2;
 }
 .sekai-mode .room-toasts {
-  --head: calc(clamp(12px, 4.5vw, 32px) + clamp(36px, 10vw, 50px) + 9px);
+  --head: calc(clamp(12px, 4.5vw, 32px) + clamp(36px, 10vw, 50px) + 43px);
   top: calc(var(--head) + env(safe-area-inset-top));
 }
 .sekai-mode .room-toasts.watching:not(.alongside) {

@@ -7,7 +7,12 @@ import { handColors } from '../../rating/hands';
 import AppIcon from '../../../components/AppIcon.vue';
 import type { Chart } from '../engine/timing';
 import type { Release } from './community';
-const props = defineProps<{ open: boolean; chart: Chart; release?: Release }>();
+const props = defineProps<{
+  open: boolean;
+  chart: Chart;
+  audio?: AudioBuffer | null;
+  release?: Release;
+}>();
 const emit = defineEmits<{
   close: [];
   locate: [tick: number];
@@ -44,6 +49,8 @@ watch(() => props.open, sync);
       </header>
       <DraftRating
         :chart
+        :audio
+        :active="open"
         :difficulty="release?.difficulty"
         :level="release?.level"
         :is-plus="release?.isPlus"
@@ -68,7 +75,8 @@ watch(() => props.open, sync);
   margin: auto;
   border: 1px solid var(--color-base-300);
   border-radius: 1.6rem;
-  width: min(46rem, calc(100vw - 1.5rem));
+  --roll-top: 3.3rem;
+  width: min(76rem, calc(100vw - 1.5rem));
   height: fit-content;
   max-height: 90dvh;
   overflow: auto;
