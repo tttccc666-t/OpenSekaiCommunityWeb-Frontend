@@ -545,6 +545,17 @@ main#main {
 .page-heading:has(.ui-link, .ui-action) {
   flex-wrap: wrap;
 }
+/* Long translated labels must fit the narrow account and chart side panels. */
+:is(.account-overview, .record .chart-detail-content) .btn:not(.btn-square, .btn-circle) {
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: max(2.75rem, var(--size, 0px));
+  padding-block: 0.5rem;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .catalog-heading-actions {
   display: flex;
   align-items: center;

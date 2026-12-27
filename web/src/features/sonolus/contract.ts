@@ -13,7 +13,7 @@ export interface LinkState {
 }
 const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && !!value && !Array.isArray(value);
-function validOrigin(value: unknown): value is string {
+export function validOrigin(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     value.length <= 261 &&
@@ -63,7 +63,18 @@ export const sonolusUrl = (origin: string, id?: number) =>
 export const readLink = async (signal: AbortSignal) =>
   parseLink(await readJson('/web-api/social.php?view=sonolus', signal));
 export const changeLink = async (
-  action: 'start' | 'confirm' | 'cancel' | 'unlink' | 'grant' | 'revoke',
+  action:
+    | 'start'
+    | 'confirm'
+    | 'cancel'
+    | 'unlink'
+    | 'grant'
+    | 'revoke'
+    | 'visibility'
+    | 'share'
+    | 'unshare'
+    | 'clear-replay'
+    | 'withdraw',
   csrf: string,
   params: Record<string, unknown>,
   signal: AbortSignal,

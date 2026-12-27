@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { tr } from '../../i18n';
+import PlayerRating from '../../components/PlayerRating.vue';
+import { tr, locale } from '../../i18n';
+import ScoreBoard from '../sonolus/ScoreBoard.vue';
+import { gradeText } from '../sonolus/scores';
+import { sharedPath, type MyEntry } from '../sonolus/replay/contract';
+import UiSelect from '../../components/UiSelect.vue';
 
 import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
@@ -16,7 +21,47 @@ import { createCommentRequestId, type CommentItem } from './contract';
 import InteractionIcon from './InteractionIcon.vue';
 import { useInteractions } from './useInteractions';
 
-const props = defineProps<{ chartId: number }>();
+const props = defineProps<{ chartId: number; hasBoard?: boolean }>();
+const mine = ref<MyEntry[]>([]);
+const selection = ref(''),
+  includeLink = ref(false);
+const selectedScore = computed(() => mine.value.find((x) => 's' + x.id === selection.value));
+const scoreOptions = computed(() => {
+  const date = new Intl.DateTimeFormat(locale.value, {
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+  return Object.fromEntries([
+    ['', tr('不附成绩')],
+    ...mine.value.map((row) => [
+      's' + row.id,
+      row.arcadeScore.toLocaleString(locale.value) +
+        ' · ' +
+        gradeText[row.grade] +
+        (row.standard ? '' : ' · ' + tr('练习')) +
+        ' · ' +
+        date.format(row.playedAt),
+    ]),
+  ]);
+});
+watch(
+  () => props.hasBoard,
+  () => {
+    mine.value = [];
+    selection.value = '';
+  },
+);
+watch(
+  [selection, () => selectedScore.value?.shareKey],
+  () => {
+    includeLink.value = false;
+  },
+  { flush: 'sync' },
+);
 const account = useAccount(),
   interactions = useInteractions();
 const data = interactions.result;
@@ -65,6 +110,7 @@ const loginUrl = computed(() => ({
 const count = computed(() => Array.from(body.value).length);
 let disposed = false;
 function newDraft() {
+  selection.value = '';
   body.value = '';
   rating.value = null;
   reply.value = null;
@@ -72,7 +118,7 @@ function newDraft() {
   localError.value = '';
 }
 watch(
-  [body, rating, () => reply.value?.id],
+  [body, rating, () => reply.value?.id, selection, includeLink],
   () => {
     requestId.value = createCommentRequestId();
     localError.value = '';
@@ -130,6 +176,12 @@ async function submit() {
       rating: reply.value ? null : rating.value,
       parentId: reply.value?.id ?? null,
       requestId: requestId.value,
+      ...(selectedScore.value
+        ? {
+            scoreId: selectedScore.value.id,
+            replayKey: includeLink.value ? selectedScore.value.shareKey : null,
+          }
+        : {}),
     },
     page,
   );
@@ -182,384 +234,490 @@ async function confirmDialog() {
 }
 </script>
 <template>
-  <section id="comments" class="chart-community" aria-labelledby="community-title">
-    <header class="community-heading">
-      <h2 id="community-title">
-        {{ tr('社区评论') }}
-        <span v-if="data" class="community-count">{{ data.stats.commentsCount }}</span>
-      </h2>
-      <div v-if="data" class="community-feedback" :aria-label="tr('谱面反馈')">
-        <div class="community-reactions">
-          <UiButton
-            type="button"
-            class="btn btn-outline"
-            :class="{ 'reaction-active': data.viewer.reaction === 1 }"
-            :variant="data.viewer.reaction === 1 ? 'filled' : 'glass'"
-            :disabled="!canWrite"
-            :aria-pressed="data.viewer.reaction === 1"
-            :aria-label="tr('点赞谱面')"
-            @click="react(1)"
-          >
-            <InteractionIcon name="like" :size="18" /><span>{{ data.stats.likes }}</span>
-          </UiButton>
-          <UiButton
-            type="button"
-            class="btn btn-outline"
-            :class="{ 'reaction-active': data.viewer.reaction === -1 }"
-            :variant="data.viewer.reaction === -1 ? 'filled' : 'glass'"
-            :disabled="!canWrite"
-            :aria-pressed="data.viewer.reaction === -1"
-            :aria-label="tr('点踩谱面')"
-            @click="react(-1)"
-          >
-            <InteractionIcon name="dislike" :size="18" /><span>{{ data.stats.dislikes }}</span>
-          </UiButton>
-        </div>
-        <div class="community-score">
-          <AppIcon name="star" :size="20" /><b>{{
-            data.stats.ratingAverage === null ? tr('暂无评分') : data.stats.ratingAverage.toFixed(1)
-          }}</b
-          ><span>{{ data.stats.ratingCount }} {{ tr('人评价 · 满分 5 星') }}</span>
-        </div>
-      </div>
-    </header>
-    <p v-if="interactions.error.value || localError" class="community-error" role="alert">
-      {{ localError || interactions.error.value }}
-    </p>
-    <p v-if="interactions.notice.value" class="community-notice" role="status">
-      <AppIcon name="check" :size="17" />{{ interactions.notice.value }}
-    </p>
-    <UiButton
-      v-if="interactions.reauthNeeded.value"
-      type="button"
-      class="btn btn-outline"
-      :disabled="account.pending.value || account.busy.value"
-      @click="recheck"
-    >
-      {{ tr('重新检查登录状态') }}
-    </UiButton>
-    <div v-if="!user && !account.pending.value" v-glass-panel class="community-guest">
-      <AppIcon name="users" :size="23" />
-      <div>
-        <b>{{ tr('加入这场交流') }}</b>
-        <p>{{ tr('登录后可评论、评分、点赞或举报；访客也能浏览全部公开评论。') }}</p>
-      </div>
-      <UiLink class="btn btn-primary" :to="loginUrl"
-        ><AppIcon name="login" :size="17" />{{ tr('登录参与') }}</UiLink
-      >
-    </div>
-    <form
-      v-else-if="user"
-      v-glass-panel
-      class="comment-composer"
-      :aria-busy="interactions.busy.value"
-      @submit.prevent="submit"
-    >
-      <div class="composer-person">
-        <PublicAvatar :url="user.avatarUrl ?? ''" :name="user.username" :size="34" /><span>{{
-          user.username
-        }}</span
-        ><small>{{ tr('友善交流，让好谱被听见。') }}</small>
-      </div>
-      <div v-if="reply" class="composer-reply">
-        <InteractionIcon name="reply" :size="16" /><span
-          >{{ tr('回复') }} {{ reply.author?.username ?? tr('这条评论') }}</span
-        ><UiButton
-          type="button"
-          :disabled="blocked"
-          :aria-label="tr('取消回复')"
-          @click="reply = null"
-        >
-          <AppIcon name="close" :size="16" />
-        </UiButton>
-      </div>
-      <fieldset v-if="!reply" class="comment-rating" :disabled="!canWrite">
-        <legend>
-          {{ tr('随评论评分') }} <small>{{ tr('可选') }}</small>
-        </legend>
-        <div class="rating-choices">
-          <UiButton
-            v-for="star in 5"
-            :key="star"
-            type="button"
-            :aria-label="tr('{0} 星', star)"
-            :aria-pressed="rating === star"
-            :variant="rating !== null && star <= rating ? 'filled' : 'glass'"
-            :disabled="!canWrite"
-            :class="{ 'star-selected': rating !== null && star <= rating }"
-            @click="rating = star"
-          >
-            <AppIcon name="star" :size="23" /></UiButton
-          ><UiButton
-            type="button"
-            class="rating-clear"
-            :disabled="rating === null"
-            @click="rating = null"
-          >
-            {{ tr('不评分') }}
-          </UiButton>
-        </div>
-        <p>
-          {{
-            data?.viewer.rating
-              ? tr('你此前评分 {0} 星；随新评论评分会更新你的评价。', data.viewer.rating)
-              : tr('评分须与评论一同发布；不选星级也可单独评论。')
-          }}
-        </p>
-      </fieldset>
-      <label class="sr-only" :for="`comment-body-${chartId}`">{{
-        reply ? tr('回复内容') : tr('评论内容')
-      }}</label>
-      <textarea
-        :id="`comment-body-${chartId}`"
-        ref="textarea"
-        v-model="body"
-        class="textarea"
-        maxlength="2000"
-        rows="4"
-        :disabled="blocked"
-        required
-        :placeholder="reply ? tr('继续这段对话…') : tr('说说你对这张谱面的想法…')"
-      />
-      <div class="composer-footer">
-        <span :class="{ 'comment-too-long': count > 1000 }">{{ count }} / 1000</span
-        ><UiButton
-          class="btn btn-primary"
-          type="submit"
-          :loading="interactions.busy.value"
-          :disabled="!canWrite || !body.trim() || count > 1000"
-        >
-          <span
-            v-if="interactions.busy.value && !glass"
-            class="loading loading-spinner loading-xs"
-          /><InteractionIcon v-else name="send" :size="17" />{{
-            reply ? tr('发送回复') : tr('发布评论')
-          }}
-        </UiButton>
-      </div>
-    </form>
-    <div v-if="interactions.pending.value && !data" class="community-loading" role="status">
-      <span class="loading loading-spinner loading-sm" />{{ tr('正在加载评论…') }}
-    </div>
-    <div v-else-if="!data" class="community-empty">
-      <InteractionIcon name="comment" :size="30" />
-      <p>{{ tr('评论暂时未能加载，其他谱面功能不受影响。') }}</p>
-      <UiButton type="button" class="btn btn-outline" @click="interactions.load(chartId)">{{
-        tr('重新加载评论')
-      }}</UiButton>
-    </div>
-    <template v-else>
-      <div v-if="!data.items.length" class="community-empty">
-        <InteractionIcon name="comment" :size="32" /><b>{{ tr('还没有公开评论') }}</b>
-        <p>{{ tr('留下第一段游玩心得吧。') }}</p>
-      </div>
-      <div v-else v-glass-panel class="comment-list" :aria-busy="interactions.pending.value">
-        <article
-          v-for="item in data.items"
-          :id="`comment-${item.id}`"
-          :key="item.id"
-          class="comment-item"
-          :class="{ 'comment-deleted': item.status === 'deleted' }"
-        >
-          <template v-if="item.status === 'deleted'"
-            ><InteractionIcon name="delete" :size="18" />
-            <p>{{ tr('此评论已由作者删除。相关回复仍保留。') }}</p></template
-          >
-          <template v-else-if="item.author">
-            <header>
-              <RouterLink
-                v-if="item.author.artistUrl"
-                class="comment-person"
-                :to="{ path: '/artist', query: { id: item.author.id } }"
-                ><PublicAvatar
-                  :url="item.author.avatarUrl ?? ''"
-                  :name="item.author.username"
-                  :verification="item.author.verificationType"
-                  :size="34"
-                /><b>{{ item.author.username }}</b></RouterLink
-              ><span v-else class="comment-person"
-                ><PublicAvatar
-                  :url="item.author.avatarUrl ?? ''"
-                  :name="item.author.username"
-                  :verification="item.author.verificationType"
-                  :size="34"
-                /><b>{{ item.author.username }}</b></span
-              ><time :datetime="item.createdAt.replace(' ', 'T')">{{ item.createdAt }}</time>
-            </header>
-            <p v-if="item.replyTo" class="comment-quote">
-              <InteractionIcon name="reply" :size="14" /><span
-                v-if="item.replyTo.status === 'deleted'"
-                >{{ tr('回复的评论已删除') }}</span
-              ><span v-else
-                >{{ tr('回复') }} {{ item.replyTo.username || tr('社区成员')
-                }}<span v-if="item.replyTo.bodyPreview"
-                  >：{{ item.replyTo.bodyPreview }}</span
-                ></span
-              >
-            </p>
-            <p
-              v-if="item.rating !== null"
-              class="comment-published-rating"
-              :aria-label="tr('评分 {0} 星', item.rating)"
+  <div class="chart-community">
+    <ScoreBoard
+      v-if="hasBoard"
+      :viewer="user?.id ?? null"
+      :chart-id="chartId"
+      @entries="mine = $event"
+    />
+    <section id="comments" aria-labelledby="community-title">
+      <header class="community-heading">
+        <h2 id="community-title">
+          {{ tr('社区评论') }}
+          <span v-if="data" class="community-count">{{ data.stats.commentsCount }}</span>
+        </h2>
+        <div v-if="data" class="community-feedback" :aria-label="tr('谱面反馈')">
+          <div class="community-reactions">
+            <UiButton
+              type="button"
+              class="btn btn-outline"
+              :class="{ 'reaction-active': data.viewer.reaction === 1 }"
+              :variant="data.viewer.reaction === 1 ? 'filled' : 'glass'"
+              :disabled="!canWrite"
+              :aria-pressed="data.viewer.reaction === 1"
+              :aria-label="tr('点赞谱面')"
+              @click="react(1)"
             >
-              <AppIcon v-for="star in item.rating" :key="star" name="star" :size="14" /><small
-                >{{ item.rating }} / 5</small
-              >
-            </p>
-            <p class="comment-body">{{ item.body }}</p>
-            <footer>
-              <UiButton v-if="user" type="button" :disabled="!canWrite" @click="startReply(item)">
-                <InteractionIcon name="reply" :size="15" />{{ tr('回复') }}</UiButton
-              ><UiButton
-                v-if="item.canDelete"
-                type="button"
-                destructive
-                :disabled="!canWrite"
-                @click="openDialog('delete', item)"
-              >
-                <InteractionIcon name="delete" :size="15" />{{ tr('删除') }}</UiButton
-              ><UiButton
-                v-if="item.canReport"
-                type="button"
-                :disabled="!canWrite || item.reported"
-                @click="openDialog('report', item)"
-              >
-                <InteractionIcon name="report" :size="15" />{{
-                  item.reported ? tr('已举报') : tr('举报')
-                }}</UiButton
-              ><span v-else-if="item.reported">{{ tr('已举报，等待审核') }}</span>
-            </footer>
-          </template>
-        </article>
-      </div>
-      <ArtistPagination
-        :page="data.page"
-        :pages="data.pages"
-        :pending="blocked"
-        :label="tr('评论分页')"
-        @navigate="interactions.load(chartId, $event)"
-      />
+              <InteractionIcon name="like" :size="18" /><span>{{ data.stats.likes }}</span>
+            </UiButton>
+            <UiButton
+              type="button"
+              class="btn btn-outline"
+              :class="{ 'reaction-active': data.viewer.reaction === -1 }"
+              :variant="data.viewer.reaction === -1 ? 'filled' : 'glass'"
+              :disabled="!canWrite"
+              :aria-pressed="data.viewer.reaction === -1"
+              :aria-label="tr('点踩谱面')"
+              @click="react(-1)"
+            >
+              <InteractionIcon name="dislike" :size="18" /><span>{{ data.stats.dislikes }}</span>
+            </UiButton>
+          </div>
+          <div class="community-score">
+            <AppIcon name="star" :size="20" /><b>{{
+              data.stats.ratingAverage === null
+                ? tr('暂无评分')
+                : data.stats.ratingAverage.toFixed(1)
+            }}</b
+            ><span>{{ tr('{0} 人评价', data.stats.ratingCount) }}</span>
+          </div>
+        </div>
+      </header>
+      <p v-if="interactions.error.value || localError" class="community-error" role="alert">
+        {{ localError || interactions.error.value }}
+      </p>
+      <p v-if="interactions.notice.value" class="community-notice" role="status">
+        <AppIcon name="check" :size="17" />{{ interactions.notice.value }}
+      </p>
       <UiButton
-        type="button"
-        v-if="interactions.error.value"
-        class="btn btn-ghost comment-refresh"
-        :disabled="blocked"
-        @click="interactions.load(chartId, data.page)"
-      >
-        <AppIcon name="shuffle" :size="16" />{{ tr('刷新评论状态') }}
-      </UiButton>
-    </template>
-    <GlisseSurface
-      v-if="glass && dialogKind === 'delete'"
-      kind="dialog"
-      :open="true"
-      :title="tr('删除这条评论？')"
-      :description="
-        tr(
-          '删除后无法恢复原文与该条评分。已有回复将继续保留，以便其他人理解对话。{0}',
-          selected ? '\n\n' + selected.body : '',
-        )
-      "
-      @update:open="
-        (open: boolean) => {
-          if (!open) closeDialog();
-        }
-      "
-    >
-      <UiButton type="button" class="btn btn-ghost" @click="closeDialog">{{ tr('取消') }}</UiButton>
-      <UiButton
+        v-if="interactions.reauthNeeded.value"
         type="button"
         class="btn btn-outline"
-        destructive
-        :disabled="!canWrite"
-        @click="confirmDialog"
-        >{{ tr('确认删除') }}</UiButton
+        :disabled="account.pending.value || account.busy.value"
+        @click="recheck"
       >
-    </GlisseSurface>
-    <component
-      v-else
-      :is="glassDialog ? GlisseSurface : 'dialog'"
-      ref="dialog"
-      :class="glassDialog ? 'community-glass-dialog' : 'community-dialog'"
-      v-bind="
-        glassDialog ? { kind: 'modal', open: true, title: tr('举报评论'), closeButton: true } : {}
-      "
-      :aria-labelledby="glassDialog ? undefined : 'comment-dialog-title'"
-      @update:open="
-        (open: boolean) => {
-          if (!open) closeDialog();
-        }
-      "
-      @cancel="closeDialog"
-      @close="
-        dialogKind = null;
-        selected = null;
-      "
-    >
-      <div class="community-dialog-content">
-        <div class="dialog-symbol">
-          <InteractionIcon :name="dialogKind === 'delete' ? 'delete' : 'report'" :size="26" />
+        {{ tr('重新检查登录状态') }}
+      </UiButton>
+      <div v-if="!user && !account.pending.value" v-glass-panel class="community-guest">
+        <AppIcon name="users" :size="23" />
+        <div>
+          <b>{{ tr('加入这场交流') }}</b>
+          <p>{{ tr('登录后可评论、评分、点赞或举报；访客也能浏览全部公开评论。') }}</p>
         </div>
-        <h2 v-if="!glassDialog" id="comment-dialog-title">
-          {{ dialogKind === 'delete' ? tr('删除这条评论？') : tr('举报评论') }}
-        </h2>
-        <p>
-          {{
-            dialogKind === 'delete'
-              ? tr('删除后无法恢复原文与该条评分。已有回复将继续保留，以便其他人理解对话。')
-              : tr('请说明问题。管理员审核后会决定是否移除，不会仅因收到举报自动隐藏评论。')
-          }}
-        </p>
-        <blockquote v-if="selected">{{ selected.body }}</blockquote>
-        <template v-if="dialogKind === 'report'"
-          ><label for="comment-report-reason">{{ tr('举报原因') }}</label
-          ><GlisseControl
-            v-if="glass"
-            id="comment-report-reason"
-            v-model="reportReason"
-            kind="select"
-            :label="tr('举报原因')"
-            :items="reportReasons.map((value) => ({ value, label: tr(value) }))"
-          /><select v-else id="comment-report-reason" v-model="reportReason" class="select">
-            <option v-for="value in reportReasons" :key="value" :value="value">
-              {{ tr(value) }}
-            </option></select
-          ><label for="comment-report-detail"
-            >{{ tr('补充说明')
-            }}{{ reportReason === '其他原因' ? tr('（必填）') : tr('（可选）') }}</label
-          ><textarea
-            id="comment-report-detail"
-            v-model="reportDetail"
-            class="textarea"
-            rows="3"
-            maxlength="300"
-            :placeholder="tr('提供具体情况，方便管理员判断…')"
-          />
-        </template>
-        <p v-if="dialogError" class="community-error" role="alert">{{ dialogError }}</p>
-        <div class="dialog-actions">
-          <UiButton class="btn btn-ghost" type="button" @click="closeDialog">{{
-            tr('取消')
-          }}</UiButton
+        <UiLink class="btn btn-primary" :to="loginUrl"
+          ><AppIcon name="login" :size="17" />{{ tr('登录参与') }}</UiLink
+        >
+      </div>
+      <form
+        v-else-if="user"
+        v-glass-panel
+        class="comment-composer"
+        :aria-busy="interactions.busy.value"
+        @submit.prevent="submit"
+      >
+        <div class="composer-person">
+          <PublicAvatar :url="user.avatarUrl ?? ''" :name="user.username" :size="34" /><span>{{
+            user.username
+          }}</span
+          ><small :class="{ 'comment-too-long': count > 1000 }">{{ count }} / 1000</small>
+        </div>
+        <div v-if="reply" class="composer-reply">
+          <InteractionIcon name="reply" :size="16" /><span
+            >{{ tr('回复') }} {{ reply.author?.username ?? tr('这条评论') }}</span
           ><UiButton
-            class="btn"
-            :class="dialogKind === 'delete' ? 'btn-outline' : 'btn-primary'"
-            :destructive="dialogKind === 'delete'"
             type="button"
-            :disabled="
-              !canWrite ||
-              (dialogKind === 'report' && reportReason === '其他原因' && !reportDetail.trim())
-            "
-            @click="confirmDialog"
+            :disabled="blocked"
+            :aria-label="tr('取消回复')"
+            @click="reply = null"
           >
-            {{ dialogKind === 'delete' ? tr('确认删除') : tr('提交举报') }}
+            <AppIcon name="close" :size="16" />
           </UiButton>
         </div>
+        <label class="sr-only" :for="`comment-body-${chartId}`">{{
+          reply ? tr('回复内容') : tr('评论内容')
+        }}</label>
+        <textarea
+          :id="`comment-body-${chartId}`"
+          ref="textarea"
+          v-model="body"
+          class="textarea"
+          maxlength="2000"
+          rows="3"
+          :disabled="blocked"
+          required
+          :placeholder="reply ? tr('继续这段对话…') : tr('说说你对这张谱面的想法…')"
+        />
+        <div v-if="mine.length" class="attach-score">
+          <span>{{ tr('附上我的成绩') }}</span>
+          <UiSelect
+            v-model="selection"
+            :disabled="blocked"
+            :options="scoreOptions"
+            :label="tr('附上我的成绩')"
+          />
+          <template v-if="selectedScore">
+            <small>{{ tr('成绩随评论公开，不影响上榜。') }}</small>
+            <label v-if="selectedScore.shareKey"
+              ><GlisseControl
+                v-if="glass"
+                v-model="includeLink"
+                kind="switch"
+                :label="tr('附上已分享的回放（含触摸轨迹）')"
+                :disabled="blocked"
+              /><input
+                v-else
+                type="checkbox"
+                class="checkbox checkbox-sm"
+                v-model="includeLink"
+                :disabled="blocked"
+              />{{ tr('附上已分享的回放（含触摸轨迹）') }}</label
+            >
+          </template>
+        </div>
+        <div class="composer-footer">
+          <fieldset v-if="!reply" class="comment-rating" :disabled="!canWrite">
+            <legend class="sr-only">{{ tr('随评论评分') }} · {{ tr('可选') }}</legend>
+            <div class="rating-choices">
+              <b>{{ tr('评分') }}</b>
+              <UiButton
+                v-for="star in 5"
+                :key="star"
+                type="button"
+                size="sm"
+                :disabled="!canWrite"
+                :variant="rating !== null && star <= rating ? 'filled' : 'glass'"
+                :aria-label="tr('{0} 星', star)"
+                :aria-pressed="rating === star"
+                :class="{ 'star-selected': rating !== null && star <= rating }"
+                @click="rating = star"
+              >
+                <AppIcon name="star" :size="21" />
+              </UiButton>
+              <UiButton
+                type="button"
+                size="sm"
+                class="rating-clear"
+                :disabled="!canWrite || rating === null"
+                @click="rating = null"
+              >
+                {{ tr('不评分') }}
+              </UiButton>
+            </div>
+            <p v-if="data?.viewer.rating">
+              {{ tr('你此前评分 {0} 星；随新评论评分会更新你的评价。', data.viewer.rating) }}
+            </p>
+          </fieldset>
+          <UiButton
+            class="btn btn-primary"
+            type="submit"
+            :loading="interactions.busy.value"
+            :disabled="!canWrite || !body.trim() || count > 1000"
+          >
+            <span
+              v-if="interactions.busy.value && !glass"
+              class="loading loading-spinner loading-xs"
+            /><InteractionIcon v-else name="send" :size="17" />{{
+              reply ? tr('发送回复') : tr('发布评论')
+            }}
+          </UiButton>
+        </div>
+      </form>
+      <div v-if="interactions.pending.value && !data" class="community-loading" role="status">
+        <span class="loading loading-spinner loading-sm" />{{ tr('正在加载评论…') }}
       </div>
-    </component>
-  </section>
+      <div v-else-if="!data" class="community-empty">
+        <InteractionIcon name="comment" :size="30" />
+        <p>{{ tr('评论暂时未能加载，其他谱面功能不受影响。') }}</p>
+        <UiButton type="button" class="btn btn-outline" @click="interactions.load(chartId)">{{
+          tr('重新加载评论')
+        }}</UiButton>
+      </div>
+      <template v-else>
+        <div v-if="!data.items.length" class="community-empty">
+          <InteractionIcon name="comment" :size="32" /><b>{{ tr('还没有公开评论') }}</b>
+          <p>{{ tr('留下第一段游玩心得吧。') }}</p>
+        </div>
+        <div v-else class="comment-list" :aria-busy="interactions.pending.value">
+          <article
+            v-for="item in data.items"
+            :id="`comment-${item.id}`"
+            :key="item.id"
+            class="comment-item"
+            :class="{ 'comment-deleted': item.status === 'deleted' }"
+          >
+            <template v-if="item.status === 'deleted'"
+              ><InteractionIcon name="delete" :size="18" />
+              <p>{{ tr('此评论已由作者删除。相关回复仍保留。') }}</p></template
+            >
+            <template v-else-if="item.author">
+              <header>
+                <div class="comment-author">
+                  <RouterLink
+                    v-if="item.author.artistUrl"
+                    class="comment-person"
+                    :to="{ path: '/artist', query: { id: item.author.id } }"
+                    ><PublicAvatar
+                      :url="item.author.avatarUrl ?? ''"
+                      :name="item.author.username"
+                      :verification="item.author.verificationType"
+                      :size="40"
+                    /><b>{{ item.author.username }}</b></RouterLink
+                  ><span v-else class="comment-person"
+                    ><PublicAvatar
+                      :url="item.author.avatarUrl ?? ''"
+                      :name="item.author.username"
+                      :verification="item.author.verificationType"
+                      :size="40"
+                    /><b>{{ item.author.username }}</b></span
+                  ><PlayerRating :rating="item.author.playerRating" />
+                </div>
+                <time :datetime="item.createdAt.replace(' ', 'T')" :title="item.createdAt">{{
+                  item.createdAt.slice(0, 16)
+                }}</time>
+              </header>
+              <p v-if="item.replyTo" class="comment-quote">
+                <InteractionIcon name="reply" :size="14" /><span
+                  v-if="item.replyTo.status === 'deleted'"
+                  >{{ tr('回复的评论已删除') }}</span
+                ><span v-else
+                  >{{ tr('回复') }} {{ item.replyTo.username || tr('社区成员')
+                  }}<span v-if="item.replyTo.bodyPreview"
+                    >：{{ item.replyTo.bodyPreview }}</span
+                  ></span
+                >
+              </p>
+              <p
+                v-if="item.rating !== null"
+                class="comment-published-rating"
+                :aria-label="tr('评分 {0} 星', item.rating)"
+              >
+                <AppIcon v-for="star in item.rating" :key="star" name="star" :size="14" />
+              </p>
+              <p class="comment-body">{{ item.body }}</p>
+              <div v-if="item.score" class="play-card">
+                <span
+                  ><AppIcon name="sonolus" :size="18" /><b>{{ gradeText[item.score.grade] }}</b
+                  >{{ item.score.standard ? '' : tr('练习') }}</span
+                >
+                <strong
+                  >{{ item.score.arcadeScore.toLocaleString(locale) }} <small>Arcade</small></strong
+                >
+                <span>Accuracy {{ item.score.accuracyScore.toLocaleString(locale) }}</span>
+                <span>Combo {{ item.score.combo }} / {{ item.score.total }}</span>
+                <RouterLink v-if="item.score.shareKey" :to="sharedPath(item.score.shareKey)"
+                  ><AppIcon name="play" :size="15" />{{ tr('观看回放') }}</RouterLink
+                >
+              </div>
+              <footer>
+                <UiButton v-if="user" type="button" :disabled="!canWrite" @click="startReply(item)">
+                  <InteractionIcon name="reply" :size="15" />{{ tr('回复') }}</UiButton
+                ><UiButton
+                  v-if="item.canDelete"
+                  type="button"
+                  destructive
+                  :disabled="!canWrite"
+                  @click="openDialog('delete', item)"
+                >
+                  <InteractionIcon name="delete" :size="15" />{{ tr('删除') }}</UiButton
+                ><UiButton
+                  v-if="item.canReport"
+                  type="button"
+                  :disabled="!canWrite || item.reported"
+                  @click="openDialog('report', item)"
+                >
+                  <InteractionIcon name="report" :size="15" />{{
+                    item.reported ? tr('已举报') : tr('举报')
+                  }}</UiButton
+                ><span v-else-if="item.reported">{{ tr('已举报，等待审核') }}</span>
+              </footer>
+            </template>
+          </article>
+        </div>
+        <ArtistPagination
+          :page="data.page"
+          :pages="data.pages"
+          :pending="blocked"
+          :label="tr('评论分页')"
+          @navigate="interactions.load(chartId, $event)"
+        />
+        <UiButton
+          type="button"
+          v-if="interactions.error.value"
+          class="btn btn-ghost comment-refresh"
+          :disabled="blocked"
+          @click="interactions.load(chartId, data.page)"
+        >
+          <AppIcon name="shuffle" :size="16" />{{ tr('刷新评论状态') }}
+        </UiButton>
+      </template>
+      <GlisseSurface
+        v-if="glass && dialogKind === 'delete'"
+        kind="dialog"
+        :open="true"
+        :title="tr('删除这条评论？')"
+        :description="
+          tr(
+            '删除后无法恢复原文与该条评分。已有回复将继续保留，以便其他人理解对话。{0}',
+            selected ? '\n\n' + selected.body : '',
+          )
+        "
+        @update:open="
+          (open: boolean) => {
+            if (!open) closeDialog();
+          }
+        "
+      >
+        <UiButton type="button" class="btn btn-ghost" @click="closeDialog">{{
+          tr('取消')
+        }}</UiButton>
+        <UiButton
+          type="button"
+          class="btn btn-outline"
+          destructive
+          :disabled="!canWrite"
+          @click="confirmDialog"
+          >{{ tr('确认删除') }}</UiButton
+        >
+      </GlisseSurface>
+      <component
+        v-else
+        :is="glassDialog ? GlisseSurface : 'dialog'"
+        ref="dialog"
+        :class="glassDialog ? 'community-glass-dialog' : 'community-dialog'"
+        v-bind="
+          glassDialog ? { kind: 'modal', open: true, title: tr('举报评论'), closeButton: true } : {}
+        "
+        :aria-labelledby="glassDialog ? undefined : 'comment-dialog-title'"
+        @update:open="
+          (open: boolean) => {
+            if (!open) closeDialog();
+          }
+        "
+        @cancel="closeDialog"
+        @close="
+          dialogKind = null;
+          selected = null;
+        "
+      >
+        <div class="community-dialog-content">
+          <div class="dialog-symbol">
+            <InteractionIcon :name="dialogKind === 'delete' ? 'delete' : 'report'" :size="26" />
+          </div>
+          <h2 v-if="!glassDialog" id="comment-dialog-title">
+            {{ dialogKind === 'delete' ? tr('删除这条评论？') : tr('举报评论') }}
+          </h2>
+          <p>
+            {{
+              dialogKind === 'delete'
+                ? tr('删除后无法恢复原文与该条评分。已有回复将继续保留，以便其他人理解对话。')
+                : tr('请说明问题。管理员审核后会决定是否移除，不会仅因收到举报自动隐藏评论。')
+            }}
+          </p>
+          <blockquote v-if="selected">{{ selected.body }}</blockquote>
+          <template v-if="dialogKind === 'report'"
+            ><label for="comment-report-reason">{{ tr('举报原因') }}</label
+            ><GlisseControl
+              v-if="glass"
+              id="comment-report-reason"
+              v-model="reportReason"
+              kind="select"
+              :label="tr('举报原因')"
+              :items="reportReasons.map((value) => ({ value, label: tr(value) }))"
+            /><select v-else id="comment-report-reason" v-model="reportReason" class="select">
+              <option v-for="value in reportReasons" :key="value" :value="value">
+                {{ tr(value) }}
+              </option></select
+            ><label for="comment-report-detail"
+              >{{ tr('补充说明')
+              }}{{ reportReason === '其他原因' ? tr('（必填）') : tr('（可选）') }}</label
+            ><textarea
+              id="comment-report-detail"
+              v-model="reportDetail"
+              class="textarea"
+              rows="3"
+              maxlength="300"
+              :placeholder="tr('提供具体情况，方便管理员判断…')"
+            />
+          </template>
+          <p v-if="dialogError" class="community-error" role="alert">{{ dialogError }}</p>
+          <div class="dialog-actions">
+            <UiButton class="btn btn-ghost" type="button" @click="closeDialog">{{
+              tr('取消')
+            }}</UiButton
+            ><UiButton
+              class="btn"
+              :class="dialogKind === 'delete' ? 'btn-outline' : 'btn-primary'"
+              :destructive="dialogKind === 'delete'"
+              type="button"
+              :disabled="
+                !canWrite ||
+                (dialogKind === 'report' && reportReason === '其他原因' && !reportDetail.trim())
+              "
+              @click="confirmDialog"
+            >
+              {{ dialogKind === 'delete' ? tr('确认删除') : tr('提交举报') }}
+            </UiButton>
+          </div>
+        </div>
+      </component>
+    </section>
+  </div>
 </template>
 <style scoped>
+#comments {
+  scroll-margin-top: 85px;
+}
+.attach-score,
+.attach-score label,
+.play-card,
+.play-card span,
+.play-card a {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.attach-score {
+  margin: 0.5rem 0 1rem;
+  font-size: 0.85rem;
+}
+.attach-score :is(select, .ui-select),
+.attach-score :deep(.ui-select) {
+  max-width: 100%;
+  width: min(100%, 20rem);
+  font-size: 0.84rem;
+}
+.attach-score label {
+  cursor: pointer;
+}
+.play-card {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.25rem 0 0.7rem;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 20%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 7%, transparent);
+  border-radius: 12px;
+  padding: 0.65rem 0.85rem;
+  gap: 0.2rem 0.85rem;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.play-card span:first-child,
+.play-card a {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+.play-card a {
+  min-height: 32px;
+}
+.play-card strong {
+  font-size: 1.02rem;
+}
+.play-card small {
+  font-weight: 500;
+  font-size: 0.78rem;
+}
 .community-glass-dialog .community-dialog-content {
   padding: 0;
   min-width: 0;
@@ -632,11 +790,14 @@ async function confirmDialog() {
   gap: 8px;
   font-size: 0.875rem;
 }
-.community-score > svg {
-  color: var(--color-primary);
+.community-score > svg,
+.community-score b {
+  color: color-mix(in srgb, var(--color-warning) 78%, var(--color-base-content));
+  fill: currentColor;
+  font-size: 1.1rem;
 }
 .community-score span {
-  font-size: 0.6875rem;
+  font-size: 0.82rem;
   color: color-mix(in srgb, var(--color-base-content) 61%, transparent);
 }
 .community-guest,
@@ -645,7 +806,7 @@ async function confirmDialog() {
   border: 1px solid var(--color-base-300);
   border-radius: 15px;
   background: var(--color-base-100);
-  margin-bottom: 24px;
+  margin-bottom: 0.4rem;
 }
 .community-guest {
   display: flex;
@@ -682,100 +843,115 @@ async function confirmDialog() {
 .composer-person {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 0.8125rem;
-  margin-bottom: 18px;
+  gap: 0.7rem;
+  font-weight: 700;
+}
+.composer-person > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .composer-person small {
-  font-size: 0.6875rem;
-  margin-left: auto;
-  color: color-mix(in srgb, var(--color-base-content) 57%, transparent);
+  margin-inline-start: auto;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  opacity: 0.72;
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }
 .comment-rating {
-  border: 0;
+  min-inline-size: 0;
   padding: 0;
-  margin: 0 0 15px;
-}
-.comment-rating legend {
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-.comment-rating legend small {
-  font-weight: 400;
-  opacity: 0.6;
-  margin-left: 5px;
+  border: none;
 }
 .rating-choices {
   display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
   align-items: center;
-  margin-top: 7px;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.rating-choices b {
+  font-size: 0.88rem;
+  margin-right: 0.35rem;
 }
 .rating-choices button {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
+  width: 34px;
+  height: 40px;
+  cursor: pointer;
   border-radius: 8px;
-  color: color-mix(in srgb, var(--color-base-content) 40%, transparent);
   transition:
-    color 0.15s,
-    background 0.15s;
+    color 0.16s,
+    background 0.16s;
 }
-.rating-choices button.star-selected {
-  color: var(--color-primary);
+.rating-choices .star-selected {
+  color: var(--color-warning);
 }
-.star-selected :deep(svg) {
-  fill: color-mix(in srgb, var(--color-primary) 20%, transparent);
+.star-selected :deep(svg),
+.comment-published-rating :deep(svg) {
+  fill: currentColor;
 }
 .rating-choices button:hover:not(:disabled) {
-  background: var(--color-secondary);
-  color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 .rating-choices .rating-clear {
   width: auto;
-  padding: 0 10px;
+  padding: 0 9px;
+  font-size: 0.82rem;
   color: var(--color-primary);
-  font-size: 0.6875rem;
 }
 .rating-clear:disabled {
-  opacity: 0.4;
+  color: inherit;
+  opacity: 0.66;
+  cursor: default;
 }
 .comment-rating p {
-  font-size: 0.6875rem;
-  color: color-mix(in srgb, var(--color-base-content) 60%, transparent);
-  margin: 5px 0;
-  line-height: 1.7;
+  font-size: 0.75rem;
+  opacity: 0.76;
+  margin-top: 4px;
+  line-height: 1.55;
 }
-.comment-composer > .textarea,
 .community-dialog .textarea,
 .community-dialog .select {
   width: 100%;
   background: var(--color-base-200);
   border-color: var(--color-base-300);
   color: var(--color-base-content);
-  font-size: 0.8125rem;
-  line-height: 1.8;
+  font-size: 1rem;
+  line-height: 1.6;
 }
 .comment-composer > .textarea {
+  display: block;
+  width: 100%;
   resize: vertical;
-  min-height: 110px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  min-height: 5em;
   max-height: 400px;
+  margin: 0.6rem 0;
+  padding: 0.4em 0.2em;
+  line-height: 1.6;
+  font-size: 1rem;
+}
+.comment-composer > .textarea:focus {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+  outline-offset: 2px;
 }
 .composer-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin-top: 12px;
+  gap: 0.6rem 1rem;
+  flex-wrap: wrap;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--color-base-300);
 }
-.composer-footer > span {
-  font-size: 0.6875rem;
-  color: color-mix(in srgb, var(--color-base-content) 55%, transparent);
+.composer-footer > :last-child {
+  margin-inline-start: auto;
 }
-.composer-footer > span.comment-too-long,
+.composer-person small.comment-too-long,
 .community-error {
   color: var(--color-error);
 }
@@ -820,99 +996,113 @@ async function confirmDialog() {
   width: 28px;
   height: 28px;
 }
-.comment-list {
-  border: 1px solid var(--color-base-300);
-  border-radius: 15px;
-  background: var(--color-base-100);
-  overflow: hidden;
-}
 .comment-list[aria-busy='true'] {
-  opacity: 0.6;
+  opacity: 0.64;
+}
+.comment-list {
+  --comment-inset: 3.25rem;
+  --quiet: color-mix(in srgb, var(--color-base-content) 72%, transparent);
 }
 .comment-item {
-  padding: 22px 24px;
-  border-bottom: 1px solid var(--color-base-300);
+  padding: 1.15rem 0.25rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-base-content) 16%, transparent);
   animation: comment-arrive 0.2s ease-out both;
 }
 .comment-item:last-child {
-  border-bottom: 0;
+  border: 0;
 }
-.comment-item > header {
+.comment-item > header,
+.comment-author,
+.comment-person,
+.comment-item > footer,
+.comment-item > footer button,
+.comment-quote,
+.comment-published-rating {
   display: flex;
   align-items: center;
+  gap: 0.65rem;
+}
+.comment-item > header {
   justify-content: space-between;
-  gap: 12px;
+  gap: 0.4rem 0.85rem;
+  flex-wrap: wrap;
+}
+.comment-author,
+.comment-person {
+  min-width: 0;
+}
+.comment-author {
+  flex: 1 1 auto;
+  max-width: 100%;
+  column-gap: 0.75rem;
 }
 .comment-person {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  font-size: 0.8125rem;
+  gap: 0.75rem;
 }
 .comment-person b {
+  font-size: 1rem;
   overflow-wrap: anywhere;
+}
+.comment-person :deep(.public-avatar) {
+  flex-shrink: 0;
 }
 a.comment-person:hover {
   color: var(--color-primary);
 }
 .comment-item time {
-  flex-shrink: 0;
-  color: color-mix(in srgb, var(--color-base-content) 50%, transparent);
-  font-size: 0.625rem;
+  font-size: 0.8rem;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+.comment-item:not(.comment-deleted) > :is(p, footer) {
+  margin-inline-start: var(--comment-inset);
 }
 .comment-body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 0.8125rem;
-  line-height: 1.9;
-  margin: 14px 0 16px;
+  font-size: 0.96rem;
+  line-height: 1.8;
+  margin-block: 0.38rem 0.25rem;
 }
 .comment-item > footer {
-  display: flex;
-  align-items: center;
-  gap: 17px;
-  font-size: 0.6875rem;
-  color: color-mix(in srgb, var(--color-base-content) 57%, transparent);
+  flex-wrap: wrap;
+  gap: 0.25rem 1.2rem;
+  font-size: 0.83rem;
+  color: var(--quiet);
+}
+.comment-item > footer:empty {
+  display: none;
 }
 .comment-item > footer button {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 32px;
+  cursor: pointer;
+  gap: 6px;
+  min-height: 34px;
 }
 .comment-item > footer button:hover:not(:disabled) {
   color: var(--color-primary);
 }
 .comment-item > footer button:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
 }
 .comment-quote {
-  display: flex;
   align-items: start;
   gap: 6px;
-  border-left: 2px solid var(--color-base-300);
-  padding: 6px 10px;
-  margin: 12px 0 0;
-  font-size: 0.6875rem;
-  color: color-mix(in srgb, var(--color-base-content) 55%, transparent);
-  line-height: 1.8;
+  border-inline-start: 3px solid var(--color-primary);
+  padding: 0.12rem 0.7rem;
+  margin-block: 0.35rem 0.6rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--quiet);
   overflow-wrap: anywhere;
 }
 .comment-quote svg {
-  flex-shrink: 0;
-  margin-top: 3px;
+  flex: none;
+  margin-top: 4px;
 }
 .comment-published-rating {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin: 12px 0 0;
-  color: var(--color-primary);
-}
-.comment-published-rating small {
-  font-size: 0.625rem;
-  margin-left: 5px;
+  gap: 0.18rem;
+  margin-block: 0.05rem 0.35rem;
+  color: var(--color-warning);
 }
 .comment-deleted {
   display: flex;
@@ -1010,54 +1200,6 @@ a.comment-person:hover {
   gap: 10px;
   margin-top: 22px;
 }
-.tablet-layout .composer-person {
-  flex-wrap: wrap;
-  overflow-wrap: anywhere;
-}
-.tablet-layout .comment-composer > .textarea {
-  font-size: 1rem;
-  min-width: 0;
-}
-.tablet-layout .rating-choices button:not(.rating-clear),
-.tablet-layout .composer-reply button {
-  width: 44px;
-  height: 44px;
-}
-.tablet-layout .rating-clear,
-.tablet-layout .comment-person,
-.tablet-layout .comment-item > footer button {
-  min-height: 44px;
-}
-.tablet-layout .comment-person,
-.tablet-layout .comment-body {
-  font-size: 0.9375rem;
-}
-.tablet-layout .comment-body {
-  margin-block: 8px;
-}
-.tablet-layout .comment-item time,
-.tablet-layout .comment-item > footer {
-  font-size: 0.75rem;
-}
-.tablet-layout .comment-item > footer {
-  flex-wrap: wrap;
-}
-/* Replies omit the rating field and keep the full text column. */
-@container chart-community (min-width: 760px) {
-  .comment-composer:has(.comment-rating) {
-    display: grid;
-    grid-template-columns: minmax(324px, 36%) minmax(0, 1fr);
-    column-gap: 24px;
-  }
-  .composer-person,
-  .composer-footer {
-    grid-column: 1 / -1;
-  }
-  .comment-rating {
-    min-width: 0;
-    margin-bottom: 0;
-  }
-}
 @keyframes comment-arrive {
   from {
     opacity: 0;
@@ -1068,48 +1210,83 @@ a.comment-person:hover {
     transform: translateY(0);
   }
 }
-@media (max-width: 650px) {
+@container chart-community (max-width: 590px) {
   .community-heading h2 {
-    font-size: 1.125rem;
+    font-size: 1.18rem;
   }
   .community-feedback {
     width: 100%;
     justify-content: space-between;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .community-reactions .btn {
+    min-width: 48px;
+    padding-inline: 0.55rem;
   }
   .community-score {
+    gap: 0.35rem;
     flex-wrap: wrap;
-    gap: 6px;
   }
   .community-score span {
-    font-size: 0.75rem;
+    font-size: 0.78rem;
   }
   .comment-composer,
   .community-guest {
-    padding: 17px;
+    padding: 1rem;
   }
   .community-guest {
     flex-wrap: wrap;
   }
   .community-guest > .btn {
-    margin-left: 38px;
-    max-width: calc(100% - 38px);
+    margin-left: auto;
+    max-width: 100%;
   }
-  .composer-person small {
+  .rating-choices button {
+    min-height: 42px;
+    width: clamp(32px, 9cqi, 40px);
+  }
+  .rating-choices b {
     display: none;
   }
+  .rating-choices .rating-clear {
+    font-size: 0.76rem;
+    padding-inline: 0.3rem;
+  }
   .comment-item {
-    padding: 18px 17px;
+    padding: 0.9rem 0;
   }
   .comment-item > header {
     align-items: start;
     flex-direction: column;
-    gap: 8px;
+    gap: 0;
   }
   .comment-item time {
-    margin-left: 44px;
+    margin-inline-start: var(--comment-inset);
+    font-size: 0.75rem;
+  }
+  .comment-item > footer button {
+    min-height: 42px;
+  }
+  .comment-published-rating {
+    margin-top: 0.35rem;
+  }
+  .comment-body {
+    font-size: 0.94rem;
   }
   .community-dialog-content {
     padding: 22px;
+  }
+}
+@container chart-community (max-width: 340px) {
+  .comment-item:not(.comment-deleted) > :is(.comment-body, .comment-quote, footer) {
+    margin-inline-start: 0;
+  }
+  .comment-item > header {
+    margin-bottom: 0.55rem;
+  }
+  .composer-footer > :last-child {
+    width: 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

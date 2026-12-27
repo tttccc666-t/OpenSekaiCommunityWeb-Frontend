@@ -6,7 +6,7 @@ import type { SkinId } from './noteSkins';
 // Paired with the two texture sets. Vite emits URLs, not audio in the JS chunk.
 const clips = import.meta.glob<string>('./chartmaker/sound/*/*.mp3', {
   eager: true,
-  query: '?url',
+  query: '?url&no-inline',
   import: 'default',
 });
 export function voiceName(kind: HitKind | 'long', gold: boolean) {
@@ -17,7 +17,7 @@ const banks = new Map<SkinId, { buffers: Map<string, AudioBuffer>; ready: Promis
 function bank(skin: SkinId) {
   return banks.get(skin)?.buffers;
 }
-// Decode only on opening the editor. OfflineAudioContext doesn't reserve the
+// Decode only on opening the editor or a replay. OfflineAudioContext doesn't reserve the
 // sound output, change the play clock, or require a first user gesture.
 export function warmHits(skin: SkinId) {
   const cached = banks.get(skin);
@@ -98,8 +98,13 @@ export function hitSamples(kind: HitKind, gold: boolean, rate: number) {
 
 const cache = new WeakMap<BaseAudioContext, Map<string, AudioBuffer>>();
 
-function sample(ctx: BaseAudioContext, hit: HitCue, skin?: SkinId) {
-  const clip = skin && bank(skin)?.get(voiceName(hit.kind, hit.point.critical));
+export type SoundCue = Pick<HitCue, 'kind' | 'gain'> & {
+  point: { critical: boolean };
+  // MMW's "tap" is the empty-stage sound, not a scored tap.
+  clip?: 'tap' | 'great' | 'good';
+};
+function sample(ctx: BaseAudioContext, hit: SoundCue, skin?: SkinId) {
+  const clip = skin && bank(skin)?.get(hit.clip ?? voiceName(hit.kind, hit.point.critical));
   if (clip) return clip;
   let buffers = cache.get(ctx);
   if (!buffers) cache.set(ctx, (buffers = new Map()));
@@ -121,7 +126,7 @@ export function prepareHits(ctx: BaseAudioContext, hits: HitCue[], skin?: SkinId
 export function playHit(
   ctx: BaseAudioContext,
   bus: GainNode,
-  hit: HitCue,
+  hit: SoundCue,
   when: number,
   skin?: SkinId,
 ) {
@@ -132,6 +137,7 @@ export function playHit(
   node.buffer = sample(ctx, hit, skin);
   node.connect(gain).connect(bus);
   node.start(when);
+  return node;
 }
 
 export function sustainVoices(ctx: AudioContext, bus: GainNode, skin?: SkinId) {

@@ -1,3 +1,4 @@
+import { recordUsage } from '../../lib/toolUsage';
 import { tr } from '../../i18n';
 import { ref, shallowRef, computed, onBeforeUnmount, watch } from 'vue';
 import {
@@ -171,6 +172,7 @@ export function useStudio() {
       signal.throwIfAborted();
       hits.value = attacks;
       if (fit || tempo) {
+        void recordUsage('timing');
         fixed.value = fixedBpm !== null;
         chart.value = {
           ...input,

@@ -58,6 +58,43 @@ function ring(c: Ctx, x: number, w: number, h: number, alpha: number, color: str
   c.stroke();
 }
 
+// Recorded stage touches are already in screen order, even in mirror mode.
+// Merge adjacent lanes before rasterizing: two antialiased edges would
+// otherwise leave a dark seam at the vanishing point.
+export function paintLaneLights(c: Ctx, v: Stage, lights: number[]) {
+  const top = v.top,
+    bottom = Math.min(v.h, v.oy + v.texel * 1176);
+  const x = (lane: number, y: number) =>
+    v.w / 2 + ((lane - 6) * v.unit * (y - v.origin)) / v.height;
+  const fill = c.createLinearGradient(0, top, 0, bottom);
+  const line = (v.hit - top) / (bottom - top);
+  fill.addColorStop(0, '#bbd7ff38');
+  fill.addColorStop(0.54, '#bedaff72');
+  fill.addColorStop(line, '#e2f4ffac');
+  fill.addColorStop(Math.min(1, line + 0.085), '#b0cdff64');
+  fill.addColorStop(1, '#a6bcff00');
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.fillStyle = fill;
+  for (let left = 0; left < 12; ) {
+    const alpha = lights[left];
+    let right = left + 1;
+    while (right < 12 && lights[right] === alpha) right++;
+    if (alpha > 0) {
+      c.globalAlpha = alpha;
+      c.beginPath();
+      c.moveTo(x(left, top), top);
+      c.lineTo(x(right, top), top);
+      c.lineTo(x(right, bottom), bottom);
+      c.lineTo(x(left, bottom), bottom);
+      c.closePath();
+      c.fill();
+    }
+    left = right;
+  }
+  c.restore();
+}
+
 // Draw a single lane wash per track, then the aura, underneath the keys.
 export function underneath(c: Ctx, v: Stage, frame: PreviewFrame, light: boolean) {
   const track = v.row(0),

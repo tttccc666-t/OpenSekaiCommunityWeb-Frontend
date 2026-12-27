@@ -1,3 +1,4 @@
+import { recordUsage } from '../../../../lib/toolUsage';
 import { tr } from '../../../../i18n';
 import type { AgentAttribution } from '../../../catalog/agentCredits';
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -282,6 +283,7 @@ export function useCollaboration(doc: Document) {
         // Old servers close the connection on unknown messages.
         if (frame.views === true) views.enable();
         studio.enabled.value = frame.studio === true && !!doc.studio;
+        if (!sessionId.value) void recordUsage(create ? 'room-create' : 'room-join');
         sessionId.value = epoch = frame.epoch;
         status.value = 'online';
         revision.value = frame.rev;

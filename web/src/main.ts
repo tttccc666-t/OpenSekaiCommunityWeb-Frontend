@@ -121,7 +121,7 @@ const router = createRouter({
     },
     {
       path: '/preview',
-      component: () => import('./features/charts/PreviewPage.vue'),
+      component: () => import('./features/charts/PreviewEntry.vue'),
       meta: { title: '在线预览' },
     },
     {
@@ -195,7 +195,12 @@ const router = createRouter({
 });
 void initLanguage().then(() => {
   watchEffect(() => {
-    document.title = `${tr(String(router.currentRoute.value.meta.title ?? '页面未找到'))} · OpenSekai Community Web`;
+    const route = router.currentRoute.value;
+    const title =
+      route.path === '/preview' && route.query.replay !== undefined
+        ? '回放与复盘'
+        : String(route.meta.title ?? '页面未找到');
+    document.title = `${tr(title)} · OpenSekai Community Web`;
   });
   createApp(App).use(router).mount('#app');
 });

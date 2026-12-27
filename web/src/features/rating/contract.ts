@@ -1,3 +1,4 @@
+import { recordUsage } from '../../lib/toolUsage';
 import { tr } from '../../i18n';
 import { difficulties, type Difficulty } from '../catalog/types';
 import { readJson, requestJson } from '../../lib/http';
@@ -204,5 +205,6 @@ export async function analyzeDraft(
     throw new Error(tr('未收到分析结果，请稍后重试。'));
   const data = parseAnalysis(response.analysis);
   if (data.summary.difficulty !== difficulty) throw new Error(tr('分析难度不匹配，请重新分析。'));
+  if (!signal.aborted) void recordUsage('analysis');
   return data;
 }

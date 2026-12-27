@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { recordUsage } from '../../lib/toolUsage';
 import { tr } from '../../i18n';
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
@@ -40,8 +41,10 @@ async function refresh() {
   try {
     const res = await getAnalysis(props.chartId, props.revision, req.signal);
     if (req.signal.aborted) return;
-    if (res.state === 'ready') analysis.value = res.analysis;
-    else
+    if (res.state === 'ready') {
+      analysis.value = res.analysis;
+      void recordUsage('analysis');
+    } else
       error.value =
         res.state === 'disabled'
           ? '本站尚未启用分析服务。'

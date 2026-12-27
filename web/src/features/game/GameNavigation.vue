@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ReleaseDot from '../community/ReleaseDot.vue';
 import { tr } from '../../i18n';
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -67,7 +68,8 @@ watch(() => route.fullPath, close);
         :class="{ active: active(link, route.path) }"
       >
         <AppIcon class="compact-tab-icon" :name="link.icon" />
-        <span class="game-tab-label">{{ link.label }}</span>
+        <span class="game-tab-label">{{ link.label }}</span
+        ><ReleaseDot v-if="link.to === '/announcements'" />
         <span v-if="link.to === '/'" class="game-tab-short">{{ tr('广场') }}</span>
       </RouterLink>
     </nav>
@@ -103,7 +105,10 @@ watch(() => route.fullPath, close);
           }"
           @click="close"
         >
-          <span>{{ tile.to === '/following' ? tr('关注的谱师') : tile.label }}</span>
+          <span
+            >{{ tile.to === '/following' ? tr('关注的谱师') : tile.label
+            }}<ReleaseDot v-if="tile.to === '/announcements'"
+          /></span>
           <b v-if="tile.to === '/account' || tile.to === '/login'" aria-hidden="true">{{
             user ? 'PROFILE' : 'LOGIN'
           }}</b>

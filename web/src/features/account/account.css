@@ -328,6 +328,13 @@
 .account-identity-copy {
   min-width: 0;
 }
+.score-target {
+  scroll-margin-top: 6rem;
+}
+.score-target:focus {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 62%, transparent);
+  outline-offset: 3px;
+}
 .account-identity-copy h2 {
   overflow-wrap: anywhere;
   font-size: 1.75rem;

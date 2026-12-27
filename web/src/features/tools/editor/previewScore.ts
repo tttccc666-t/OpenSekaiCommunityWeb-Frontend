@@ -292,7 +292,10 @@ export function previewScore(chart: EditorChart, speed: number) {
       since: time - last,
     };
   }
-  return { at, maxTicks, scrollRatio };
+  return { at, maxTicks, scrollRatio, keys };
 }
 
-export type PreviewFrame = ReturnType<ReturnType<typeof previewScore>['at']>;
+export type PreviewFrame = ReturnType<ReturnType<typeof previewScore>['at']> & {
+  laneLights?: number[];
+  held?: (head: TimedPoint) => boolean;
+};

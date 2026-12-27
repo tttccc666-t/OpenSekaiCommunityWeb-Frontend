@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ReleaseDot from './features/community/ReleaseDot.vue';
 import { tr } from './i18n';
 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -108,7 +109,15 @@ function closeNavigation(event: MouseEvent) {
   if (event.target instanceof Element && event.target.closest('a')) opened.value = false;
 }
 const route = useRoute();
-const campaign = computed(() => route.path === '/event');
+const reviewing = computed(() => route.path === '/preview' && route.query.replay !== undefined);
+const campaign = computed(() => route.path === '/event' || reviewing.value);
+watch(
+  reviewing,
+  (active) => {
+    if (active) audio.close();
+  },
+  { immediate: true },
+);
 watch(
   () => route.fullPath,
   () => {
@@ -244,8 +253,9 @@ const groups = computed(() =>
             class="navigation-link"
             :to="link.to"
             :class="{ selected: active(link, route.path) }"
-            ><AppIcon :name="link.icon" />{{ link.label }}</RouterLink
-          >
+            ><AppIcon :name="link.icon" />{{ link.label
+            }}<ReleaseDot v-if="link.to === '/announcements'"
+          /></RouterLink>
         </nav>
       </div>
       <RouterLink
@@ -293,7 +303,9 @@ const groups = computed(() =>
   <div
     :class="
       campaign
-        ? 'event-site'
+        ? reviewing
+          ? 'replay-site'
+          : 'event-site'
         : { 'app-main': true, 'game-main': theme === 'game', 'tablet-layout': tablet }
     "
     :data-theme="campaign ? 'ojsk-dark' : undefined"
@@ -319,6 +331,7 @@ const groups = computed(() =>
     </footer>
   </div>
   <PreviewDock
+    v-if="!reviewing"
     :class="{ 'on-campaign': campaign }"
     :tablet="!campaign && tablet"
     :inert="opened || undefined"
@@ -350,5 +363,16 @@ html:has(.event-site) {
 }
 .event-site main#main {
   max-width: none;
+}
+.replay-site {
+  position: relative;
+  background: #10101c;
+  min-height: 100dvh;
+  color: #f8f6ff;
+}
+.replay-site main#main {
+  max-width: none;
+  padding: 0;
+  margin: 0;
 }
 </style>

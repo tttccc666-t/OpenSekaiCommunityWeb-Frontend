@@ -1,3 +1,5 @@
+import { validPlayerRating } from '../sonolus/scores';
+import { isAttachment, type Attachment } from '../sonolus/replay/contract';
 import { tr } from '../../i18n';
 export interface InteractionStats {
   likes: number;
@@ -16,6 +18,7 @@ export interface CommentAuthor {
   username: string;
   avatarUrl: string | null;
   verificationType: '' | 'yellow' | 'blue';
+  playerRating?: number;
   artistUrl: string | null;
 }
 export interface CommentItem {
@@ -26,6 +29,7 @@ export interface CommentItem {
   createdAt: string;
   rating: number | null;
   author: CommentAuthor | null;
+  score?: Attachment;
   canDelete: boolean;
   canReport: boolean;
   reported: boolean;
@@ -131,7 +135,9 @@ function comment(value: unknown): CommentItem {
       'canReport',
       'reported',
       'replyTo',
+      ...('score' in value ? ['score'] : []),
     ]) ||
+    ('score' in value && (value.status !== 'visible' || !isAttachment(value.score))) ||
     !id(value.id) ||
     !nullableId(value.parentId) ||
     value.parentId === value.id ||
@@ -148,7 +154,15 @@ function comment(value: unknown): CommentItem {
     const author = value.author;
     if (
       !object(author) ||
-      !exact(author, ['id', 'username', 'avatarUrl', 'verificationType', 'artistUrl']) ||
+      !exact(author, [
+        'id',
+        'username',
+        'avatarUrl',
+        'verificationType',
+        'artistUrl',
+        ...('playerRating' in author ? ['playerRating'] : []),
+      ]) ||
+      ('playerRating' in author && !validPlayerRating(author.playerRating)) ||
       !id(author.id) ||
       !text(author.username, 128) ||
       !author.username.trim() ||

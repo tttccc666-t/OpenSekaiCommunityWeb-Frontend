@@ -5,7 +5,7 @@ import { tr } from '../../../i18n';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type { EditorChart } from './model';
 import { useNoteSkin, type SkinId } from './noteSkins';
-import { previewScore, clamp } from './previewScore';
+import { previewScore, clamp, type PreviewFrame, type Key } from './previewScore';
 import { paintStage, stage } from './stage';
 import { paintFrame } from './playfield';
 
@@ -17,6 +17,7 @@ import { createMesh } from './previewMesh';
 import type { HandHints } from './handHints';
 const props = defineProps<{
   chart: EditorChart;
+  replay?: (frame: PreviewFrame, keys: Key[]) => PreviewFrame;
   hints?: HandHints;
   time: number;
   tick: number;
@@ -26,7 +27,7 @@ const props = defineProps<{
   showCombo: boolean;
   showPerfect: boolean;
   laneCover: number;
-  cover?: File;
+  cover?: File | string;
   simultaneous: boolean;
   effects: boolean;
   simpleEffects: boolean;
@@ -56,6 +57,7 @@ const emit = defineEmits<{
 // Desktop wheel = half a beat. Trackpads and touch can scrub at sub-grid
 // precision without snapping, stopping playback or making the chart dirty.
 function wheel(e: WheelEvent) {
+  if (props.replay) return;
   if ((e.target as Element).closest('.preview-transport')) return;
   if (props.playing || e.ctrlKey || e.metaKey || !e.deltaY || drag) return;
   e.preventDefault();
@@ -65,6 +67,7 @@ function wheel(e: WheelEvent) {
 let drag: { id: number; y: number; tick: number; scale: number } | undefined;
 function beginDrag(e: PointerEvent) {
   if (
+    props.replay ||
     props.playing ||
     e.button !== 0 ||
     (e.target as Element).closest('button,input,select,.preview-transport')
@@ -97,6 +100,10 @@ const back = ref('');
 watch(
   () => props.cover,
   (file, _last, cleanup) => {
+    if (typeof file === 'string') {
+      back.value = file;
+      return;
+    }
     const url = file ? URL.createObjectURL(file) : '';
     back.value = url;
     if (url) cleanup(() => URL.revokeObjectURL(url));
@@ -106,7 +113,10 @@ watch(
 
 const skin = useNoteSkin(() => props.skin, paint);
 const score = computed(() => previewScore(props.chart, props.speed));
-const frame = computed(() => score.value.at(props.time));
+const frame = computed(() => {
+  const current = score.value.at(props.time);
+  return props.replay ? props.replay(current, score.value.keys) : current;
+});
 const size = shallowRef({ w: 0, h: 0, scale: 1 });
 const view = computed(() => stage(size.value.w, size.value.h, props.mirror));
 const limited = ref(false);
@@ -151,8 +161,9 @@ function paint() {
     mesh: mesh.device,
     get,
     simultaneous: props.simultaneous,
-    effects: animated.value && props.playing,
+    effects: animated.value && (props.playing || !!props.replay),
     simpleEffects: props.simpleEffects,
+    reducedMotion: limited.value,
     hold: props.holdAnimation && !limited.value,
     flick: props.flickAnimation && !limited.value,
     guideAlpha: props.guideAlpha,
@@ -191,6 +202,7 @@ watch(
     view,
     frame,
     animated,
+    limited,
     hud,
     () => props.hints,
     () => props.simultaneous,
@@ -234,7 +246,7 @@ const pauseStyle = computed(() => {
 });
 </script>
 <template>
-  <div class="pulse-preview" :class="{ scrubbable: !playing }" @wheel="wheel">
+  <div class="pulse-preview" :class="{ scrubbable: !playing && !replay }" @wheel="wheel">
     <div
       class="stage-panel"
       @pointerdown="beginDrag"
@@ -250,6 +262,7 @@ const pauseStyle = computed(() => {
         hidden
         class="pulse-jacket"
         :src="back"
+        referrerpolicy="no-referrer"
         alt=""
         draggable="false"
         @load="paintBase"
@@ -306,6 +319,7 @@ const pauseStyle = computed(() => {
       </div>
     </div>
     <div
+      v-if="!replay"
       class="timeline-scroll"
       role="slider"
       tabindex="0"

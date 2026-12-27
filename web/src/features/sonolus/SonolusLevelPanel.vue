@@ -166,6 +166,7 @@ async function act(command: 'grant' | 'revoke' | 'refresh') {
 .sonolus-level,
 .level-code {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.8rem;
   min-width: 0;
 }
@@ -181,6 +182,7 @@ async function act(command: 'grant' | 'revoke' | 'refresh') {
 }
 .level-choices {
   display: flex;
+  min-width: 0;
   flex-wrap: wrap;
   gap: 0.4rem;
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UsageDashboard from './UsageDashboard.vue';
 import { tr } from '../../i18n';
 
 import { levelLabel } from '../catalog/types';
@@ -44,6 +45,7 @@ const account = useAccount(),
   route = useRoute(),
   router = useRouter();
 const tab = computed(() => (isAdminTab(route.query.tab) ? route.query.tab : 'users'));
+const showUsage = computed(() => route.query.tab === 'usage');
 const tabBar = ref<HTMLElement>();
 // Reveal the selected tab on a narrow deep link, without scrolling the page.
 watch(
@@ -115,6 +117,7 @@ const canAccess = computed(
   () => account.session.value?.user?.isAdmin || account.session.value?.user?.isOwner,
 );
 function load() {
+  if (showUsage.value) return;
   return api.load(
     tab.value,
     String(route.query.q ?? ''),
@@ -193,6 +196,11 @@ onMounted(async () => {
         <p class="admin-muted">{{ tr('审核与社区管理。') }}</p>
       </div>
       <div v-if="canAccess" class="admin-action-wrap">
+        <UiLink :to="showUsage ? '/admin' : '/admin?tab=usage'" class="btn btn-outline">
+          <AppIcon :name="showUsage ? 'chevron-left' : 'performance'" />{{
+            showUsage ? tr('返回管理后台') : tr('使用统计')
+          }}</UiLink
+        >
         <UiLink to="/admin-events" class="btn btn-outline"
           ><AppIcon name="trophy" />{{ tr('活动评审') }}<PendingDot :count="badges.events"
         /></UiLink>
@@ -220,6 +228,7 @@ onMounted(async () => {
         >{{ tr('登录社区') }}</UiLink
       >
     </div>
+    <UsageDashboard v-else-if="showUsage" :key="account.session.value?.user?.id" />
     <template v-else>
       <div v-glass-panel class="admin-workspace">
         <nav ref="tabBar" class="admin-tabs" :aria-label="tr('管理类别')">

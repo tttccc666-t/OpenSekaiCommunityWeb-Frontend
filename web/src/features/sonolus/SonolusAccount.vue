@@ -8,6 +8,7 @@ import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 import { useAccount } from '../account/useAccount';
 import SonolusCode from './SonolusCode.vue';
+import ScorePanel from './ScorePanel.vue';
 import {
   changeLink,
   linkError,
@@ -18,6 +19,7 @@ import {
 } from './contract';
 
 const props = defineProps<{ login?: boolean; disabled?: boolean }>();
+const emit = defineEmits<{ rating: [value: number | null] }>();
 const account = useAccount();
 const panel = ref<HTMLElement>();
 const showCode = ref(true);
@@ -99,6 +101,7 @@ function change(action: 'start' | 'cancel' | 'confirm' | 'unlink') {
     promptUnlink.value = false;
     if (action === 'cancel') return;
     if ((action === 'confirm' ? data.authenticated : data.unlinked) !== true) throw Error();
+    emit('rating', null);
     await account.refresh();
     if (!owner.signal.aborted && !props.login) {
       await refresh();
@@ -124,7 +127,10 @@ onBeforeUnmount(() => {
           <b>{{ status.linked.name }}</b> #{{ status.linked.handle }} ·
           {{ status.linked.expired ? tr('需重新关联') : tr('已关联') }}
         </p>
-        <p v-else>{{ tr('关联后可用 Sonolus 登录，点赞、关注和讨论与社区同步。') }}</p>
+        <p v-else>
+          {{ tr('关联后可用 Sonolus 登录，点赞、关注和讨论与社区同步。') }}
+          {{ tr('通过「回放 → 创建」提交成绩，即可查看 Rating、B30 和 B50。') }}
+        </p>
       </div>
     </div>
     <template v-if="status">
@@ -239,6 +245,11 @@ onBeforeUnmount(() => {
       <p v-if="!login" class="server-address">
         {{ tr('服务器地址') }} <code>{{ status.origin }}</code>
       </p>
+      <ScorePanel
+        v-if="!login && status.linked && !status.linked.expired"
+        :key="status.linked.handle"
+        @rating="emit('rating', $event)"
+      />
     </template>
     <p v-if="error" role="alert" class="account-error">{{ error }}</p>
     <UiButton v-if="error && !status" type="button" class="btn btn-ghost" @click="run(refresh)">{{

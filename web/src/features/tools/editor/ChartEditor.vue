@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { recordUsage } from '../../../lib/toolUsage';
 import { locale, tr } from '../../../i18n';
 
 import './editor.css';
@@ -1010,6 +1011,7 @@ function download(format: Format) {
   try {
     const filename = title.value.replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
     save(serialize(chart.value, format), filename + '.' + format);
+    void recordUsage('export');
     if (format === 'pjsk.json') saved.value = chart.value;
     exportOpen.value = false;
     report(tr('已生成') + ' ' + filename + '.' + format + tr('，音频需单独保留。'));

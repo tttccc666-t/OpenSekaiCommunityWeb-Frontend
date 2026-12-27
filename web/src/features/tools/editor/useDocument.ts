@@ -1,3 +1,4 @@
+import { recordUsage } from '../../../lib/toolUsage';
 import { tr } from '../../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import { shallowRef, computed } from 'vue';
@@ -21,6 +22,7 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
     return chart.value.notes.filter((n) => set.has(n.id));
   });
   const saved = shallowRef(initial);
+  let edited = false;
   const dirty = computed(() => chart.value !== saved.value);
   const past = shallowRef<Undo[]>([]);
   const future = shallowRef<Undo[]>([]);
@@ -33,6 +35,7 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
   function replace(value: EditorChart) {
     restore({ chart: value, ids: [] });
     saved.value = value;
+    edited = false;
     past.value = [];
     future.value = [];
     clips.value = [];
@@ -70,6 +73,10 @@ export function useDocument(initial: EditorChart, report: (e: unknown) => void) 
     past.value = [...past.value, { ...current(), against: value }].slice(-cap);
     future.value = [];
     restore({ chart: value, ids: selection });
+    if (!edited) {
+      edited = true;
+      void recordUsage('editor');
+    }
   }
   function properties(value: EditorChart) {
     try {

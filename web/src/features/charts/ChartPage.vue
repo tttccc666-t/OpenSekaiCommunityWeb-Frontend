@@ -333,7 +333,11 @@ watch(
             />
           </div>
         </aside>
-        <ChartCommunity :key="chart.id" :chart-id="chart.id" />
+        <ChartCommunity
+          :key="chart.id"
+          :chart-id="chart.id"
+          :has-board="detail.sonolus?.state === 'ready'"
+        />
       </div>
     </article>
   </template>

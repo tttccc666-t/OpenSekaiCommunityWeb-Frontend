@@ -1,4 +1,5 @@
 import { tr } from '../../i18n';
+import { validPlayerRating } from '../sonolus/scores';
 import { parseCatalogPage } from '../catalog/contract';
 import type { ArtistPageData, ArtistsPageData, PublicArtist } from './types';
 
@@ -17,6 +18,7 @@ export function parsePublicArtist(value: unknown): PublicArtist {
     !object(value) ||
     !integer(value.id, 1) ||
     !integer(value.chartCount) ||
+    ('playerRating' in value && !validPlayerRating(value.playerRating)) ||
     !integer(value.followersCount) ||
     !['username', 'bio', 'verificationType', 'verificationDescription', 'createdAt'].every((key) =>
       string(value[key]),

@@ -91,7 +91,7 @@ export function useInteractions() {
     const data = parseInteractionPage(
       await bounded(signal, () =>
         readJson<unknown>(
-          `/web-api/interactions.php?chart_id=${id}&page=${page}&per_page=15`,
+          `/web-api/interactions.php?chart_id=${id}&page=${page}&per_page=15&player_rating=1&score_card=1`,
           signal,
         ),
       ),

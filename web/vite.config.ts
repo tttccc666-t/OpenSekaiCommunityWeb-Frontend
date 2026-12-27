@@ -5,8 +5,8 @@ import vue from '@vitejs/plugin-vue';
 import tailwindcss from '@tailwindcss/vite';
 import { frontendSourcePlugin } from '../scripts/frontend-source.mjs';
 
-// Keep the editable PNGs and Sonolus sources intact. WebP for the large
-// particle sheet is lossless, like the two editor backgrounds.
+// Keep editable PNGs and Sonolus sources intact. Build-only lossless WebP
+// for the two large life counter sprites, particles and editor backgrounds.
 function backgroundAssets(): Plugin {
   return {
     name: 'ojsk-background-assets',
@@ -19,6 +19,8 @@ function backgroundAssets(): Plugin {
         'assets/game/sekai-background',
         'features/tools/editor/chartmaker/editor/stage',
         'features/tools/editor/chartmaker/editor/default',
+        'features/tools/editor/chartmaker/editor/hud/life/digit/s0',
+        'features/tools/editor/chartmaker/editor/hud/life/digit/s1',
         'features/tools/editor/chartmaker/effect/0/tex_note_common_all_v2',
       ];
       const alias = await Promise.all(

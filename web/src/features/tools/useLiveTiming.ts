@@ -1,3 +1,4 @@
+import { recordUsage } from '../../lib/toolUsage';
 import { tr } from '../../i18n';
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, ref, shallowRef, watch, type Ref } from 'vue';
@@ -96,6 +97,7 @@ export function useLiveTiming(
           ? refineGrid(hits.value, seconds, chart)
           : trackLive(hits.value, seconds, chart, reference);
       commit(next, closestBeat(next, at, seconds));
+      if (next.length > 1) void recordUsage('live-timing');
       if (pinned) message.value = tr('已保留手动锁定的拍线，仅重新吸附其余拍线。');
       else if (keep) message.value = tr('已按原谱网格就近匹配起音，拍间变速点保留。');
     } catch (e) {

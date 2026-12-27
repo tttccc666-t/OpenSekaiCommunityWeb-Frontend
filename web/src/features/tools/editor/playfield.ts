@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { particleSheet } from './particleSheet';
-import { underneath, aboveKeys } from './previewEffects';
+import { underneath, aboveKeys, paintLaneLights } from './previewEffects';
 import type { Skin } from './noteSkins';
 import { bend, clamp, mix, type PreviewFrame, type Key, type Trail } from './previewScore';
 import { connection, type Ctx, type Stage } from './stage';
@@ -16,6 +16,7 @@ type Display = {
   simultaneous: boolean;
   effects: boolean;
   simpleEffects: boolean;
+  reducedMotion?: boolean;
   flick: boolean;
   hold: boolean;
   holdAlpha: number;
@@ -101,7 +102,8 @@ function path(c: Ctx, v: Stage, frame: PreviewFrame, trail: Trail, display: Disp
     }
     c.restore();
   }
-  if (held && normal) return { ...head, ...bend(a, b, progress) };
+  if (held && normal && (!frame.held || frame.held(head)))
+    return { ...head, ...bend(a, b, progress) };
 }
 
 function key(ctx: Ctx, v: Stage, frame: PreviewFrame, display: Display, k: Key) {
@@ -142,6 +144,7 @@ export function paintFrame(ctx: Ctx, v: Stage, frame: PreviewFrame, display: Dis
     ctx.rect(0, bottom, v.w, v.h - bottom);
     ctx.clip();
   }
+  if (frame.laneLights && !display.reducedMotion) paintLaneLights(ctx, v, frame.laneLights);
   if (display.simultaneous) {
     for (const chord of frame.chords) {
       const row = v.row(frame.distance(chord.p), chord.p.speed < 0);

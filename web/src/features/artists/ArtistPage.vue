@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlayerRating from '../../components/PlayerRating.vue';
 import { tr } from '../../i18n';
 
 import UiButton from '../../components/UiButton.vue';
@@ -128,7 +129,9 @@ watch(
             :size="88"
           />
           <div class="artist-profile-name">
-            <h1 id="artist-name">{{ artist.username }}</h1>
+            <h1 id="artist-name">
+              {{ artist.username }} <PlayerRating :rating="artist.playerRating" />
+            </h1>
             <FollowArtistButton :artist-id="artist.id" @updated="followersOverride = $event" />
             <p v-if="verificationLabel" class="artist-profile-verification">
               {{ verificationLabel

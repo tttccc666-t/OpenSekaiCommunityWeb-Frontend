@@ -93,6 +93,9 @@ const PREVIEW_BASE = [
 PREVIEW_BASE.push('editor/timeline_tools','effect/0/tex_note_common_all_v2');
 export const PREVIEW_TEXTURES = PREVIEW_BASE.map((name) => EDITOR + 'chartmaker/' + name + '.png');
 export const PREVIEW_SOUNDS = ['01','02'].flatMap(n => ['perfect','critical','flick','flick_critical','connect','connect_critical','long','long_critical','trace','trace_critical'].map(voice=>EDITOR + 'chartmaker/sound/'+n+'/se_live_'+voice+'.mp3'));
+export const REPLAY_SOUNDS = ['tap', 'great', 'good'].map(
+  voice => EDITOR + 'chartmaker/sound/01/se_live_' + voice + '.mp3',
+);
 const EDITOR_ASSETS = new Set([
   ...PREVIEW_TEXTURES,
   ...PREVIEW_SOUNDS,
@@ -204,7 +207,8 @@ export function allowedFrontendInput(name) {
     name === TIMING + 'NOTICE.txt' ||
     name === GAME_BACKGROUND ||
     name === EVENT_BANNER ||
-    EDITOR_ASSETS.has(name)
+    EDITOR_ASSETS.has(name) ||
+    REPLAY_SOUNDS.includes(name)
   )
     return true;
   if (name.startsWith(VENDOR)) {
@@ -372,6 +376,8 @@ function validateFrontendInputs(records) {
     GAME_BACKGROUND,
     ...(byName.has('web/src/features/community/EventBanner.vue') ? [EVENT_BANNER] : []),
     ...(byName.has(EDITOR + 'noteSkins.ts') ? EDITOR_ASSETS : []),
+    ...(byName.has('web/src/features/sonolus/replay/sound.ts') ||
+    REPLAY_SOUNDS.some((name) => byName.has(name)) ? REPLAY_SOUNDS : []),
     'web/public/favicon.svg',
     ...[...VENDOR_TEXT, ...RENDERER_SKINS].map((tail) => VENDOR + tail),
   ]) {

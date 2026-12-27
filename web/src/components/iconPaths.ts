@@ -19,6 +19,7 @@ export const iconPaths: Record<string, string> = {
   metronome: 'M3 20h18L16 4H8Zm9-4 8-12M8 16h8',
   beat: 'M12 2v4 M12 18v4 M2 12h4 M18 12h4 M20 12a8 8 0 1 0-16 0 8 8 0 0 0 16 0',
   flag: 'M5 21V4q3-2 7 0t8 0v10q-4 2-8 0t-7 0',
+  performance: 'M5 20v-5m7 5V9m7 11V3',
   send: 'm3 3 19 9-19 9 3-9-3-9Z M6 12h16',
   edit: 'm15 4 5 5 M4 20l5-1L20 8a3.54 3.54 0 0 0-5-5L4 14v6Z',
   move: 'M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4M17 8l4 4-4 4',

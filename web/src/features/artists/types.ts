@@ -1,6 +1,7 @@
 import type { CatalogPage } from '../catalog/types';
 
 export interface PublicArtist {
+  playerRating?: number;
   id: number;
   username: string;
   avatarUrl: string;

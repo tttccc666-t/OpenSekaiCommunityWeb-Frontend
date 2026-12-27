@@ -78,6 +78,16 @@ const ChartEditor = defineAsyncComponent(() => import('./editor/ChartEditor.vue'
 const router = useRouter();
 const route = useRoute();
 const editorOpen = computed(() => route.query.editor === '1');
+watch(
+  () => route.query.tab,
+  (tab) => {
+    if (!editorOpen.value && tab === 'analysis') {
+      pause();
+      ratingOpen.value = true;
+    }
+  },
+  { immediate: true },
+);
 const sourceId = computed(() => chartIdFromQuery(route.query.chart) ?? undefined);
 const invitation = ref<Invitation>();
 watch(

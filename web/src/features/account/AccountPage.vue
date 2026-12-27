@@ -5,7 +5,8 @@ import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import PlayerRating from '../../components/PlayerRating.vue';
 import { useRouter } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
 import PageArtwork from '../../components/PageArtwork.vue';
@@ -22,6 +23,23 @@ const { session, pending, busy, error } = account;
 const user = computed(() => session.value?.user);
 const resetProblem = computed(() => (user.value ? mailboxProblem(user.value.email, 'reset') : ''));
 const router = useRouter();
+const playerRating = ref<number | null>(null);
+const sonolusPanel = ref<HTMLElement>();
+function jumpToScores() {
+  sonolusPanel.value?.scrollIntoView?.({ block: 'start' });
+  sonolusPanel.value?.focus({ preventScroll: true });
+}
+watch(
+  [sonolusPanel, () => router.currentRoute.value.hash],
+  ([panel, hash]) => {
+    if (panel && hash === '#sonolus') jumpToScores();
+  },
+  { flush: 'post' },
+);
+watch(
+  () => user.value?.id,
+  () => (playerRating.value = null),
+);
 const confirmLogout = ref(false);
 const owner = new AbortController();
 async function logout() {
@@ -59,7 +77,7 @@ onBeforeUnmount(() => owner.abort());
     <section v-if="user" class="account-identity">
       <PublicAvatar :url="user.avatarUrl ?? ''" :name="user.username" :size="76" />
       <div class="account-identity-copy">
-        <h2>{{ user.username }}</h2>
+        <h2>{{ user.username }} <PlayerRating :rating="playerRating" /></h2>
         <p class="account-muted">{{ user.email }}</p>
       </div>
       <span class="account-status-pill"><AppIcon name="check" :size="15" />{{ tr('已登录') }}</span>
@@ -81,6 +99,14 @@ onBeforeUnmount(() => owner.abort());
             }}
           </p>
           <div class="account-shortcuts">
+            <UiButton
+              v-if="session?.capabilities.sonolus"
+              type="button"
+              class="btn btn-secondary"
+              @click="jumpToScores"
+            >
+              <AppIcon name="sonolus" />{{ tr('我的成绩') }}
+            </UiButton>
             <UiLink v-if="user.artistUrl" :to="`/artist?id=${user.id}`" class="btn btn-secondary"
               ><AppIcon name="external" />{{ tr('我的谱师主页') }}</UiLink
             >
@@ -131,8 +157,15 @@ onBeforeUnmount(() => owner.abort());
           </p>
         </section>
       </div>
-      <section v-if="session?.capabilities.sonolus" v-glass-panel class="account-panel">
-        <SonolusAccount :key="user.id" />
+      <section
+        v-if="session?.capabilities.sonolus"
+        id="sonolus"
+        tabindex="-1"
+        ref="sonolusPanel"
+        v-glass-panel
+        class="account-panel score-target"
+      >
+        <SonolusAccount :key="user.id" @rating="playerRating = $event" />
       </section>
       <section v-glass-panel class="account-panel account-session-actions">
         <div>
