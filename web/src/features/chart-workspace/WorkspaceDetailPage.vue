@@ -17,6 +17,7 @@ import { usePlaybackFocus } from '../../lib/playbackFocus';
 import PreviewButton from '../charts/PreviewButton.vue';
 import { workspaceTrack } from '../charts/previewSession';
 import ConfirmationImage from '../charts/ConfirmationImage.vue';
+import SonolusLevelPanel from '../sonolus/SonolusLevelPanel.vue';
 import { useWorkspaceDetail } from './useWorkspace';
 const account = useAccount(),
   route = useRoute(),
@@ -131,6 +132,22 @@ async function grant(isPreview: boolean) {
       </template>
     </SongHeader>
     <div class="work-body">
+      <SonolusLevelPanel
+        v-if="detail.sonolus && detail.canManage"
+        :key="detail.chartId + ':' + detail.revision"
+        v-glass-panel
+        class="private-panel"
+        :info="detail.sonolus"
+        :id="detail.chartId"
+        :revision="detail.revision"
+        :owner="detail.canManage"
+        @refresh-practice="resource.load(detail.chartId)"
+      />
+      <section v-else-if="detail.sonolusLinkRequired" v-glass-panel class="private-panel">
+        <h2><AppIcon name="sonolus" />Sonolus</h2>
+        <p>{{ tr('关联账号并在 Sonolus 认证后，可在「我的私有谱面」中试玩自己的作品。') }}</p>
+        <UiLink to="/account" class="btn btn-outline">{{ tr('关联账号') }}</UiLink>
+      </section>
       <div class="work-grid">
         <section v-glass-panel class="private-panel">
           <h2><AppIcon name="download" />{{ tr('下载与预览') }}</h2>

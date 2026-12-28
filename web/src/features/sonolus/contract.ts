@@ -1,8 +1,10 @@
 import { tr } from '../../i18n';
 import { postJson, readJson, RequestError } from '../../lib/http';
 
+export type SonolusZone = 'quality' | 'beginner' | 'abstract' | 'private';
 export interface SonolusLevel {
   origin: string;
+  zone?: SonolusZone;
   eligible: boolean;
   state: 'off' | 'queued' | 'failed' | 'ready';
 }
@@ -25,6 +27,11 @@ export function isSonolusLevel(v: unknown): v is SonolusLevel {
   return (
     object(v) &&
     validOrigin(v.origin) &&
+    (v.zone === undefined ||
+      v.zone === 'quality' ||
+      v.zone === 'beginner' ||
+      v.zone === 'abstract' ||
+      v.zone === 'private') &&
     typeof v.eligible === 'boolean' &&
     typeof v.state === 'string' &&
     ['off', 'queued', 'failed', 'ready'].includes(v.state)
@@ -58,8 +65,10 @@ export function parseChallenge(v: unknown, origin: string) {
     throw Error(tr('认证地址无效'));
   return { url: v.url, expires: Number(v.expires) };
 }
-export const sonolusUrl = (origin: string, id?: number) =>
-  'sonolus://' + origin.slice(8) + (id ? '/levels/ojsk-' + id : '');
+export const sonolusUrl = (origin: string, id?: number, zone: SonolusZone = 'quality') =>
+  'sonolus://' +
+  origin.slice(8) +
+  (id ? '/levels/ojsk-' + (zone === 'quality' ? '' : zone + '-') + id : '');
 export const readLink = async (signal: AbortSignal) =>
   parseLink(await readJson('/web-api/social.php?view=sonolus', signal));
 export const changeLink = async (

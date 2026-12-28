@@ -6,6 +6,7 @@ import UiButton from '../../components/UiButton.vue';
 import { vGlassPanel } from '../glass/glassPanel';
 import { readJson, RequestError } from '../../lib/http';
 import { parseUsage } from './usage';
+import { zoneLabels } from '../catalog/types';
 
 const days = ref(7);
 const trend = ref<HTMLElement>();
@@ -26,9 +27,13 @@ const tools = computed(() => ({
   'room-join': tr('加入协作'),
   export: tr('导出谱面'),
 }));
-const max = computed(() => Math.max(1, ...(data.value?.daily.map((d) => d.plays) ?? [])));
-const pct = (n: number) =>
-  data.value?.summary.plays ? ((n * 100) / data.value.summary.plays).toFixed(1) + '%' : '—';
+const series = ref<'plays' | 'uses'>('plays');
+const seriesLabel = computed(() =>
+  series.value === 'plays' ? tr('每日提交') : tr('工具使用次数'),
+);
+const max = computed(() => Math.max(1, ...(data.value?.daily.map((d) => d[series.value]) ?? [])));
+const pct = (n: number, total = data.value?.summary.plays) =>
+  total ? ((n * 100) / total).toFixed(1) + '%' : '—';
 let task: AbortController | undefined;
 async function load(range: number) {
   task?.abort();
@@ -62,7 +67,10 @@ onBeforeUnmount(() => task?.abort());
     <div class="usage-head">
       <div>
         <h2 id="usage-title">{{ tr('使用统计') }}</h2>
-        <p>{{ tr('北京时间 · 仅统计已提交的成绩') }}</p>
+        <p>
+          {{ tr('北京时间') }} · {{ data?.daily[0]?.day
+          }}<template v-if="data && days > 1"> — {{ data.daily.at(-1)?.day }}</template>
+        </p>
       </div>
       <div class="usage-controls">
         <div class="ranges">
@@ -108,6 +116,27 @@ onBeforeUnmount(() => task?.abort());
             <dd>{{ pct(data.summary.ap) }}</dd>
           </div>
         </dl>
+        <dl class="submetrics">
+          <div>
+            <dt>{{ tr('通关率') }}</dt>
+            <dd>{{ pct(data.summary.clears) }}</dd>
+          </div>
+          <div>
+            <dt>{{ tr('涉及谱面') }}</dt>
+            <dd>{{ data.summary.charts }}</dd>
+          </div>
+          <div>
+            <dt>{{ tr('上架区原速通关') }}</dt>
+            <dd>{{ data.summary.standardClears }}</dd>
+          </div>
+          <div>
+            <dt>{{ tr('有效绑定') }}</dt>
+            <dd>
+              {{ data.summary.linked
+              }}<small> · {{ tr('期内绑定') }} {{ data.summary.linkedInRange }}</small>
+            </dd>
+          </div>
+        </dl>
         <p>
           {{
             tr(
@@ -117,20 +146,100 @@ onBeforeUnmount(() => task?.abort());
         </p>
       </div>
       <div class="usage-section">
-        <h3>{{ tr('每日提交') }}</h3>
-        <div ref="trend" class="trend" tabindex="0" role="region" :aria-label="tr('每日提交')">
+        <div class="usage-head">
+          <h3>{{ seriesLabel }}</h3>
+          <div class="ranges">
+            <button type="button" :aria-pressed="series === 'plays'" @click="series = 'plays'">
+              Sonolus
+            </button>
+            <button type="button" :aria-pressed="series === 'uses'" @click="series = 'uses'">
+              {{ tr('创作工具') }}
+            </button>
+          </div>
+        </div>
+        <div
+          ref="trend"
+          class="trend"
+          :class="{ 'tool-trend': series === 'uses' }"
+          tabindex="0"
+          role="region"
+          :aria-label="seriesLabel"
+        >
           <ul>
             <li v-for="d in data.daily" :key="d.day">
               <div class="column">
-                <div :style="{ height: (d.plays * 100) / max + '%' }">
-                  <b>{{ d.plays }}</b>
+                <div :style="{ height: (d[series] * 100) / max + '%' }">
+                  <b>{{ d[series] }}</b>
                 </div>
               </div>
               <time :datetime="d.day">{{ d.day.slice(5) }}</time>
-              <small>{{ tr('{0} 人', d.players) }}</small>
+              <small>{{ tr('{0} 人', series === 'plays' ? d.players : d.users) }}</small>
             </li>
           </ul>
         </div>
+      </div>
+      <div class="usage-section">
+        <h3>{{ tr('Sonolus 分区') }}</h3>
+        <div class="areas">
+          <section v-for="area in data.zones" :key="area.zone" :class="area.zone">
+            <h4>
+              {{ zoneLabels[area.zone] }}
+              <span
+                >{{ tr('可游玩') }} <b>{{ area.ready }}</b></span
+              >
+            </h4>
+            <dl class="area-numbers">
+              <div>
+                <dt>{{ tr('提交') }}</dt>
+                <dd>{{ area.plays }}</dd>
+              </div>
+              <div>
+                <dt>{{ tr('玩家') }}</dt>
+                <dd>{{ area.players }}</dd>
+              </div>
+              <div>
+                <dt>{{ tr('通关率') }}</dt>
+                <dd>{{ pct(area.clears, area.plays) }}</dd>
+              </div>
+            </dl>
+            <dl class="pipeline">
+              <div>
+                <dt>{{ tr('待同步') }}</dt>
+                <dd>{{ area.pending }}</dd>
+              </div>
+              <div :class="{ failed: area.failed > 0 }">
+                <dt>{{ tr('失败') }}</dt>
+                <dd>{{ area.failed }}</dd>
+              </div>
+              <div>
+                <dt>{{ tr('已关闭') }}</dt>
+                <dd>{{ area.off }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+        <p>{{ tr('同步状态为当前快照，成绩按提交时的分区统计。不含私有试玩。') }}</p>
+      </div>
+      <div class="usage-section">
+        <h3>{{ tr('社区动态') }}</h3>
+        <dl class="submetrics">
+          <div>
+            <dt>{{ tr('新增用户') }}</dt>
+            <dd>{{ data.community.signups }}</dd>
+          </div>
+          <div>
+            <dt>{{ tr('公开投稿') }}</dt>
+            <dd>{{ data.community.uploads }}</dd>
+          </div>
+          <div>
+            <dt>{{ tr('投稿人数') }}</dt>
+            <dd>{{ data.community.creators }}</dd>
+          </div>
+          <div>
+            <dt>{{ tr('公开评论') }}</dt>
+            <dd>{{ data.community.comments }}</dd>
+          </div>
+        </dl>
       </div>
       <div class="usage-section usage-columns">
         <div>
@@ -161,6 +270,10 @@ onBeforeUnmount(() => task?.abort());
         </div>
         <div>
           <h3>{{ tr('创作工具') }}</h3>
+          <p class="tool-summary">
+            {{ tr('工具使用次数') }} <b>{{ data.summary.uses }}</b> · {{ tr('登录人数') }}
+            <b>{{ data.summary.users }}</b>
+          </p>
           <table>
             <thead>
               <tr>
@@ -277,6 +390,96 @@ onBeforeUnmount(() => task?.abort());
   line-height: 1.45;
   font-weight: 740;
 }
+.submetrics,
+.areas,
+.area-numbers,
+.pipeline {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.submetrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0.8rem 1rem;
+  background: color-mix(in srgb, var(--color-base-content) 4%, transparent);
+  border-radius: 0.8rem;
+  margin-block: 0.7rem;
+}
+.submetrics dt,
+.submetrics small,
+.area-numbers dt,
+.areas h4 span,
+.pipeline {
+  font-size: 0.82rem;
+  color: var(--subtle);
+  font-weight: 450;
+}
+.submetrics dd,
+.area-numbers dd,
+.areas h4 b {
+  font-size: 1.16rem;
+  font-weight: 700;
+}
+.areas section {
+  --area-color: var(--color-primary);
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--rule);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--area-color) 8%, transparent),
+    transparent
+  );
+  overflow-wrap: anywhere;
+}
+.areas .beginner {
+  --area-color: var(--color-info);
+}
+.areas .abstract {
+  --area-color: var(--color-warning);
+}
+.areas h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.areas h4::before {
+  content: '';
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  background: var(--area-color);
+}
+.areas h4 span {
+  margin-left: auto;
+}
+.areas h4 b,
+.pipeline dd,
+.tool-summary b {
+  color: var(--color-base-content);
+}
+.area-numbers {
+  margin-block: 0.75rem;
+}
+.pipeline {
+  border-top: 1px solid var(--rule);
+  padding-top: 0.65rem;
+}
+.pipeline > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35em;
+  flex-wrap: wrap;
+}
+.pipeline .failed dd {
+  color: var(--color-error);
+  font-weight: 700;
+}
+.tool-trend .column > div {
+  background: var(--color-info);
+}
 .trend {
   overflow-x: auto;
   padding: 0.3rem 0;
@@ -370,12 +573,18 @@ onBeforeUnmount(() => task?.abort());
   color: var(--color-primary);
 }
 @container usage (max-width:760px) {
+  .areas {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .usage-columns {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
 }
 @container usage (max-width:510px) {
+  .submetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .metrics {
     grid-template-columns: 1fr 1fr;
     row-gap: 0.9rem;

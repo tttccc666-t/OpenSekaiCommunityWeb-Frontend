@@ -12,9 +12,11 @@ import { changeLink, linkError, sonolusUrl, type SonolusLevel } from './contract
 import SonolusCode from './SonolusCode.vue';
 
 const props = defineProps<{ id: number; revision: number; info: SonolusLevel; owner: boolean }>();
+const emit = defineEmits<{ refreshPractice: [] }>();
+const practice = computed(() => props.info.zone === 'private');
 const account = useAccount();
 const stage = ref(props.info.state);
-const url = computed(() => sonolusUrl(props.info.origin, props.id));
+const url = computed(() => sonolusUrl(props.info.origin, props.id, props.info.zone));
 const prompt = ref<'grant' | 'revoke' | null>(null),
   qr = ref(false),
   busy = ref(false),
@@ -27,12 +29,15 @@ watch(
     error.value = '';
   },
 );
-watch([() => props.info.state, () => props.id, () => props.revision], ([state]) => {
-  stage.value = state;
-  prompt.value = null;
-  qr.value = false;
-  error.value = '';
-});
+watch(
+  [() => props.info.state, () => props.id, () => props.revision, () => props.info.zone],
+  ([state]) => {
+    stage.value = state;
+    prompt.value = null;
+    qr.value = false;
+    error.value = '';
+  },
+);
 onBeforeUnmount(() => life.abort());
 async function act(command: 'grant' | 'revoke' | 'refresh') {
   const csrf = account.session.value?.csrf;
@@ -42,13 +47,15 @@ async function act(command: 'grant' | 'revoke' | 'refresh') {
   try {
     const fields = { chartId: props.id, revision: props.revision };
     if (command === 'refresh') {
+      if (practice.value) return emit('refreshPractice');
       const result = parseChartDetail(
         await readJson('/web-api/chart.php?id=' + props.id, life.signal),
       );
       if (
         result.chart.id !== props.id ||
         result.detail.revision !== props.revision ||
-        !result.detail.sonolus
+        !result.detail.sonolus ||
+        result.detail.sonolus.zone !== props.info.zone
       ) {
         error.value = tr('谱面已更新，请刷新页面。');
         return;
@@ -70,21 +77,39 @@ async function act(command: 'grant' | 'revoke' | 'refresh') {
 </script>
 <template>
   <section
-    v-if="stage === 'ready' || (props.owner && info.eligible)"
+    v-if="(!practice && stage === 'ready') || (props.owner && info.eligible)"
     class="sonolus-level"
     aria-label="Sonolus"
   >
     <h2><AppIcon name="sonolus" />Sonolus</h2>
+    <p v-if="practice">
+      {{
+        tr(
+          '仅上传者本人试玩。请先在 Sonolus 认证，再打开「我的私有谱面」。不提交成绩，请勿分享资源链接。',
+        )
+      }}
+    </p>
+    <p v-else-if="info.zone === 'beginner' || info.zone === 'abstract'">
+      {{ info.zone === 'beginner' ? tr('未上架') : tr('抽象区') }} ·
+      {{ tr('仅记个人成绩，不保存回放，不计入 Rating 和排行榜。') }}
+    </p>
     <template v-if="stage === 'ready'">
       <div class="level-choices">
         <UiLink :href="url" class="btn btn-secondary"
-          ><AppIcon name="play" />{{ tr('在 Sonolus 游玩') }}</UiLink
+          ><AppIcon name="play" />{{
+            practice ? tr('在 Sonolus 试玩') : tr('在 Sonolus 游玩')
+          }}</UiLink
         >
-        <UiButton type="button" class="btn btn-ghost" :aria-expanded="qr" @click="qr = !qr">{{
-          qr ? tr('收起') : tr('手机扫码')
-        }}</UiButton>
+        <UiButton
+          v-if="!practice"
+          type="button"
+          class="btn btn-ghost"
+          :aria-expanded="qr"
+          @click="qr = !qr"
+          >{{ qr ? tr('收起') : tr('手机扫码') }}</UiButton
+        >
       </div>
-      <div class="level-code" v-if="qr">
+      <div class="level-code" v-if="qr && !practice">
         <SonolusCode :url="url" :label="tr('扫描二维码，在 Sonolus 中游玩此谱面')" />
         <p>
           {{ tr('安装 Sonolus 后扫码，或手动添加服务器：') }}<br /><code>{{ info.origin }}</code>
@@ -93,12 +118,12 @@ async function act(command: 'grant' | 'revoke' | 'refresh') {
     </template>
     <p v-else-if="stage === 'off'">{{ tr('已关闭自动同步。重新上架或重传后也会保持关闭。') }}</p>
     <p v-else-if="stage === 'queued'" role="status">
-      {{ tr('已上架，正在自动同步到 Sonolus。完成后可在这里游玩。') }}
+      {{ tr('正在同步到 Sonolus，完成后可在这里游玩。') }}
     </p>
     <p v-else role="status">{{ tr('暂未转换成功，请检查谱面、音频和封面，或稍后重试。') }}</p>
     <template v-if="props.owner">
-      <p v-if="stage === 'ready' && !prompt">
-        {{ tr('已自动同步。重传后将更新到最新的公开上架版本。') }}
+      <p v-if="stage === 'ready' && !prompt && !practice">
+        {{ tr('已自动同步。重传后会自动更新。') }}
       </p>
       <div class="level-choices" v-if="!prompt">
         <UiButton
@@ -128,7 +153,7 @@ async function act(command: 'grant' | 'revoke' | 'refresh') {
       <template v-else>
         <p v-if="prompt === 'grant'">
           {{ tr('确认同步当前第') }} {{ revision }}
-          {{ tr('版及今后的公开上架版本？请确保有权分享谱面、封面和音频。') }}
+          {{ tr('版及后续版本？公开后会同步到对应分区。') }}
         </p>
         <p v-else>
           {{

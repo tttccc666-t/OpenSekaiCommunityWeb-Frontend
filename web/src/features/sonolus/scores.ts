@@ -9,6 +9,7 @@ export const gradeText = {
   fail: 'FAIL',
 } as const;
 export interface Score {
+  zone?: 'quality' | 'beginner' | 'abstract';
   id: number;
   chartId: number;
   revision: number;
@@ -84,6 +85,13 @@ function score(x: unknown): x is Score {
         typeof x.shareKey === 'string' &&
         /^[a-f0-9]{48}$/.test(x.shareKey))) &&
     typeof x.standard === 'boolean' &&
+    (x.zone === undefined ||
+      x.zone === 'quality' ||
+      ((x.zone === 'beginner' || x.zone === 'abstract') &&
+        x.points === null &&
+        !x.hasReplay &&
+        !x.ranked &&
+        !x.shareKey)) &&
     grades.includes(x.grade as Grade) &&
     validPlayerRating(x.achievement) &&
     x.achievement <= 100 &&

@@ -1,4 +1,5 @@
 import { tr } from '../../i18n';
+import { isSonolusLevel, type SonolusLevel } from '../sonolus/contract';
 import { parseDownloadGrant, parsePreviewGrant } from '../charts/distribution';
 export type WorkspaceView = 'mine' | 'invitations' | 'members' | 'users' | 'candidates';
 export type MemberStatus = 'pending' | 'accepted' | 'declined' | 'left' | 'removed';
@@ -90,6 +91,8 @@ export interface WorkspacePage<V extends WorkspaceView = WorkspaceView> {
   perPage: number;
 }
 export interface WorkspaceDetail {
+  sonolus?: SonolusLevel;
+  sonolusLinkRequired?: boolean;
   viewerId: number;
   chartId: number;
   title: string;
@@ -303,6 +306,16 @@ export function parseWorkspaceDetail(
     ) ||
     !(value.updatedAt === null || text(value.updatedAt, 100)) ||
     typeof value.canManage !== 'boolean' ||
+    (value.sonolus !== undefined &&
+      (!value.canManage ||
+        value.status !== 'draft' ||
+        !isSonolusLevel(value.sonolus) ||
+        value.sonolus.zone !== 'private')) ||
+    (value.sonolusLinkRequired !== undefined &&
+      (value.sonolusLinkRequired !== true ||
+        !value.canManage ||
+        value.status !== 'draft' ||
+        !!value.sonolus)) ||
     (value.canManage && (value.owner as unknown as WorkspaceUser).id !== viewerId) ||
     !['cover', 'audio', 'image', 'video'].every((k) => media(value[`${k}Url`], chartId, k)) ||
     !(

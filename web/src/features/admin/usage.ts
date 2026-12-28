@@ -6,17 +6,44 @@ interface Totals {
   fc: number;
   ap: number;
 }
+interface Activity {
+  uses: number;
+  users: number;
+}
+const zones = ['quality', 'beginner', 'abstract'] as const;
+interface Section {
+  zone: (typeof zones)[number];
+  plays: number;
+  players: number;
+  clears: number;
+  ready: number;
+  pending: number;
+  failed: number;
+  off: number;
+}
 interface Usage {
-  summary: Totals;
-  daily: Array<Totals & { day: string }>;
+  summary: Totals &
+    Activity & {
+      charts: number;
+      clears: number;
+      standardClears: number;
+      linked: number;
+      linkedInRange: number;
+    };
+  community: { signups: number; uploads: number; creators: number; comments: number };
+  zones: Section[];
+  daily: Array<Totals & Activity & { day: string }>;
   popular: Array<{ chartId: number; title: string; plays: number; players: number }>;
   tools: Array<{ tool: ToolKey; uses: number; users: number; anonymous: number }>;
 }
 const object = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 const count = (v: unknown): v is number => Number.isSafeInteger(v) && Number(v) >= 0;
-const totals = (v: unknown) =>
+const totals = (v: unknown): v is Totals & Activity & Record<string, unknown> =>
   object(v) &&
+  count(v.uses) &&
+  count(v.users) &&
+  v.users <= v.uses &&
   count(v.plays) &&
   count(v.players) &&
   count(v.fc) &&
@@ -28,11 +55,47 @@ export function parseUsage(v: unknown, days: number): Usage {
   if (
     !object(v) ||
     !totals(v.summary) ||
+    !count(v.summary.charts) ||
+    v.summary.charts > v.summary.plays ||
+    !count(v.summary.clears) ||
+    v.summary.clears > v.summary.plays ||
+    v.summary.clears < v.summary.fc ||
+    !count(v.summary.standardClears) ||
+    v.summary.standardClears > v.summary.clears ||
+    !count(v.summary.linked) ||
+    !count(v.summary.linkedInRange) ||
+    v.summary.linkedInRange > v.summary.linked ||
+    !object(v.community) ||
+    !count(v.community.signups) ||
+    !count(v.community.comments) ||
+    !count(v.community.creators) ||
+    !count(v.community.uploads) ||
+    v.community.creators > v.community.uploads ||
+    !Array.isArray(v.zones) ||
+    v.zones.length !== zones.length ||
+    !v.zones.every(
+      (z, i) =>
+        object(z) &&
+        z.zone === zones[i] &&
+        count(z.plays) &&
+        count(z.players) &&
+        count(z.clears) &&
+        z.clears <= z.plays &&
+        z.players <= z.plays &&
+        count(z.ready) &&
+        count(z.pending) &&
+        count(z.failed) &&
+        count(z.off),
+    ) ||
+    v.zones.reduce((sum, z) => sum + z.plays, 0) !== v.summary.plays ||
+    v.zones.reduce((sum, z) => sum + z.clears, 0) !== v.summary.clears ||
     !Array.isArray(v.daily) ||
     v.daily.length !== days ||
     !v.daily.every(
       (d) => totals(d) && typeof d.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.day),
     ) ||
+    v.daily.reduce((sum, d) => sum + d.plays, 0) !== v.summary.plays ||
+    v.daily.reduce((sum, d) => sum + d.uses, 0) !== v.summary.uses ||
     !Array.isArray(v.popular) ||
     v.popular.length > 10 ||
     !v.popular.every(
@@ -56,7 +119,8 @@ export function parseUsage(v: unknown, days: number): Usage {
         count(i.users) &&
         count(i.anonymous) &&
         i.users + i.anonymous <= i.uses,
-    )
+    ) ||
+    v.tools.reduce((sum, t) => sum + t.uses, 0) !== v.summary.uses
   )
     throw Error('Invalid aggregate');
   return v as unknown as Usage;

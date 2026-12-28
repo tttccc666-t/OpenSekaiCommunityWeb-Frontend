@@ -211,7 +211,7 @@ onBeforeUnmount(() => owner.abort());
             <p>
               {{
                 tr(
-                  '仅计算已提交、原速通关的标准游玩。练习、未通关和旧版本可在最近提交中查看。此为社区参考分。',
+                  'Rating、B30/B50 和排行榜仅限上架区当前版本的原速通关成绩。未上架和抽象区只记个人成绩。',
                 )
               }}
             </p>
@@ -246,7 +246,9 @@ onBeforeUnmount(() => owner.abort());
                   score.available
                     ? score.difficulty.toUpperCase() + ' ' + score.level
                     : tr('旧版本或已撤回')
-                }}<template v-if="!score.standard"> · {{ tr('练习') }}</template>
+                }}<template v-if="score.zone === 'beginner'"> · {{ tr('未上架') }}</template>
+                <template v-else-if="score.zone === 'abstract'"> · {{ tr('抽象区') }}</template>
+                <template v-if="!score.standard"> · {{ tr('练习') }}</template>
                 <strong v-if="score.available && score.hasReplay" class="replay-badge">
                   · {{ tr('可复盘') }}</strong
                 >

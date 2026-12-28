@@ -131,6 +131,7 @@ onBeforeUnmount(() => {
           {{ tr('关联后可用 Sonolus 登录，点赞、关注和讨论与社区同步。') }}
           {{ tr('通过「回放 → 创建」提交成绩，即可查看 Rating、B30 和 B50。') }}
         </p>
+        <p>{{ tr('关联账号并在 Sonolus 认证后，可在「我的私有谱面」中试玩自己的作品。') }}</p>
       </div>
     </div>
     <template v-if="status">

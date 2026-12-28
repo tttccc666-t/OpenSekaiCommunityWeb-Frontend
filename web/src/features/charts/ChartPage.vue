@@ -336,7 +336,7 @@ watch(
         <ChartCommunity
           :key="chart.id"
           :chart-id="chart.id"
-          :has-board="detail.sonolus?.state === 'ready'"
+          :has-board="chart.zone === 'quality' && detail.sonolus?.state === 'ready'"
         />
       </div>
     </article>
