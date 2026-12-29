@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { frontendSourcePlugin } from '../scripts/frontend-source.mjs';
 
 // Keep editable PNGs and Sonolus sources intact. Build-only lossless WebP
-// for the two large life counter sprites, particles and editor backgrounds.
+// for the two large life counter sprites, HUD plates, particles and editor backgrounds.
 function backgroundAssets(): Plugin {
   return {
     name: 'ojsk-background-assets',
@@ -21,12 +21,17 @@ function backgroundAssets(): Plugin {
         'features/tools/editor/chartmaker/editor/default',
         'features/tools/editor/chartmaker/editor/hud/life/digit/s0',
         'features/tools/editor/chartmaker/editor/hud/life/digit/s1',
+        'features/tools/editor/chartmaker/editor/hud/life/bg',
+        'features/tools/editor/chartmaker/editor/hud/score/bg',
         'features/tools/editor/chartmaker/effect/0/tex_note_common_all_v2',
       ];
       const alias = await Promise.all(
         paths.map(async (path) => {
           const source = fileURLToPath(new URL('./src/' + path + '.png', import.meta.url));
-          const target = fileURLToPath(new URL(path.split('/').at(-1) + '.webp', cache));
+          const basename = path.endsWith('/bg')
+            ? path.split('/').slice(-2).join('-')
+            : path.split('/').at(-1);
+          const target = fileURLToPath(new URL(basename + '.webp', cache));
           const options =
             path === 'assets/game/sekai-background'
               ? { quality: 100, smartSubsample: true, effort: 5 }

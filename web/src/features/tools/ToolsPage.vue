@@ -114,7 +114,7 @@ function closeEditor(project?: Project) {
   if (project) acceptProject(project);
   void router.replace({
     path: route.path,
-    query: { ...route.query, editor: undefined, chart: undefined },
+    query: { ...route.query, editor: undefined, chart: undefined, timing: undefined },
   });
 }
 const picker = ref<HTMLInputElement>(),

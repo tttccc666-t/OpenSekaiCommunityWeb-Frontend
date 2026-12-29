@@ -909,6 +909,10 @@ self.onmessage = ({ data }) => {
   try {
     const { channels, sampleRate, duration, reference, fixedBpm, openingMeter } = data;
     const attacks = detectAttacks(channels, sampleRate);
+    if (data.onsetsOnly) {
+      self.postMessage({ attacks });
+      return;
+    }
     const tempo = reference ? null : detectTempo(attacks, duration, fixedBpm, openingMeter);
     const fit = reference ? calibrateReference(attacks, reference, duration) : null;
     self.postMessage({ attacks, tempo, fit });

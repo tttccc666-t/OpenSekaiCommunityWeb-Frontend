@@ -14,6 +14,8 @@ import TurnstileChallenge from '../account/TurnstileChallenge.vue';
 import { chartIdFromQuery } from '../charts/query';
 import UploadJobCard from './UploadJobCard.vue';
 import ArchiveRating from '../rating/ArchiveRating.vue';
+import TimingCheck from '../timing-check/TimingCheck.vue';
+const timing = ref<InstanceType<typeof TimingCheck>>();
 import RevisionLinks from '../chart-history/RevisionLinks.vue';
 import type { UploadFields, UploadJob } from './contract';
 import { readReplacement, type Target } from './replacement';
@@ -86,6 +88,7 @@ const ready = computed(
     !!target.value &&
     !!upload.snapshot.value &&
     !upload.busy.value &&
+    !timing.value?.blocked &&
     !upload.pending.value &&
     (upload.selectedJob.value?.status === 'uploading'
       ? !!upload.file.value ||
@@ -207,6 +210,13 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
             :aria-label="tr('选择替换谱面 ZIP')"
             @change="picked"
         /></label>
+        <TimingCheck
+          ref="timing"
+          v-if="upload.file.value && !upload.locked.value"
+          :archive="upload.file.value"
+          guard
+          edit="file"
+        />
         <ArchiveRating v-if="upload.file.value && !upload.locked.value" :file="upload.file.value" />
         <label
           >{{ tr('更新说明（可选）')

@@ -4,6 +4,7 @@ import { tr } from '../../i18n';
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import { getAnalysis, gapLabel, type RatingSummary, type Analysis } from './contract';
+import TimingCheck from '../timing-check/TimingCheck.vue';
 const RatingPanel = defineAsyncComponent(() => import('./RatingPanel.vue'));
 const props = defineProps<{
   chartId: number;
@@ -76,6 +77,7 @@ function toggle() {
       }}</span>
       <AppIcon name="right" :size="16" />
     </button>
+    <TimingCheck v-if="compact || open" :chart-id="chartId" :revision="revision" />
     <div v-if="open" class="rating-expand">
       <span v-if="loading" role="status">{{ tr('正在读取分析…') }}</span>
       <div v-else-if="error" role="status">

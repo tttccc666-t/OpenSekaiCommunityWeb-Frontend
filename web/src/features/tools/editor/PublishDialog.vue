@@ -35,6 +35,8 @@ import ReplacementPicker from './ReplacementPicker.vue';
 import './release.css';
 import AgentByline from '../../catalog/AgentByline.vue';
 import type { AgentAttribution } from '../../catalog/agentCredits';
+import TimingCheck from '../../timing-check/TimingCheck.vue';
+const timing = ref<InstanceType<typeof TimingCheck>>();
 
 const props = defineProps<{
   chart: EditorChart;
@@ -54,6 +56,7 @@ const emit = defineEmits<{
   settings: [value: Release];
   locked: [value: boolean];
   audio: [];
+  timing: [];
 }>();
 const router = useRouter();
 const {
@@ -401,7 +404,7 @@ async function prepare(download: boolean) {
   }
 }
 async function send() {
-  if (!packet.value || !ready.value) return;
+  if (!packet.value || !ready.value || timing.value?.blocked) return;
   problem.value = '';
   const start = form.previewStartSec == null ? null : packet.value.manifest.previewStartTimeSec;
   await submit(
@@ -702,6 +705,14 @@ function refresh() {
             </p>
           </div>
         </div>
+        <TimingCheck
+          ref="timing"
+          v-if="!job"
+          :archive="packet.file"
+          guard
+          edit="editor"
+          @edit="emit('timing')"
+        />
         <p v-if="!replace && collaborators.length">
           {{ tr('联合投稿 ·') }} {{ collaborators.map((p) => p.username).join('、')
           }}{{ tr('（接受后署名）') }}
@@ -886,7 +897,12 @@ function refresh() {
           >
             {{ tr('返回编辑器') }}
           </button>
-          <button v-else-if="loggedIn" class="release-primary" :disabled="!ready" @click="send">
+          <button
+            v-else-if="loggedIn"
+            class="release-primary"
+            :disabled="!ready || timing?.blocked"
+            @click="send"
+          >
             {{
               busy
                 ? tr('提交中…')

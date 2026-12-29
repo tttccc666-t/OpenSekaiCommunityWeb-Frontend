@@ -24,6 +24,7 @@ export async function analyze(
   signal: AbortSignal,
   update: (label: string, fraction: number) => void,
   fixedBpm: number | null = null,
+  onsetsOnly = false,
 ): Promise<Analysis> {
   const stride = Math.max(1, Math.round(buffer.sampleRate / 16000));
   const count = Math.ceil(buffer.length / stride);
@@ -48,16 +49,17 @@ export async function analyze(
   }
   const offset = chart.metadata.offset_ms,
     clock = gridClock(chart.bpms, offset);
-  const reference = chart.notes.length
-    ? {
-        offset,
-        ppq: 480,
-        leading,
-        unknown: kind === 'Maker JSON' && offset === 0,
-        manual,
-        points: chartPoints(chart).map((t) => [t, clock.seconds(t)]),
-      }
-    : null;
+  const reference =
+    !onsetsOnly && chart.notes.length
+      ? {
+          offset,
+          ppq: 480,
+          leading,
+          unknown: kind === 'Maker JSON' && offset === 0,
+          manual,
+          points: chartPoints(chart).map((t) => [t, clock.seconds(t)]),
+        }
+      : null;
   const worker = new Worker(new URL('./engine/analysis.worker.js', import.meta.url), {
     type: 'module',
   });
@@ -77,6 +79,7 @@ export async function analyze(
       worker.postMessage(
         {
           channels,
+          onsetsOnly,
           sampleRate: buffer.sampleRate / stride,
           duration: buffer.duration,
           reference,

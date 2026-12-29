@@ -55,6 +55,7 @@ export async function decodeMedia(
   file: File,
   signal: AbortSignal,
   progress: Progress,
+  sampleRate = 48_000,
 ): Promise<AudioBuffer> {
   signal.throwIfAborted();
   if (!file.size) throw new Error(tr('文件为空，请重新选择。'));
@@ -72,7 +73,7 @@ export async function decodeMedia(
   let buffer: AudioBuffer;
   try {
     // An offline context decodes before any play gesture and never opens the audio device.
-    buffer = await new OfflineAudioContext(1, 1, 48_000).decodeAudioData(bytes);
+    buffer = await new OfflineAudioContext(1, 1, sampleRate).decodeAudioData(bytes);
   } catch {
     signal.throwIfAborted();
     if (!file.type.startsWith('video/') && !/\.(?:mp4|mov|m4v|m4a|webm)$/i.test(file.name))

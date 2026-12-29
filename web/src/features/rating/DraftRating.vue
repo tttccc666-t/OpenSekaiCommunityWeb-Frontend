@@ -8,6 +8,7 @@ import { readDraftFile } from './file';
 import { analyzeDraft, type Analysis } from './contract';
 import AppIcon from '../../components/AppIcon.vue';
 import RatingPanel from './RatingPanel.vue';
+import TimingCheck from '../timing-check/TimingCheck.vue';
 
 const props = defineProps<{
   chart?: Chart;
@@ -23,6 +24,18 @@ const account = useAccount();
 const picked = shallowRef<Chart>(),
   analysis = shallowRef<Analysis>();
 const source = computed(() => props.chart ?? picked.value);
+const localZip = shallowRef<File>();
+const localAudio = shallowRef<File>();
+function pickAudio(event: Event) {
+  const input = event.target as HTMLInputElement;
+  localAudio.value = input.files?.[0];
+}
+watch(
+  () => props.chart,
+  () => {
+    localAudio.value = undefined;
+  },
+);
 watch(analysis, (value) => emit('result', value), { flush: 'sync' });
 const category = ref<Difficulty>(difficulties.find((d) => d === props.difficulty) ?? 'master');
 const level = ref(props.level ? String(props.level) + (props.isPlus ? '+' : '') : '');
@@ -68,6 +81,7 @@ watch(
 );
 async function read(file: File) {
   picked.value = undefined;
+  localZip.value = localAudio.value = undefined;
   filename.value = '';
   clear();
   const req = new AbortController();
@@ -81,6 +95,7 @@ async function read(file: File) {
     if (result.difficulty) category.value = result.difficulty;
     level.value = result.level;
     picked.value = result.chart;
+    if (/\.zip$/i.test(file.name)) localZip.value = file;
     filename.value = file.name;
     changed.value = false;
   } catch (reason) {
@@ -176,6 +191,18 @@ function jump(t: number) {
     <small>{{
       tr('仅在点击分析时发送音符和时间轴事件到本站，不发送音频、图片，也不保存草稿。')
     }}</small>
+    <template v-if="source && !archive">
+      <label v-if="!localZip && !audio" class="check-audio">
+        {{ tr('选择配套音频检查踩音（可选）') }}
+        <input type="file" accept="audio/*,.ogg,.flac" @change="pickAudio" />
+      </label>
+      <TimingCheck
+        :archive="localZip"
+        :chart="source"
+        :audio="audio ?? localAudio"
+        :edit="localZip ? 'file' : undefined"
+      />
+    </template>
     <p v-if="!account.session.value?.user" role="status">
       {{ tr('请登录后分析谱面。') }}
     </p>
@@ -198,6 +225,17 @@ function jump(t: number) {
   </div>
 </template>
 <style scoped>
+.check-audio {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+}
+.check-audio input {
+  min-width: 0;
+  max-width: 100%;
+}
 .draft-rating {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

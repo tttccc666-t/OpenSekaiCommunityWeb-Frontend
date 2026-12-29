@@ -2,7 +2,7 @@
 import { tr } from '../../i18n';
 
 import { computed, ref, watch, useId, nextTick } from 'vue';
-import { chooseArt, clearArt, type EventDraft } from './eventDraft';
+import { chooseArt, clearArt, selectedTracks, type EventDraft } from './eventDraft';
 import { chapterSlots, modeLabels, type TitleSlot } from '../community/eventProfile';
 import TitlePlacementEditor from './TitlePlacementEditor.vue';
 import EventAssistant from './EventAssistant.vue';
@@ -51,6 +51,7 @@ const summaryText = computed({
   set: (value: string) => emit('update:summary', value),
 });
 const host = ref<HTMLElement>();
+const tracks = computed(() => selectedTracks(props.draft));
 watch(reviewer, (value) => emit('reviewing', !!value), { flush: 'sync' });
 async function review() {
   if (!reviewer.value) return;
@@ -124,6 +125,53 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
         )
       }}</small>
     </label>
+    <section class="track-slots" v-if="tracks.length">
+      <h3>{{ tr('曲目素材') }}</h3>
+      <p class="content-muted">
+        {{ tr('音频和封面均可选。保存后，所有访客可试听、下载，投稿人也可自备。') }}
+      </p>
+      <small class="content-muted">MP3 / OGG / WAV ≤ 32 MiB · JPG / PNG ≤ 8 MiB</small>
+      <div v-for="(row, index) in tracks" :key="row.title" class="track-slot">
+        <div class="track-identity">
+          <img v-if="row.cover.url" :src="row.cover.url" alt="" />
+          <span v-else>{{ String(index + 1).padStart(2, '0') }}</span>
+          <b>{{ row.title }}</b>
+        </div>
+        <div class="track-file" v-for="media in [row.audio, row.cover]" :key="media.kind">
+          <div class="image-slot">
+            <label class="pick-file">
+              <AppIcon name="upload" :size="16" />{{ media.label }}
+              <input
+                type="file"
+                class="sr-only"
+                :aria-label="media.label + ' · ' + row.title"
+                :accept="media.kind === 'audio' ? '.mp3,.wav,.ogg' : '.jpg,.jpeg,.png'"
+                @change="select(media, $event)"
+              />
+            </label>
+            <button
+              v-if="media.url"
+              type="button"
+              :aria-label="tr('移除') + media.label + ' · ' + row.title"
+              @click="clearArt(media)"
+            >
+              <AppIcon name="close" :size="18" />
+            </button>
+          </div>
+          <small class="content-muted" v-if="media.url">{{
+            media.file?.name || tr('已保存至云端')
+          }}</small>
+          <p v-if="media.error" class="content-error" role="alert">{{ media.error }}</p>
+        </div>
+        <audio
+          v-if="row.audio.url"
+          :aria-label="tr('试听') + ' · ' + row.title"
+          controls
+          preload="none"
+          :src="row.audio.url"
+        />
+      </div>
+    </section>
     <div class="event-summary">
       <label :for="summaryId">{{ tr('活动简介') }}</label>
       <EventAssistant
@@ -253,6 +301,63 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
   font-size: 0.84rem;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
+}
+.track-slots {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  container-type: inline-size;
+}
+.track-slots h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.track-slot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  align-items: start;
+  border: 1px solid var(--surface-border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-primary) 4%, transparent);
+}
+.track-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+}
+.track-identity :is(img, span) {
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--color-primary);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-weight: 750;
+}
+.track-slot audio {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 36px;
+}
+.track-file {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.track-slot .image-slot .pick-file {
+  padding: 6px;
+  white-space: normal;
+}
+@container (width < 390px) {
+  .track-slot {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .event-fields label,
 .image-ready {

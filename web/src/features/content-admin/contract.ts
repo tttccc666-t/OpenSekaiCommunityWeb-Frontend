@@ -1,5 +1,5 @@
 import { tr } from '../../i18n';
-import { isEventProfile, type EventProfile } from '../community/eventProfile';
+import { isEventProfile, type EventProfile, type EventTrack } from '../community/eventProfile';
 import { validRef } from './eventDraft';
 export const contentResources = [
   {
@@ -40,7 +40,11 @@ export type AnnouncementItem = BaseItem & {
   updatedAt: string | null;
 };
 export type EventItem = BaseItem & {
-  profile?: EventProfile & { bannerRef: string; titleImageRef: string };
+  profile?: EventProfile & {
+    bannerRef: string;
+    titleImageRef: string;
+    tracks?: (EventTrack & { audioRef?: string; coverRef?: string })[];
+  };
   hasEntries?: boolean;
   title: string;
   summary: string;
@@ -148,7 +152,14 @@ export function parseContentPage(
             !validRef(item.profile.bannerRef, 'banner') ||
             !validRef(item.profile.titleImageRef, 'title') ||
             !text(item.profile.rulesMarkdown, 12000) ||
-            !isEventProfile(item.profile))) ||
+            !isEventProfile(item.profile) ||
+            item.profile.tracks?.some(
+              (row) =>
+                ('audioUrl' in row &&
+                  (!('audioRef' in row) || !row.audioRef || !validRef(row.audioRef, 'audio'))) ||
+                ('coverUrl' in row &&
+                  (!('coverRef' in row) || !row.coverRef || !validRef(row.coverRef, 'cover'))),
+            ))) ||
         !text(item.resultsMarkdown, 24000) ||
         !text(item.startsAt, 40) ||
         !text(item.endsAt, 40) ||

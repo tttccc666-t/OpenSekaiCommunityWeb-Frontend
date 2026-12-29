@@ -11,6 +11,7 @@ import {
   validPreference,
   languagePending,
   languageNotice,
+  aprilLanguage,
 } from '../../i18n';
 import AppIcon from '../../components/AppIcon.vue';
 import AccentPicker from './AccentPicker.vue';
@@ -94,6 +95,7 @@ const languageItems = computed(() => [
     },
   },
   ...languages.map(([value, , label]) => ({ value, label })),
+  { value: 'kebo', label: '刻薄话' },
 ]);
 const route = useRoute();
 const router = useRouter();
@@ -330,6 +332,12 @@ function reset() {
               <small role="status" v-else-if="languageNotice === 'temporary'">{{
                 tr('此浏览器无法保存偏好，仅本次有效。')
               }}</small>
+              <small v-else-if="aprilLanguage"
+                >今天是四月一日，刻薄话仅限今日。选择其他语言即可退出。</small
+              >
+              <small v-else-if="languageChoice === 'kebo'"
+                >已手动开启刻薄话。换回其他语言即可退出。</small
+              >
               <small v-else>{{ tr('只更改界面文字，保留曲名和社区内容。') }}</small>
             </span>
             <GlisseControl

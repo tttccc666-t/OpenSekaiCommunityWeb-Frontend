@@ -1,7 +1,7 @@
 import { tr } from '../../i18n';
 import { parseCampaignCss } from '../community/campaignCss';
 import { isEventDesign, type EventDesign } from '../community/eventDesign';
-import { reactive, ref, onScopeDispose } from 'vue';
+import { reactive, ref, onScopeDispose, watch } from 'vue';
 import { requestJson, RequestError } from '../../lib/http';
 import {
   chapterSlots,
@@ -13,11 +13,16 @@ import {
 } from '../community/eventProfile';
 import type { EventItem } from './contract';
 
-type MediaKind = 'banner' | 'title';
+type MediaKind = 'banner' | 'title' | 'audio' | 'cover';
 function artwork(kind: MediaKind, reference = '', url = '') {
   return {
     kind,
-    label: kind === 'banner' ? tr('活动头图') : tr('标题图片'),
+    label: {
+      banner: tr('活动头图'),
+      title: tr('标题图片'),
+      audio: tr('指定音频'),
+      cover: tr('曲目封面'),
+    }[kind],
     reference,
     url,
     error: '',
@@ -30,6 +35,16 @@ export function clearArt(art: Artwork) {
   Object.assign(art, artwork(art.kind));
 }
 export function validRef(value: unknown, kind: MediaKind) {
+  if (kind === 'audio' || kind === 'cover') {
+    const ext = kind === 'audio' ? 'mp3|ogg|wav' : 'jpg|png';
+    return (
+      typeof value === 'string' &&
+      (value === '' ||
+        new RegExp('^event:[1-9][0-9]{0,15}/' + kind + '-[a-f0-9]{32}[.](?:' + ext + ')$').test(
+          value,
+        ))
+    );
+  }
   return (
     typeof value === 'string' &&
     (value === '' ||
@@ -49,7 +64,17 @@ export function stageArt(art: Artwork, file: File) {
   // Some browsers leave WebP MIME empty. The server still checks the actual bytes.
   const knownImage = ['image/png', 'image/webp', 'image/jpeg'].includes(file.type);
   const unknownType = !file.type || file.type === 'application/octet-stream';
-  if (
+  if (art.kind === 'audio') {
+    if (!/\.(wav|mp3|ogg)$/i.test(file.name) || !file.size || file.size > 33554432) {
+      art.error = tr('请选择 32 MiB 内的 MP3、OGG 或 WAV 音频。');
+      return;
+    }
+  } else if (art.kind === 'cover') {
+    if (!/\.(jpe?g|png)$/i.test(file.name) || !file.size || file.size > 8388608) {
+      art.error = tr('请选择 8 MiB 内的 JPG 或 PNG 封面。');
+      return;
+    }
+  } else if (
     (!knownImage && !(unknownType && /\.(?:png|webp|jpe?g)$/i.test(file.name))) ||
     file.size === 0 ||
     file.size > 10485760
@@ -61,9 +86,32 @@ export function stageArt(art: Artwork, file: File) {
   art.file = file;
   art.url = URL.createObjectURL(file);
 }
+type TrackDraft = { title: string; audio: Artwork; cover: Artwork };
+export function selectedTracks(draft: EventDraft) {
+  if (draft.mode !== 'limited') return [];
+  const titles = [
+    ...new Set(
+      draft.songs
+        .split(/\r?\n/)
+        .map((t) => t.trim())
+        .filter(Boolean),
+    ),
+  ];
+  return titles.slice(0, 12).flatMap((title) => draft.tracks.get(title) ?? []);
+}
 function eventDraft(item?: EventItem) {
   const p = item?.profile;
+  const tracks = new Map<string, TrackDraft>();
+  for (const row of p?.tracks ?? []) {
+    tracks.set(row.title, {
+      title: row.title,
+      audio: artwork('audio', row.audioRef, row.audioUrl),
+      cover: artwork('cover', row.coverRef, row.coverUrl),
+    });
+  }
   return {
+    tracks,
+    hadTracks: !!p?.tracks?.length,
     mode: (p?.mode ?? 'open') as EventMode,
     theme: p?.theme ?? '',
     songs: p?.songs.join('\n') ?? '',
@@ -114,6 +162,27 @@ async function upload(art: Artwork, csrf: string, signal: AbortSignal) {
 }
 export function useEventDraft() {
   const settings = reactive(eventDraft());
+  // Key by exact title, never index: pasting or reordering a list cannot move
+  // a recording to a different song. Retain staged files while editing names.
+  watch(
+    () => [settings.songs, settings.tracks] as const,
+    ([songs, tracks]) => {
+      const titles = new Set(
+        songs
+          .split(/\r?\n/)
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .slice(0, 12),
+      );
+      for (const [key, row] of tracks) {
+        if (!titles.has(key) && !row.audio.url && !row.cover.url) tracks.delete(key);
+      }
+      for (const title of titles)
+        if (!tracks.has(title))
+          tracks.set(title, { title, audio: artwork('audio'), cover: artwork('cover') });
+    },
+    { flush: 'sync' },
+  );
   const uploading = ref(false),
     mediaError = ref('');
   let controller: AbortController | undefined;
@@ -122,6 +191,10 @@ export function useEventDraft() {
     controller = undefined;
     clearArt(settings.banner);
     clearArt(settings.logo);
+    for (const row of settings.tracks.values()) {
+      clearArt(row.audio);
+      clearArt(row.cover);
+    }
     Object.assign(settings, eventDraft(item));
     mediaError.value = '';
     uploading.value = false;
@@ -172,7 +245,11 @@ export function useEventDraft() {
         return false;
       }
     }
-    const images = [settings.banner, settings.logo];
+    const images = [
+      settings.banner,
+      settings.logo,
+      ...selectedTracks(settings).flatMap((t) => [t.audio, t.cover]),
+    ];
     if (images.some((art) => !validRef(art.reference, art.kind))) {
       mediaError.value = tr('请使用有效的 HTTPS 图片直链。');
       return false;
@@ -185,10 +262,15 @@ export function useEventDraft() {
     const request = new AbortController();
     controller = request;
     const signal = request.signal;
-    const timer = setTimeout(() => request.abort(), 180000);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     uploading.value = true;
     try {
-      for (const art of images) if (!signal.aborted) await upload(art, csrf, signal);
+      for (const art of images)
+        if (!signal.aborted && art.file) {
+          timer = setTimeout(() => request.abort(), 180000);
+          await upload(art, csrf, signal);
+          clearTimeout(timer);
+        }
       return !signal.aborted;
     } catch (reason) {
       if (!signal.aborted)
@@ -209,7 +291,11 @@ export function useEventDraft() {
   function fields() {
     const s = settings;
     const layout = serializeLayout();
+    const tracks = selectedTracks(s)
+      .filter((t) => t.audio.reference || t.cover.reference)
+      .map((t) => [t.title, t.audio.reference, t.cover.reference]);
     return {
+      ...(tracks.length || s.hadTracks ? { tracks: JSON.stringify(tracks) } : {}),
       mode: s.mode,
       theme: s.mode === 'theme' ? s.theme : '',
       songs: s.mode === 'limited' ? s.songs : '',

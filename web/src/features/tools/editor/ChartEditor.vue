@@ -17,7 +17,8 @@ import {
   shallowRef,
   watch,
 } from 'vue';
-import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
+import { useRoute, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router';
+import { takeTimingFile } from '../../timing-check/handoff';
 import { timecode } from '../analysis';
 import { decodeMedia } from '../audioFiller';
 import { save } from '../downloads';
@@ -73,6 +74,7 @@ import Stepper from './Stepper.vue';
 
 const props = defineProps<{ initial?: Project; sourceId?: number; invitation?: Invitation }>();
 const emit = defineEmits<{ close: []; transfer: [project: Project] }>();
+const route = useRoute();
 const shell = ref<HTMLDialogElement>(),
   scorePicker = ref<HTMLInputElement>(),
   timingPicker = ref<HTMLInputElement>(),
@@ -1342,6 +1344,11 @@ onMounted(() => {
   wideLayout.addEventListener('change', measureLayout);
   mobileLayout.addEventListener('change', measureLayout);
   window.addEventListener('beforeunload', unload);
+  const pending = !props.sourceId && !props.invitation && takeTimingFile(route.query.timing);
+  if (pending)
+    void load(pending, true).then((ok) => {
+      if (ok && !controller.signal.aborted) showTiming();
+    });
 });
 onBeforeUnmount(() => {
   wideLayout.removeEventListener('change', measureLayout);
@@ -2218,6 +2225,10 @@ onBeforeUnmount(() => {
         @audio="
           publishing = false;
           musicPicker?.click();
+        "
+        @timing="
+          publishing = false;
+          showTiming();
         "
         @close="publishing = false"
       />

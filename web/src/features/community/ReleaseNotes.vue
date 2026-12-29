@@ -8,6 +8,15 @@ onMounted(markReleaseRead);
 <template>
   <ol class="release-timeline">
     <li>
+      <time datetime="2026-12-29">2026.12.29</time>
+      <h2>{{ tr('踩音检查') }} · {{ tr('活动曲目素材') }}</h2>
+      <p>{{ tr('上传时自动比对音符和音频，可确认偏差后继续，或去制谱器校准。') }}</p>
+      <p>{{ tr('限定曲目活动可试听、下载指定素材，也可以带入投稿或自备。') }}</p>
+      <RouterLink to="/tools?tab=analysis"
+        >{{ tr('检查踩音') }} <AppIcon name="arrow" :size="16"
+      /></RouterLink>
+    </li>
+    <li>
       <time datetime="2026-12-27">2026.12.27</time>
       <h2>{{ tr('Sonolus 回放与单谱排行榜') }}</h2>
       <p>{{ tr('提交时默认私存回放，可取消。最多保留最近 50 局，旧成绩无法补录。') }}</p>

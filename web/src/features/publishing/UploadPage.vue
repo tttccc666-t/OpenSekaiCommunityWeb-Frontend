@@ -16,8 +16,14 @@ import TurnstileChallenge from '../account/TurnstileChallenge.vue';
 import type { UploadFields, UploadJob } from './contract';
 import UploadJobCard from './UploadJobCard.vue';
 import ArchiveRating from '../rating/ArchiveRating.vue';
+import EventImport from './EventImport.vue';
+import { useRoute } from 'vue-router';
 import { useUploads } from './useUploads';
+import TimingCheck from '../timing-check/TimingCheck.vue';
+const timing = ref<InstanceType<typeof TimingCheck>>();
 const account = useAccount();
+const route = useRoute();
+const importing = ref(false);
 const upload = useUploads();
 const {
   snapshot,
@@ -68,6 +74,8 @@ const tags = computed(() =>
 const ready = computed(
   () =>
     !!snapshot.value &&
+    !importing.value &&
+    !timing.value?.blocked &&
     !pending.value &&
     !busy.value &&
     (selectedJob.value?.status === 'uploading'
@@ -195,7 +203,7 @@ async function jobAction(action: 'continue' | 'cancel' | 'retry' | 'dismiss', jo
     <UiLink
       variant="filled"
       class="btn btn-primary"
-      :to="{ path: '/login', query: { return: '/upload' } }"
+      :to="{ path: '/login', query: { return: route.fullPath } }"
       ><AppIcon name="login" :size="18" />{{ tr('登录并返回上传') }}</UiLink
     ><UiButton v-if="account.error.value" class="btn btn-ghost" @click="account.refresh">
       {{ tr('重新检查登录状态') }}
@@ -272,6 +280,13 @@ async function jobAction(action: 'continue' | 'cancel' | 'retry' | 'dismiss', jo
               :aria-label="tr('选择 ZIP 谱面包')"
               @change="picked"
           /></label>
+          <EventImport
+            :file="file"
+            :locked="locked"
+            @working="importing = $event"
+            @choose="choose"
+          />
+          <TimingCheck ref="timing" v-if="file && !locked" :archive="file" guard edit="file" />
           <ArchiveRating v-if="file && !locked" :file="file" />
           <p v-if="selectedJob?.status === 'uploading'" class="upload-small">
             {{ tr('任务') }} {{ selectedJob.id }} {{ tr('· 已接收') }}
@@ -652,20 +667,12 @@ async function jobAction(action: 'continue' | 'cancel' | 'retry' | 'dismiss', jo
   color: color-mix(in srgb, var(--color-base-content) 60%, transparent);
 }
 .upload-drop input {
-  max-width: 100%;
-  font-size: 0.75rem;
-  padding: 7px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   cursor: pointer;
-}
-.upload-drop input::file-selector-button {
-  border: 0;
-  border-radius: 6px;
-  padding: 8px 12px;
-  margin-right: 8px;
-  background: var(--color-secondary);
-  color: var(--color-secondary-content);
-  font: inherit;
-  cursor: pointer;
+  opacity: 0;
 }
 .upload-fields {
   min-width: 0;

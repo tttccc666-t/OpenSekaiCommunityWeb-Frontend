@@ -15,6 +15,7 @@ import CampaignStory from './CampaignStory.vue';
 import { isEventDesign, legible } from './eventDesign';
 import EventTitleMark from './EventTitleMark.vue';
 import EventBanner from './EventBanner.vue';
+import EventTrackList from './EventTrackList.vue';
 import { modeLabels, type TitleSlot } from './eventProfile';
 import { dateText, detailId, pageNumber, parseListFilter, phaseLabel } from './query';
 import { useCommunity } from './useCommunity';
@@ -307,7 +308,13 @@ watch(
           </div>
           <p v-if="event.summary" class="event-description">{{ event.summary }}</p>
         </header>
-        <div v-if="mode !== 'open'" class="event-focus">
+        <EventTrackList
+          v-if="event.profile?.tracks?.length"
+          :id="event.id"
+          :songs="songs"
+          :tracks="event.profile.tracks"
+        />
+        <div v-else-if="mode !== 'open'" class="event-focus">
           <span
             ><AppIcon :name="mode === 'limited' ? 'music' : 'trophy'" :size="18" />{{
               mode === 'limited' ? tr('限定曲目') : tr('创作主题')

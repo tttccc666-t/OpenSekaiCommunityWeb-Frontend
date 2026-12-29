@@ -1,4 +1,5 @@
 import { computed, shallowRef } from 'vue';
+import { aprilDay, keboText } from './kebo';
 
 export const languages = [
   ['zhs', 'zh-Hans', '简体中文'],
@@ -19,10 +20,12 @@ export const languages = [
 ] as const;
 
 export type Language = (typeof languages)[number][0];
-export type Preference = 'auto' | Language;
+export type Preference = 'auto' | 'kebo' | Language;
 export type Messages = readonly string[];
 type Dictionary = Readonly<Record<string, string>>;
 export const languageKey = 'ojsk.ui-language';
+const skipKey = 'ojsk.april-language-skip';
+let skipYear = '';
 // The two catalog sections share the same lookup rules. Keep core UI copy in
 // locales/ and editor, job and server messages in extra/. When adding a string,
 // append the Chinese key to zhs.ts and its translations at the same array index
@@ -59,6 +62,7 @@ async function loadMessages(next: Language): Promise<Dictionary> {
 }
 const initial = {
   preference: 'auto' as Preference,
+  kebo: false,
   language: 'zhs' as Language,
   messages: {} as Dictionary,
 };
@@ -66,13 +70,16 @@ const active = shallowRef(initial);
 export const language = computed(() => active.value.language);
 const localeOf = (code: Language) => languages.find((entry) => entry[0] === code)![1];
 export const locale = computed(() => localeOf(language.value));
-export const preference = computed(() => active.value.preference);
+export const preference = computed(() => (active.value.kebo ? 'kebo' : active.value.preference));
+export const aprilLanguage = computed(
+  () => active.value.kebo && active.value.preference !== 'kebo',
+);
 export const languagePending = shallowRef(false);
 export const languageNotice = shallowRef<'failed' | 'temporary' | ''>('');
 let requestId = 0;
 
 export function validPreference(value: unknown): value is Preference {
-  return value === 'auto' || languages.some(([code]) => value === code);
+  return value === 'auto' || value === 'kebo' || languages.some(([code]) => value === code);
 }
 
 export function detectLanguage(locales: readonly string[]): Language {
@@ -92,8 +99,12 @@ export function detectLanguage(locales: readonly string[]): Language {
 // Keys are the original UI strings. Only call this for site-owned copy, not
 // arbitrary DOM text, API fields, filenames, user content or submitted values.
 export function tr(source: string, ...params: unknown[]): string {
-  const { messages } = active.value;
-  const pattern = Object.hasOwn(messages, source) ? messages[source] : source;
+  const { messages, kebo } = active.value;
+  const pattern = kebo
+    ? keboText(source)
+    : Object.hasOwn(messages, source)
+      ? messages[source]
+      : source;
   if (!params.length) return pattern;
   return pattern.replace(/\{(\d+)\}/g, (token, index) =>
     Number(index) < params.length ? String(params[Number(index)] ?? '') : token,
@@ -103,8 +114,11 @@ export function tr(source: string, ...params: unknown[]): string {
 export async function setLanguage(value: Preference, persist = true) {
   if (!validPreference(value)) return false;
   const id = ++requestId;
-  const next =
-    value === 'auto'
+  const today = aprilDay();
+  const kebo = value === 'kebo' || (!persist && !!today && today !== skipYear);
+  const next = kebo
+    ? 'zhs'
+    : value === 'auto'
       ? detectLanguage(navigator.languages?.length ? navigator.languages : [navigator.language])
       : value;
   languagePending.value = true;
@@ -118,9 +132,11 @@ export async function setLanguage(value: Preference, persist = true) {
           : await loadMessages(next);
     if (id !== requestId) return false;
     document.documentElement.lang = localeOf(next);
-    active.value = { preference: value, language: next, messages };
+    active.value = { preference: value, language: next, messages, kebo };
     if (persist) {
+      if (today) skipYear = kebo ? '' : today;
       try {
+        if (today) localStorage.setItem(skipKey, skipYear);
         if (value === 'auto') localStorage.removeItem(languageKey);
         else localStorage.setItem(languageKey, value);
       } catch {
@@ -136,19 +152,58 @@ export async function setLanguage(value: Preference, persist = true) {
   }
 }
 
+let dispose: (() => void) | undefined;
 export function initLanguage() {
+  dispose?.();
   let saved: string | null = null;
+  skipYear = '';
   try {
     saved = localStorage.getItem(languageKey);
+    skipYear = localStorage.getItem(skipKey) ?? '';
   } catch {
     /* Storage is optional. */
   }
-  window.addEventListener('languagechange', () => {
-    if (preference.value === 'auto' && !languagePending.value) void setLanguage('auto', false);
-  });
-  window.addEventListener('storage', (event) => {
-    if (event.key === languageKey || event.key === null)
-      void setLanguage(validPreference(event.newValue) ? event.newValue : 'auto', false);
-  });
-  return setLanguage(validPreference(saved) ? saved : 'auto', false);
+  const listeners = new AbortController();
+  const options = { signal: listeners.signal };
+  let timer: number;
+  const checkDate = () => {
+    const now = new Date();
+    const today = aprilDay(now);
+    if (
+      !languagePending.value &&
+      active.value.preference !== 'kebo' &&
+      aprilLanguage.value !== (!!today && skipYear !== today)
+    )
+      void setLanguage(active.value.preference, false);
+    window.clearTimeout(timer);
+    const next = new Date(now);
+    next.setHours(24, 0, 0, 100);
+    timer = window.setTimeout(checkDate, next.getTime() - now.getTime());
+  };
+  window.addEventListener('focus', checkDate, options);
+  document.addEventListener('visibilitychange', checkDate, options);
+  window.addEventListener(
+    'languagechange',
+    () => {
+      if (preference.value === 'auto' && !languagePending.value) void setLanguage('auto', false);
+    },
+    options,
+  );
+  window.addEventListener(
+    'storage',
+    (event) => {
+      if (event.key === null || event.key === skipKey) skipYear = event.newValue ?? '';
+      if (event.key === skipKey) void setLanguage(active.value.preference, false);
+      if (event.key === languageKey || event.key === null)
+        void setLanguage(validPreference(event.newValue) ? event.newValue : 'auto', false);
+    },
+    options,
+  );
+  dispose = () => {
+    listeners.abort();
+    window.clearTimeout(timer);
+  };
+  const result = setLanguage(validPreference(saved) ? saved : 'auto', false);
+  checkDate();
+  return result;
 }

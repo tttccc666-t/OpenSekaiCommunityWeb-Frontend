@@ -24,6 +24,7 @@ import { initialCatalogQuery, mergeCatalogQuery, rememberedCatalogQuery } from '
 import { useCatalog } from './useCatalog';
 
 const route = useRoute();
+const artworkFailed = ref(false);
 const router = useRouter();
 const initialQuery = initialCatalogQuery(
   route.query,
@@ -109,7 +110,19 @@ watch(
 
 <template>
   <div class="catalog-page">
-    <header class="page-heading">
+    <header class="page-heading" :class="{ 'daily-cover': !artworkFailed }">
+      <template v-if="!artworkFailed">
+        <img
+          class="daily-card"
+          :src="'/web-api/cover.php?plaza=1'"
+          alt=""
+          fetchpriority="high"
+          @error="artworkFailed = true"
+        />
+        <small class="daily-credit"
+          >{{ tr('资源来自 {0}', 'UniPJSK') }} · © SEGA / Colorful Palette</small
+        >
+      </template>
       <h1>{{ tr('谱面广场') }}</h1>
       <CatalogSearch
         v-model="filter.q"
@@ -282,6 +295,67 @@ watch(
   width: 44px;
   padding: 0;
 }
+.catalog-page .page-heading.daily-cover {
+  position: relative;
+  flex-wrap: wrap;
+  isolation: isolate;
+  border-radius: clamp(16px, 1.6vw, 24px);
+  min-height: clamp(208px, 18vw, 286px);
+  padding: clamp(24px, 3vw, 48px);
+  gap: 16px;
+  justify-content: flex-start;
+  align-content: center;
+  background: #252440;
+  color: #fff;
+}
+.daily-card,
+.daily-cover::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.daily-card {
+  object-fit: cover;
+  object-position: 50% 35%;
+  z-index: -2;
+}
+.daily-cover::before {
+  content: '';
+  background:
+    linear-gradient(90deg, rgb(13 12 37 / 80%), rgb(18 16 44 / 46%) 36%, transparent 73%),
+    linear-gradient(0deg, rgb(9 8 30 / 62%), transparent 29%);
+  z-index: -1;
+}
+.daily-cover h1 {
+  flex: 0 0 100%;
+  text-shadow: 0 2px 14px rgb(10 9 30 / 38%);
+  overflow-wrap: anywhere;
+}
+.daily-credit {
+  position: absolute;
+  inset: auto 18px 11px;
+  text-align: end;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  font-weight: 500;
+  text-shadow: 0 1px 4px #11142e;
+  color: #fff;
+}
+.daily-cover .catalog-search-form {
+  flex-basis: 16rem;
+  max-width: 370px;
+  color: var(--color-base-content);
+}
+.daily-cover .catalog-heading-actions .btn-ghost {
+  background: rgb(11 10 36 / 52%);
+  color: white;
+}
+.daily-cover .catalog-heading-actions .btn-ghost:hover {
+  background: rgb(11 10 36 / 80%);
+}
 .catalog-topline {
   display: flex;
   align-items: center;
@@ -364,6 +438,31 @@ watch(
   }
 }
 @media (width < 700px) {
+  .catalog-page .page-heading.daily-cover {
+    min-height: 182px;
+    padding: 18px 14px 34px;
+    gap: 10px;
+    align-content: flex-end;
+    margin-bottom: 20px;
+  }
+  .daily-cover::before {
+    background: linear-gradient(
+      0deg,
+      rgb(12 11 38 / 87%),
+      rgb(16 15 42 / 30%) 46%,
+      transparent 84%
+    );
+  }
+  .daily-cover h1 {
+    flex: 1 1 max-content;
+  }
+  .daily-credit {
+    inset: auto 14px 10px;
+    font-size: 0.65rem;
+  }
+  .daily-cover .catalog-search-form {
+    max-width: none;
+  }
   .catalog-page .page-heading {
     margin-bottom: 9px;
     flex-wrap: wrap;

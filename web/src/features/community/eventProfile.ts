@@ -32,10 +32,53 @@ export function isTitleSlots(value: unknown): value is TitleSlot[] {
     value.every((slot) => ['hero', 'overview', 'footer', ...chapterSlots].includes(slot))
   );
 }
+export type EventTrack = {
+  title: string;
+  audioUrl?: string;
+  audioExt?: 'mp3' | 'ogg' | 'wav';
+  coverUrl?: string;
+  coverExt?: 'jpg' | 'png';
+};
+
+function validTracks(value: unknown, songs: string[]) {
+  if (!Array.isArray(value) || value.length > songs.length) return false;
+  const seen = new Set<string>();
+  return value.every((track) => {
+    if (
+      !track ||
+      typeof track !== 'object' ||
+      !songs.includes(track.title) ||
+      seen.has(track.title)
+    )
+      return false;
+    seen.add(track.title);
+    const number = songs.indexOf(track.title) + 1;
+    return (
+      !!(track.audioUrl || track.coverUrl) &&
+      (['audio', 'cover'] as const).every((kind) => {
+        const src = track[kind + 'Url'],
+          ext = track[kind + 'Ext'];
+        if (src === undefined) return ext === undefined;
+        if (
+          typeof src !== 'string' ||
+          !(kind === 'audio' ? ['mp3', 'ogg', 'wav'] : ['jpg', 'png']).includes(ext)
+        )
+          return false;
+        const parts =
+          /^\/web-api\/chart-media\.php\?event=[1-9]\d*&track=(\d+)&kind=(audio|cover)&v=[a-f\d]{24}$/.exec(
+            src,
+          );
+        return !!parts && Number(parts[1]) === number && parts[2] === kind;
+      })
+    );
+  });
+}
+
 export type EventProfile = {
   mode: EventMode;
   theme: string;
   songs: string[];
+  tracks?: EventTrack[];
   bannerUrl: string;
   titleImageUrl: string;
   rulesMarkdown?: string;
@@ -65,6 +108,7 @@ export function isEventProfile(value: unknown): value is EventProfile {
     p.songs.length <= 12 &&
     (p.mode === 'limited') === Boolean(p.songs.length) &&
     p.songs.every((song) => typeof song === 'string' && song.trim()) &&
+    (p.tracks === undefined || validTracks(p.tracks, p.songs)) &&
     [p.bannerUrl, p.titleImageUrl].every((url) => url === '' || eventImage(url)) &&
     (p.titleSlots === undefined || isTitleSlots(p.titleSlots)) &&
     (p.titlePlacement === undefined || isTitlePlacement(p.titlePlacement)) &&
