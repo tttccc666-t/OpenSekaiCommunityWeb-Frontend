@@ -8,10 +8,12 @@ import {
 import { createRoot, type Root } from 'react-dom/client';
 import {
   Button,
+  Checkbox,
   Dialog,
   Glass,
   Input,
   Modal,
+  Progress,
   SearchField,
   SegmentedControl,
   Select,
@@ -132,6 +134,23 @@ function ControlView({
           ? undefined
           : state.label,
     );
+  if (state.kind === 'checkbox')
+    return createElement(Checkbox, {
+      ...common,
+      disabled: inactive,
+      checked: Boolean(value),
+      required: state.required,
+      name: state.name,
+      onCheckedChange: setValue,
+    });
+  if (state.kind === 'progress')
+    return createElement(Progress, {
+      ...common,
+      value:
+        typeof value === 'number' && Number.isFinite(value)
+          ? Math.min(1, Math.max(0, value / (state.max && state.max > 0 ? state.max : 1)))
+          : undefined,
+    });
   if (state.kind === 'switch')
     return createElement(Switch, {
       ...common,

@@ -76,19 +76,23 @@ function chooseMode(mode?: EventMode) {
             ><AppIcon :name="item.profile?.mode === 'limited' ? 'music' : 'trophy'" :size="17" />{{
               modeLabels[item.profile?.mode ?? 'open']
             }}</span
-          ><span class="community-phase" :class="`phase-${item.phase}`">{{
-            phaseLabel[item.phase]
-          }}</span>
+          ><span
+            class="community-phase"
+            :class="`phase-${item.concealed ? 'upcoming' : item.phase}`"
+            >{{ item.concealed ? tr('待公布') : phaseLabel[item.phase] }}</span
+          >
         </div>
         <h2>
           <RouterLink :to="{ path: '/event', query: { id: item.id } }">{{ item.title }}</RouterLink>
         </h2>
         <p class="event-summary">
           {{
-            item.profile?.theme ||
-            item.profile?.songs.join(' / ') ||
-            item.summary ||
-            tr('暂未提供活动简介。')
+            item.concealed
+              ? tr('{0} 公布（北京时间）', item.policy?.revealAt ?? '')
+              : item.profile?.theme ||
+                item.profile?.songs.join(' / ') ||
+                item.summary ||
+                tr('暂未提供活动简介。')
           }}
         </p>
         <p class="event-dates">
@@ -96,7 +100,12 @@ function chooseMode(mode?: EventMode) {
           {{ dateText(item.endsAt) }}
         </p>
         <div class="event-card-bottom">
-          <span class="community-muted">{{ item.entryCount }} {{ tr('个公开参赛谱面') }}</span
+          <span v-if="item.policy?.sealed && item.phase !== 'ended'" class="community-muted">{{
+            tr('截止统一公开')
+          }}</span>
+          <span v-else-if="item.concealed" class="community-muted">{{ tr('暂未开放投稿') }}</span
+          ><span v-else class="community-muted"
+            >{{ item.entryCount }} {{ tr('个公开参赛谱面') }}</span
           ><UiLink class="btn btn-ghost btn-sm" :to="{ path: '/event', query: { id: item.id } }"
             >{{ tr('查看活动') }}<AppIcon name="arrow" :size="16"
           /></UiLink>

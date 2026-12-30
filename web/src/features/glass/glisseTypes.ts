@@ -1,6 +1,8 @@
 export type GlisseValue = string | number | boolean;
 export type GlisseKind =
   | 'button'
+  | 'checkbox'
+  | 'progress'
   | 'switch'
   | 'slider'
   | 'select'

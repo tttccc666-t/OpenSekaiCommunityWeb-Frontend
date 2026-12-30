@@ -119,10 +119,10 @@ const RouterAnchor = forwardRef<HTMLAnchorElement, AnchorHTMLAttributes<HTMLAnch
 );
 
 function tabLayout(count: number): CSSProperties {
+  // Glisse uses one measure for the links, lens and its mirrored labels.
+  // Keeping them on that same measure also keeps drag positions in sync.
   return {
-    width: `min(${count * 72 + 8}px, calc(100vw - 32px))`,
-    '--navigation-tab-content-width': `min(${count * 72}px, calc(100vw - 40px))`,
-    '--navigation-tab-count': count,
+    '--lg-tab-width': `min(72px, calc((100vw - var(--nav-left) - var(--nav-right) - 8px) / ${count}))`,
   } as CSSProperties;
 }
 function menu(entries: Entry[], state: NavigationState) {

@@ -317,6 +317,13 @@ onMounted(() => void account.refresh());
               }}</span
             >
           </div>
+          <p v-if="row.sealedUntil" class="section-hint">
+            <RouterLink :to="{ path: '/event', query: { id: row.eventId, view: 'join' } }"
+              ><AppIcon name="lock" :size="14" />{{
+                tr('活动封谱 · {0} 自动公开', row.sealedUntil)
+              }}</RouterLink
+            >
+          </p>
           <p v-if="row.statusLocked" class="section-hint">
             <AppIcon name="lock" :size="14" />{{ tr('管理员已锁定可见性：') }}{{ row.lockReason }}
           </p>

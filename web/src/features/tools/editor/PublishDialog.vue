@@ -36,6 +36,12 @@ import './release.css';
 import AgentByline from '../../catalog/AgentByline.vue';
 import type { AgentAttribution } from '../../catalog/agentCredits';
 import TimingCheck from '../../timing-check/TimingCheck.vue';
+import EventImport from '../../publishing/EventImport.vue';
+import type { EventSelection } from '../../publishing/contract';
+const selectedEvent = ref<EventSelection | null>(null);
+const eventBlocked = computed(
+  () => !replace.value && !resuming.value && !!selectedEvent.value && !selectedEvent.value.ready,
+);
 const timing = ref<InstanceType<typeof TimingCheck>>();
 
 const props = defineProps<{
@@ -404,7 +410,7 @@ async function prepare(download: boolean) {
   }
 }
 async function send() {
-  if (!packet.value || !ready.value || timing.value?.blocked) return;
+  if (!packet.value || !ready.value || timing.value?.blocked || eventBlocked.value) return;
   problem.value = '';
   const start = form.previewStartSec == null ? null : packet.value.manifest.previewStartTimeSec;
   await submit(
@@ -412,6 +418,9 @@ async function send() {
     start,
     collaborators.value.map((p) => p.id),
     names.value.length ? { showAI: showAI.value, aiReceipt: receipt.value?.receipt } : undefined,
+    selectedEvent.value?.ready && selectedEvent.value.eventVersion
+      ? { eventId: selectedEvent.value.eventId, eventVersion: selectedEvent.value.eventVersion }
+      : undefined,
   );
   challenge.value?.reset();
 }
@@ -705,6 +714,14 @@ function refresh() {
             </p>
           </div>
         </div>
+        <EventImport
+          v-if="!replace && loggedIn && !job"
+          editor
+          v-model="selectedEvent"
+          :owner-id="user?.id"
+          :file="packet.file"
+          :locked="locked"
+        />
         <TimingCheck
           ref="timing"
           v-if="!job"
@@ -722,6 +739,9 @@ function refresh() {
             >{{ tr('谱面 #') }}{{ target.id }}
             {{ tr('已更新。原链接、分区、可见性、评论和统计均保留。') }}</template
           >
+          <template v-else-if="job.eventId">{{
+            job.eventSealed ? tr('已报名，截止自动公开') : tr('已公开并完成报名')
+          }}</template>
           <template v-else
             >{{ tr('谱面已发布到') }}{{ form.zone === 'abstract' ? tr('抽象区') : tr('未上架')
             }}{{ tr('，可以在广场查看。') }}</template
@@ -741,7 +761,11 @@ function refresh() {
         </p>
         <p v-else>
           {{ form.zone === 'abstract' ? tr('抽象区') : tr('未上架') }}
-          {{ tr('· 处理成功后，谱面将在广场公开可见。') }}
+          {{
+            (job?.eventSealed ?? selectedEvent?.sealed)
+              ? tr('· 封谱投稿，活动截止自动公开。')
+              : tr('· 处理成功后，谱面将在广场公开可见。')
+          }}
         </p>
         <div class="release-check">
           <p v-if="form.source && !job">
@@ -808,7 +832,7 @@ function refresh() {
                         path: '/chart-history',
                         query: { id: job.chartId, revision: job.committedRevision },
                       }
-                    : '/chart?id=' + job.chartId,
+                    : (job.eventSealed ? '/my-chart?id=' : '/chart?id=') + job.chartId,
                 ).href
               "
               target="_blank"
@@ -900,7 +924,7 @@ function refresh() {
           <button
             v-else-if="loggedIn"
             class="release-primary"
-            :disabled="!ready || timing?.blocked"
+            :disabled="!ready || timing?.blocked || eventBlocked"
             @click="send"
           >
             {{
@@ -910,7 +934,9 @@ function refresh() {
                   ? tr('继续此任务')
                   : replace
                     ? tr('确认重传')
-                    : tr('确认发布')
+                    : selectedEvent
+                      ? tr('上传并报名')
+                      : tr('确认发布')
             }}
             <Icon name="cloud" />
           </button>

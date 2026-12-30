@@ -105,7 +105,15 @@ export function useEventActions<V extends EventView>(view: V) {
     load,
     reset,
     join: (eventId: number, chartId: number, key: string) =>
-      mutate('join', eventId, chartId, {}, key),
+      mutate(
+        'join',
+        eventId,
+        chartId,
+        data.value?.event?.submissionVersion
+          ? { eventVersion: data.value.event.submissionVersion }
+          : {},
+        key,
+      ),
     review: (
       eventId: number,
       chartId: number,

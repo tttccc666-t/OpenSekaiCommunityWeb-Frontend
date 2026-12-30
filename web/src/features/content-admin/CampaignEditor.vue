@@ -2,6 +2,9 @@
 import { tr } from '../../i18n';
 
 import { computed, ref, nextTick } from 'vue';
+import UiCheckbox from '../../components/UiCheckbox.vue';
+import UiSelect from '../../components/UiSelect.vue';
+import UiField from '../../components/UiField.vue';
 import UiButton from '../../components/UiButton.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import EventBanner from '../community/EventBanner.vue';
@@ -122,10 +125,10 @@ const section = (i: number) => design.value!.sections[i - 1]!;
     <template v-if="design">
       <label
         >{{ tr('首屏宣传语')
-        }}<input
-          class="input"
+        }}<UiField
+          :label="tr('首屏宣传语')"
           v-model="design.tagline"
-          maxlength="50"
+          :max-length="50"
           required
           :placeholder="tr('用一句话邀请大家参加活动')"
       /></label>
@@ -146,7 +149,11 @@ const section = (i: number) => design.value!.sections[i - 1]!;
           <template v-if="i">
             <label class="both"
               >{{ tr('段落标题')
-              }}<input v-model="section(i).heading" class="input" maxlength="40" required
+              }}<UiField
+                v-model="section(i).heading"
+                :label="tr('段落标题')"
+                :max-length="40"
+                required
             /></label>
             <label class="both"
               >{{ tr('段落正文')
@@ -160,53 +167,67 @@ const section = (i: number) => design.value!.sections[i - 1]!;
             </label>
             <label
               >{{ tr('版式')
-              }}<select v-model="section(i).layout" class="select">
-                <option value="verse">{{ tr('通栏文字') }}</option>
-                <option value="split">{{ tr('双栏文字') }}</option>
-                <option value="image-left">{{ tr('头图在左') }}</option>
-                <option value="image-right">{{ tr('头图在右') }}</option>
-              </select></label
-            >
+              }}<UiSelect
+                v-model="section(i).layout"
+                :label="tr('版式')"
+                :options="{
+                  verse: tr('通栏文字'),
+                  split: tr('双栏文字'),
+                  'image-left': tr('头图在左'),
+                  'image-right': tr('头图在右'),
+                }"
+                :disabled="locked"
+            /></label>
             <label
-              >{{ tr('上下留白 ·') }} {{ section(i).paddingBlock }} px<input
+              >{{ tr('上下留白 ·') }} {{ section(i).paddingBlock }} px<UiField
                 type="range"
-                v-model.number="section(i).paddingBlock"
-                min="36"
-                max="140"
+                v-model="section(i).paddingBlock"
+                :min="36"
+                :max="140"
+                :label="tr('上下留白')"
+                :disabled="locked"
             /></label>
           </template>
           <template v-else>
             <label
               >{{ tr('装饰')
-              }}<select class="select" v-model="design.ornament">
-                <option value="star">{{ tr('星芒') }}</option>
-                <option value="diamond">{{ tr('菱形') }}</option>
-                <option value="line">{{ tr('线条') }}</option>
-                <option value="none">{{ tr('无') }}</option>
-              </select></label
-            >
+              }}<UiSelect
+                v-model="design.ornament"
+                :label="tr('装饰')"
+                :options="{
+                  star: tr('星芒'),
+                  diamond: tr('菱形'),
+                  line: tr('线条'),
+                  none: tr('无'),
+                }"
+                :disabled="locked"
+            /></label>
             <label
               >{{ tr('入场动画')
-              }}<select class="select" v-model="design.motion">
-                <option value="drift">{{ tr('镜头拉远') }}</option>
-                <option value="rise">{{ tr('标题浮现') }}</option>
-                <option value="still">{{ tr('无') }}</option>
-              </select></label
-            >
+              }}<UiSelect
+                v-model="design.motion"
+                :label="tr('入场动画')"
+                :options="{ drift: tr('镜头拉远'), rise: tr('标题浮现'), still: tr('无') }"
+                :disabled="locked"
+            /></label>
             <label>{{ tr('强调色') }}<input type="color" v-model="design.accentColor" /></label>
             <label
-              >{{ tr('按钮圆角 ·') }} {{ design.borderRadius }} px<input
+              >{{ tr('按钮圆角 ·') }} {{ design.borderRadius }} px<UiField
                 type="range"
-                min="0"
-                max="32"
-                v-model.number="design.borderRadius"
+                :min="0"
+                :max="32"
+                v-model="design.borderRadius"
+                :label="tr('按钮圆角')"
+                :disabled="locked"
             /></label>
             <label class="both"
-              >{{ tr('头图横向焦点 ·') }} {{ design.focus }}%<input
+              >{{ tr('头图横向焦点 ·') }} {{ design.focus }}%<UiField
                 type="range"
-                min="0"
-                max="100"
-                v-model.number="design.focus"
+                :min="0"
+                :max="100"
+                v-model="design.focus"
+                :label="tr('头图横向焦点')"
+                :disabled="locked"
             /></label>
           </template>
           <label>{{ tr('背景色') }}<input type="color" v-model="style.backgroundColor" /></label>
@@ -220,41 +241,45 @@ const section = (i: number) => design.value!.sections[i - 1]!;
           </p>
           <label
             >{{ tr('字体')
-            }}<select class="select" v-model="style.fontFamily">
-              <option value="serif">{{ tr('宋体') }}</option>
-              <option value="sans-serif">{{ tr('黑体') }}</option>
-              <option value="monospace">{{ tr('等宽') }}</option>
-            </select></label
-          >
+            }}<UiSelect
+              v-model="style.fontFamily"
+              :label="tr('字体')"
+              :options="{ serif: tr('宋体'), 'sans-serif': tr('黑体'), monospace: tr('等宽') }"
+              :disabled="locked"
+          /></label>
           <label
             >{{ tr('字重')
-            }}<select class="select" v-model="style.fontWeight">
-              <option value="400">{{ tr('常规') }}</option>
-              <option value="600">{{ tr('中粗') }}</option>
-              <option value="800">{{ tr('粗体') }}</option>
-            </select></label
-          >
+            }}<UiSelect
+              v-model="style.fontWeight"
+              :label="tr('字重')"
+              :options="{ '400': tr('常规'), '600': tr('中粗'), '800': tr('粗体') }"
+              :disabled="locked"
+          /></label>
           <label
             >{{ tr('对齐')
-            }}<select class="select" v-model="style.textAlign">
-              <option value="left">{{ tr('靠左') }}</option>
-              <option value="center">{{ tr('居中') }}</option>
-              <option value="right">{{ tr('靠右') }}</option>
-            </select></label
-          >
+            }}<UiSelect
+              v-model="style.textAlign"
+              :label="tr('对齐')"
+              :options="{ left: tr('靠左'), center: tr('居中'), right: tr('靠右') }"
+              :disabled="locked"
+          /></label>
           <label
-            >{{ tr('标题字距 ·') }} {{ style.letterSpacing }} px<input
+            >{{ tr('标题字距 ·') }} {{ style.letterSpacing }} px<UiField
               type="range"
-              min="0"
-              max="12"
-              v-model.number="style.letterSpacing"
+              :min="0"
+              :max="12"
+              v-model="style.letterSpacing"
+              :label="tr('标题字距')"
+              :disabled="locked"
           /></label>
           <label class="both"
-            >{{ tr('标题字号 ·') }} {{ style.fontSize }} px<input
+            >{{ tr('标题字号 ·') }} {{ style.fontSize }} px<UiField
               type="range"
-              min="28"
-              max="80"
-              v-model.number="style.fontSize"
+              :min="28"
+              :max="80"
+              v-model="style.fontSize"
+              :label="tr('标题字号')"
+              :disabled="locked"
           /></label>
           <div v-if="i" class="design-bar both">
             <UiButton
@@ -306,7 +331,7 @@ const section = (i: number) => design.value!.sections[i - 1]!;
       </div>
       <template v-if="pagePreview">
         <label class="narrow"
-          ><input type="checkbox" class="checkbox" v-model="previewPhone" />{{
+          ><UiCheckbox class="checkbox" v-model="previewPhone" :label="tr('模拟手机宽度')" />{{
             tr('模拟手机宽度')
           }}</label
         >

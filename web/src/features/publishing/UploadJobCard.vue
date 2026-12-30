@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiProgress from '../../components/UiProgress.vue';
 import { tr } from '../../i18n';
 
 import { vGlassPanel } from '../glass/glassPanel';
@@ -51,20 +52,27 @@ const size = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MiB`;
         <h3 :title="job.fileName">{{ job.fileName }}</h3>
         <p>{{ size(job.bytesTotal) }} <span>·</span> {{ job.createdAt }}</p>
       </div>
-      <span class="upload-status">{{ labels[job.status] }}</span>
+      <span class="upload-status">{{
+        job.status === 'done' && job.eventId ? tr('已报名') : labels[job.status]
+      }}</span>
     </div>
+    <p v-if="job.eventId" class="upload-job-hint">
+      <RouterLink :to="{ path: '/event', query: { id: job.eventId, view: 'join' } }">{{
+        tr('活动 #{0} · 我的参赛记录', job.eventId)
+      }}</RouterLink>
+      <span v-if="job.eventSealed">{{ tr(' · 截止自动公开') }}</span>
+    </p>
     <div class="upload-job-stage">
       <span>{{ job.stage ? tr(job.stage) : labels[job.status] }}</span
       ><span v-if="['uploading', 'processing'].includes(job.status)"
         >{{ Math.floor(job.progress) }}%</span
       >
     </div>
-    <progress
+    <UiProgress
       v-if="['uploading', 'processing'].includes(job.status)"
       class="upload-progress"
-      max="100"
       :value="job.progress"
-      :aria-label="`${job.fileName}：${labels[job.status]}`"
+      :label="`${job.fileName}：${labels[job.status]}`"
     />
     <p v-if="job.error" class="upload-job-error">{{ tr(job.error) }}</p>
     <p v-if="job.status === 'cancel_requested'" class="upload-job-hint">
@@ -86,7 +94,7 @@ const size = (bytes: number) => `${(bytes / 1_048_576).toFixed(1)} MiB`;
         v-else-if="job.status === 'done' && job.chartId"
         variant="filled"
         class="btn btn-primary btn-sm"
-        :to="{ path: '/chart', query: { id: job.chartId } }"
+        :to="{ path: job.eventSealed ? '/my-chart' : '/chart', query: { id: job.chartId } }"
         ><AppIcon name="music" :size="16" />{{ tr('查看谱面') }}</UiLink
       >
       <UiButton

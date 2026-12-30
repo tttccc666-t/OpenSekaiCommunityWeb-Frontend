@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiProgress from '../../components/UiProgress.vue';
 import { tr } from '../../i18n';
 
 import { vGlassPanel } from '../glass/glassPanel';
@@ -300,11 +301,10 @@ async function action(kind: 'continue' | 'cancel' | 'retry' | 'dismiss', job: Up
           }}
           · {{ upload.percentage.value }}%
         </p>
-        <progress
+        <UiProgress
           class="progress progress-primary"
           :value="upload.percentage.value"
-          max="100"
-          :aria-label="tr('谱面更新传输进度')"
+          :label="tr('谱面更新传输进度')"
         />
       </div>
     </form>

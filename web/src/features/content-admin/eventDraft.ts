@@ -112,6 +112,14 @@ function eventDraft(item?: EventItem) {
   return {
     tracks,
     hadTracks: !!p?.tracks?.length,
+    hadPolicy: !!item?.policy,
+    policy: {
+      revealAt: item?.policy?.revealAt.replace(' ', 'T') ?? '',
+      teaserTitle: item?.policy?.teaserTitle ?? '',
+      newOnly: item?.policy?.newOnly ?? false,
+      sealed: item?.policy?.sealed ?? false,
+      entryLimit: item?.policy?.entryLimit ?? 0,
+    },
     mode: (p?.mode ?? 'open') as EventMode,
     theme: p?.theme ?? '',
     songs: p?.songs.join('\n') ?? '',
@@ -296,6 +304,18 @@ export function useEventDraft() {
       .map((t) => [t.title, t.audio.reference, t.cover.reference]);
     return {
       ...(tracks.length || s.hadTracks ? { tracks: JSON.stringify(tracks) } : {}),
+      ...(s.hadPolicy ||
+      s.policy.sealed ||
+      s.policy.newOnly ||
+      s.policy.entryLimit ||
+      (s.mode !== 'open' && s.policy.revealAt)
+        ? {
+            ...s.policy,
+            revealAt: s.mode === 'open' ? '' : s.policy.revealAt,
+            teaserTitle: s.mode === 'open' || !s.policy.revealAt ? '' : s.policy.teaserTitle.trim(),
+            entryLimit: Number(s.policy.entryLimit),
+          }
+        : {}),
       mode: s.mode,
       theme: s.mode === 'theme' ? s.theme : '',
       songs: s.mode === 'limited' ? s.songs : '',

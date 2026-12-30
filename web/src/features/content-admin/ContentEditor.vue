@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { tr } from '../../i18n';
 
+import UiField from '../../components/UiField.vue';
 import EventFields from './EventFields.vue';
 import { useEventDraft } from './eventDraft';
 import UiButton from '../../components/UiButton.vue';
@@ -245,7 +246,11 @@ function remove() {
         <template v-if="resource === 'announcements' || resource === 'events'">
           <label class="content-title"
             >{{ resource === 'events' ? tr('活动标题') : tr('标题')
-            }}<input v-model="draft.title" class="input" maxlength="120" required
+            }}<UiField
+              v-model="draft.title"
+              :label="resource === 'events' ? tr('活动标题') : tr('标题')"
+              :max-length="120"
+              required
           /></label>
           <EventFields
             ref="eventForm"
@@ -262,19 +267,21 @@ function remove() {
             <div class="content-field-pair">
               <label
                 >{{ tr('开始时间')
-                }}<input
+                }}<UiField
                   v-model="draft.startsAt"
-                  class="input"
+                  :label="tr('开始时间')"
+                  :readonly="settings.hasEntries && settings.hadPolicy"
                   type="datetime-local"
-                  step="1"
+                  :step="1"
                   required /></label
               ><label
                 >{{ tr('结束时间')
-                }}<input
+                }}<UiField
                   v-model="draft.endsAt"
-                  class="input"
+                  :label="tr('结束时间')"
+                  :readonly="settings.hasEntries && settings.hadPolicy"
                   type="datetime-local"
-                  step="1"
+                  :step="1"
                   required
               /></label>
             </div>

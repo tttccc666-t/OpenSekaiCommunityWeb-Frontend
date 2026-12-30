@@ -114,6 +114,7 @@ watch(
       <template v-if="!artworkFailed">
         <img
           class="daily-card"
+          :data-glisse-backdrop="surfaceStyle === 'glass' ? '' : undefined"
           :src="'/web-api/cover.php?plaza=1'"
           alt=""
           fetchpriority="high"

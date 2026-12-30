@@ -66,7 +66,7 @@ export function glassEdges(theme: 'light' | 'dark' | 'game', accent: string) {
       '#' +
       channels(base)
         .map((v, i) =>
-          Math.round(v * 0.9 + rgb[i]! * 0.1)
+          Math.round(v * 0.97 + rgb[i]! * 0.03)
             .toString(16)
             .padStart(2, '0'),
         )
@@ -75,8 +75,8 @@ export function glassEdges(theme: 'light' | 'dark' | 'game', accent: string) {
     );
   }
   return theme === 'light'
-    ? { top: blend('#D2D9F4'), bottom: blend('#CEDFF6') }
-    : { top: blend('#262453'), bottom: blend('#1B2B52') };
+    ? { top: blend('#F0F2F9'), bottom: blend('#EEF1F7') }
+    : { top: blend('#1D1F26'), bottom: blend('#181920') };
 }
 
 function luminance(rgb: number[]) {

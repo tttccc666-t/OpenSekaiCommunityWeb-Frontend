@@ -1,3 +1,4 @@
+import type { EventExtras } from './eventPolicy';
 import type { Chart } from '../catalog/types';
 import type { EventMode, EventProfile } from './eventProfile';
 
@@ -14,7 +15,7 @@ export type AnnouncementDetail = {
   announcement: Omit<Announcement, 'excerpt'> & { bodyMarkdown: string };
 };
 export type EventPhase = 'upcoming' | 'active' | 'ended' | 'unknown';
-export type CommunityEvent = {
+export type CommunityEvent = EventExtras & {
   profile?: EventProfile;
   id: number;
   title: string;
@@ -24,6 +25,8 @@ export type CommunityEvent = {
   createdAt: string;
   phase: EventPhase;
   entryCount: number;
+  serverTime?: number;
+  releasePending?: true;
 };
 export type EventEntry = {
   chart: Chart;

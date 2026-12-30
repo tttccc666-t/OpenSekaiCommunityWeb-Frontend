@@ -28,7 +28,21 @@ export const memberLabels: Record<MemberStatus, string> = {
     return tr('已撤销');
   },
 };
-export interface WorkspaceChart {
+interface Seal {
+  sealedUntil?: string;
+  eventId?: number;
+}
+function validSeal(row: Record<string, unknown>) {
+  if (row.sealedUntil === undefined && row.eventId === undefined) return true;
+  return (
+    row.status === 'draft' &&
+    !row.canPublish &&
+    integer(row.eventId, 1) &&
+    text(row.sealedUntil, 40) &&
+    /^\d{4}-\d\d-\d\d[ T]\d\d:\d\d(:\d\d)?$/.test(row.sealedUntil)
+  );
+}
+export interface WorkspaceChart extends Seal {
   aiCredits?: readonly AgentCredit[];
   showAI?: boolean;
   id: number;
@@ -90,7 +104,7 @@ export interface WorkspacePage<V extends WorkspaceView = WorkspaceView> {
   pages: number;
   perPage: number;
 }
-export interface WorkspaceDetail {
+export interface WorkspaceDetail extends Seal {
   sonolus?: SonolusLevel;
   sonolusLinkRequired?: boolean;
   viewerId: number;
@@ -161,6 +175,7 @@ function chart(v: unknown): v is WorkspaceChart {
     typeof v.statusLocked === 'boolean' &&
     text(v.lockReason, 400) &&
     typeof v.canPublish === 'boolean' &&
+    validSeal(v) &&
     hasValidCredits(v) &&
     !(v.statusLocked && v.canPublish) &&
     token(v.version) &&
@@ -281,6 +296,7 @@ export function parseWorkspaceDetail(
     !object(value) ||
     value.viewerId !== viewerId ||
     value.chartId !== chartId ||
+    !validSeal(value) ||
     ![
       'title',
       'scoreTitle',

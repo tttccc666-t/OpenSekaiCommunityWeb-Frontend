@@ -95,6 +95,7 @@ export function useReleaseQueue() {
     previewStartSec: number | null,
     coauthorIds: number[] = [],
     attribution?: { aiReceipt?: string; showAI: boolean },
+    activity?: { eventId: number; eventVersion: string },
   ) {
     if (!ready.value) return;
     const replacement = replace.value ? target.value : null;
@@ -107,6 +108,7 @@ export function useReleaseQueue() {
       previewStartSec,
       ...(!replacement && coauthorIds.length ? { coauthorIds } : {}),
       ...attribution,
+      ...(!replacement ? activity : {}),
       ...(replacement
         ? {
             replaceChartId: replacement.id,

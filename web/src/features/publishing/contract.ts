@@ -12,6 +12,8 @@ export const uploadStatuses = [
 ] as const;
 export type UploadStatus = (typeof uploadStatuses)[number];
 export interface UploadJob {
+  eventId?: number;
+  eventSealed?: boolean;
   id: string;
   fileName: string;
   status: UploadStatus;
@@ -46,7 +48,15 @@ export interface UploadSnapshot {
   csrf: string;
   turnstile: { siteKey: string; action: 'upload' };
 }
+export type EventSelection = {
+  eventId: number;
+  eventVersion?: string;
+  sealed: boolean;
+  ready: boolean;
+};
 export interface UploadFields {
+  eventId?: number;
+  eventVersion?: string;
   coauthorIds?: number[];
   aiReceipt?: string;
   showAI?: boolean;
@@ -86,12 +96,17 @@ export function parseJob(value: unknown): UploadJob {
       'createdAt',
       'updatedAt',
       'chartId',
+      ...('eventId' in value ? ['eventId', 'eventSealed'] : []),
       ...('committedRevision' in value ? ['committedRevision'] : []),
       'error',
       'canCancel',
       'canRetry',
       'canDismiss',
     ]) ||
+    ('eventId' in value &&
+      (!int(value.eventId, 1) ||
+        typeof value.eventSealed !== 'boolean' ||
+        'committedRevision' in value)) ||
     typeof value.id !== 'string' ||
     !/^[a-f0-9]{24}$/.test(value.id) ||
     !text(value.fileName, 1024) ||

@@ -31,7 +31,7 @@ const story = ref<HTMLElement>();
 const poster = ref<HTMLElement>();
 const width = ref(0);
 const sheet = computed(() => parseCampaignCss(props.design.css));
-const responsive = computed(() => sheet.value.rules.some((rule) => rule.maxWidth));
+const responsive = computed(() => sheet.value.rules.some((rule) => rule.minWidth || rule.maxWidth));
 watchEffect((cleanup) => {
   const node = poster.value;
   if (!node || !responsive.value) return;
@@ -99,6 +99,7 @@ function scrollStory() {
       '--cta-text': legible(design.accentColor, '#07142a'),
       '--corner': design.borderRadius + 'px',
       '--focus': design.focus + '%',
+      ...css('poster'),
     }"
   >
     <header
@@ -113,6 +114,7 @@ function scrollStory() {
       <div class="campaign-art">
         <img
           :src="art"
+          :style="css('artwork')"
           referrerpolicy="no-referrer"
           alt=""
           @error="artError = true"
@@ -135,6 +137,7 @@ function scrollStory() {
         />
         <img
           v-else-if="logo"
+          :style="css('logo')"
           :src="logo"
           referrerpolicy="no-referrer"
           alt=""
@@ -143,7 +146,12 @@ function scrollStory() {
       </h1>
       <div class="campaign-info">
         <p class="tagline" :style="css('tagline')">{{ design.tagline }}</p>
-        <p v-if="startsAt && endsAt" class="campaign-dates" :title="tr('北京时间')">
+        <p
+          v-if="startsAt && endsAt"
+          class="campaign-dates"
+          :style="css('dates')"
+          :title="tr('北京时间')"
+        >
           {{ date(startsAt) }}　—　{{ date(endsAt) }}
         </p>
         <button
@@ -166,7 +174,7 @@ function scrollStory() {
         <AppIcon name="arrow" :size="32" />
       </button>
     </header>
-    <div v-if="!heroOnly" ref="story" tabindex="-1" class="story">
+    <div v-if="!heroOnly" ref="story" tabindex="-1" class="story" :style="css('story')">
       <section
         v-for="(part, i) in design.sections"
         :key="i"
@@ -181,10 +189,11 @@ function scrollStory() {
         <EventTitleMark
           v-if="titleSlots?.includes(chapterSlots[i]!)"
           location="chapter"
+          :style="css('logo', i)"
           :src="titleImageUrl"
           :preview="preview"
         />
-        <div class="verse-inner">
+        <div class="verse-inner" :style="css('inner', i)">
           <h2 :style="css('heading', i)">{{ part.heading }}</h2>
           <p :style="css('body', i)">{{ part.body }}</p>
           <img
@@ -204,6 +213,10 @@ function scrollStory() {
 <style scoped>
 .campaign {
   container: poster / inline-size;
+  /* Negative margins and transformations belong to the artwork, never
+     to the surrounding sign-up form or the admin's controls. */
+  contain: paint;
+  isolation: isolate;
 }
 .campaign-stage {
   position: relative;

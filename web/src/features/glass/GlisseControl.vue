@@ -244,6 +244,25 @@ defineExpose({
             ><slot>{{ label }}</slot></span
           ><span v-if="loading" role="status">{{ tr('处理中…') }}</span>
         </button>
+        <input
+          v-else-if="kind === 'checkbox'"
+          v-bind="safeGlisseAttributes(attrs)"
+          :id="id ?? generatedId"
+          type="checkbox"
+          :disabled="disabled || loading"
+          :checked="Boolean(modelValue)"
+          :aria-label="label"
+          :name="name"
+          :required="required"
+          @change="update(($event.target as HTMLInputElement).checked)"
+        />
+        <progress
+          v-else-if="kind === 'progress'"
+          :id="id ?? generatedId"
+          :value="typeof modelValue === 'number' ? modelValue : undefined"
+          :max="max || 1"
+          :aria-label="label"
+        />
         <button
           v-else-if="kind === 'switch'"
           v-bind="safeGlisseAttributes(attrs)"

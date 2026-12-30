@@ -2,6 +2,7 @@
 import { tr } from '../../i18n';
 
 import { vGlassPanel } from '../glass/glassPanel';
+import UiCheckbox from '../../components/UiCheckbox.vue';
 import UiButton from '../../components/UiButton.vue';
 import UiLink from '../../components/UiLink.vue';
 
@@ -26,12 +27,19 @@ const user = computed(() => account.session.value?.user),
   event = computed(() => choices.data.value?.event),
   locked = computed(() => choices.pending.value || choices.busy.value || account.busy.value),
   canSubmit = computed(() => Boolean(event.value?.canSubmit && user.value && !locked.value));
+const sealConsent = ref(false);
+const sealed = computed(() => !!event.value?.policy?.sealed);
+watch([selected, () => event.value?.submissionVersion, () => user.value?.id], () => {
+  sealConsent.value = false;
+});
 const phaseText = computed(() =>
-  event.value?.phase === 'upcoming'
-    ? tr('活动尚未开始，报名将在开放后启用。')
-    : event.value?.phase === 'ended'
-      ? tr('报名已经结束，仍可查看自己的参赛记录。')
-      : tr('当前活动暂不接受报名。'),
+  event.value?.concealed
+    ? tr('题目公布后开放报名。')
+    : event.value?.phase === 'upcoming'
+      ? tr('活动尚未开始，报名将在开放后启用。')
+      : event.value?.phase === 'ended'
+        ? tr('报名已经结束，仍可查看自己的参赛记录。')
+        : tr('当前活动暂不接受报名。'),
 );
 const login = computed(() => ({
   path: '/login',
@@ -49,7 +57,8 @@ function searchCharts() {
 async function submit() {
   const chartId = selected.value,
     owner = user.value?.id;
-  if (chartId === null || !owner || !canSubmit.value) return;
+  if (chartId === null || !owner || !canSubmit.value || (sealed.value && !sealConsent.value))
+    return;
   const ack = await choices.join(props.eventId, chartId, key.value);
   if (!ack || account.session.value?.user?.id !== owner) return;
   joinedIds.value = new Set([...joinedIds.value, chartId]);
@@ -89,7 +98,9 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           {{
             limited
               ? tr('仅显示符合限定曲目的作品，按谱面包中 manifest.json 的 title 匹配。')
-              : tr('从自己发布的谱面中，选择一份作品加入征集。')
+              : sealed
+                ? tr('请直接上传新作，或选择从未公开的私有谱面。')
+                : tr('从自己发布的谱面中，选择一份作品加入征集。')
           }}
         </p>
       </div>
@@ -105,7 +116,7 @@ if (!account.session.value && !account.pending.value) void account.refresh();
     </p>
     <div v-else-if="!user" class="event-sign-in">
       <AppIcon name="users" :size="24" />
-      <p>{{ tr('登录后可提交自己的公开谱面，并随时查看参赛进度。') }}</p>
+      <p>{{ tr('登录后可报名并查看参赛进度。') }}</p>
       <UiLink variant="filled" class="btn btn-primary" :to="login"
         ><AppIcon name="login" :size="17" />{{ tr('登录报名') }}</UiLink
       >
@@ -128,6 +139,14 @@ if (!account.session.value && !account.pending.value) void account.refresh();
         <AppIcon name="clock" :size="17" />{{ phaseText }}
       </p>
       <template v-if="event?.canSubmit">
+        <UiLink
+          v-if="event.submissionVersion"
+          class="btn btn-primary"
+          variant="filled"
+          :to="{ path: '/upload', query: { event: eventId } }"
+        >
+          <AppIcon name="upload" :size="18" />{{ tr('上传新谱并报名') }}
+        </UiLink>
         <form class="event-choice-search" role="search" @submit.prevent="searchCharts">
           <label class="sr-only" :for="`event-chart-search-${eventId}`">{{
             tr('搜索自己的谱面')
@@ -143,7 +162,15 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           </UiButton>
         </form>
         <p class="event-participation-muted">
-          {{ tr('未上架、上架及抽象区的公开谱面均可报名；不能代替共同作者提交。') }}
+          {{
+            sealed
+              ? tr('只列出从未公开、未参加其他活动且未被锁定的私有谱面。请由上传者本人报名。')
+              : tr('未上架、上架及抽象区的公开谱面均可报名；不能代替共同作者提交。')
+          }}
+          <span v-if="event.policy?.newOnly">{{ tr('仅限开放投稿后上传的新作。') }}</span>
+          <span v-if="event.policy?.entryLimit">{{
+            tr('每人限投 {0} 份', event.policy.entryLimit)
+          }}</span>
         </p>
         <div
           v-if="choices.pending.value && !choices.data.value"
@@ -154,9 +181,11 @@ if (!account.session.value && !account.pending.value) void account.refresh();
         </div>
         <p v-else-if="choices.data.value?.items.length === 0" class="event-participation-muted">
           {{
-            limited
-              ? tr('没找到符合条件的公开谱面。请核对谱面包曲名，译名和谱面标题不参与匹配。')
-              : tr('没有找到可报名的公开谱面，可更换关键词或先发布作品。')
+            sealed
+              ? tr('尚无符合条件的私有谱面，请从上方上传新谱并报名。')
+              : limited
+                ? tr('没找到符合条件的公开谱面。请核对谱面包曲名，译名和谱面标题不参与匹配。')
+                : tr('没有找到可报名的公开谱面，可更换关键词或先发布作品。')
           }}
         </p>
         <div
@@ -207,6 +236,12 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           :label="tr('可报名谱面分页')"
           @navigate="choices.load(eventId, appliedSearch, $event)"
         />
+        <label v-if="sealed && selected !== null" class="seal-consent">
+          <UiCheckbox v-model="sealConsent" :disabled="locked" :label="tr('同意截止自动公开')" />
+          {{
+            tr('我同意将谱面 #{0} 封存至 {1}（北京时间），截止时自动公开。', selected, event.endsAt)
+          }}
+        </label>
         <div class="event-join-footer">
           <span>{{
             selected === null
@@ -216,7 +251,7 @@ if (!account.session.value && !account.pending.value) void account.refresh();
           ><UiButton
             variant="filled"
             class="btn btn-primary"
-            :disabled="!canSubmit || selected === null"
+            :disabled="!canSubmit || selected === null || (sealed && !sealConsent)"
             @click="submit"
           >
             <span v-if="choices.busy.value" class="loading loading-spinner loading-xs" /><AppIcon
@@ -286,6 +321,22 @@ if (!account.session.value && !account.pending.value) void account.refresh();
   </section>
 </template>
 <style scoped>
+.seal-consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  margin-block: 12px;
+  cursor: pointer;
+  line-height: 1.6;
+}
+.seal-consent > input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--color-primary);
+}
+
 .event-participation {
   min-width: 0;
   background: var(--color-base-100);

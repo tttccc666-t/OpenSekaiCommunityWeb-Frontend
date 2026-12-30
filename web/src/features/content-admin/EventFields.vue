@@ -8,6 +8,10 @@ import TitlePlacementEditor from './TitlePlacementEditor.vue';
 import EventAssistant from './EventAssistant.vue';
 import CampaignEditor from './CampaignEditor.vue';
 import type { AssistantContext, Target } from './eventGeneration';
+import EventPolicyFields from './EventPolicyFields.vue';
+import { surfaceStyle } from '../../lib/preferences';
+import GlisseControl from '../glass/GlisseControl.vue';
+import UiField from '../../components/UiField.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import SafeMarkdown from '../community/SafeMarkdown.vue';
 const props = defineProps<AssistantContext>();
@@ -75,7 +79,15 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
   <div ref="host" class="event-fields">
     <fieldset class="mode-picker" :disabled="draft.hasEntries">
       <legend>{{ tr('活动类型') }}</legend>
-      <div class="mode-options">
+      <GlisseControl
+        v-if="surfaceStyle === 'glass'"
+        kind="segmented"
+        v-model="draft.mode"
+        :disabled="locked || draft.hasEntries"
+        :label="tr('活动类型')"
+        :items="Object.entries(modeLabels).map(([value, label]) => ({ value, label }))"
+      />
+      <div v-else class="mode-options">
         <label
           v-for="(name, mode) in modeLabels"
           :key="mode"
@@ -100,11 +112,12 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
     }}</small>
     <label class="event-theme" v-if="draft.mode === 'theme'"
       >{{ tr('创作主题') }}
-      <input
+      <UiField
         v-model="draft.theme"
-        class="input"
+        :label="tr('创作主题')"
+        :readonly="draft.hasEntries && draft.hadPolicy"
         required
-        maxlength="120"
+        :max-length="120"
         :placeholder="tr('例如：夏日海岸，曲目不限')"
       />
     </label>
@@ -271,6 +284,7 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
       <p v-if="art.error" class="content-error" role="alert">{{ art.error }}</p>
     </template>
     <slot />
+    <EventPolicyFields :draft="draft" :locked="locked" :ends-at="endsAt" />
     <CampaignEditor v-bind="props" v-model:active="active" v-model:reviewer="reviewer" />
     <label
       >{{ tr('活动规则（可选）') }}

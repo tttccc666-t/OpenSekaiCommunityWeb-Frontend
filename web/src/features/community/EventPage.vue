@@ -15,6 +15,7 @@ import CampaignStory from './CampaignStory.vue';
 import { isEventDesign, legible } from './eventDesign';
 import EventTitleMark from './EventTitleMark.vue';
 import EventBanner from './EventBanner.vue';
+import EventSchedule from './EventSchedule.vue';
 import EventTrackList from './EventTrackList.vue';
 import { modeLabels, type TitleSlot } from './eventProfile';
 import { dateText, detailId, pageNumber, parseListFilter, phaseLabel } from './query';
@@ -44,7 +45,9 @@ const eventPalette = computed(() => {
     '--event-on-accent': legible(accent, '#0e132c'),
   };
 });
+const sealed = computed(() => event.value?.policy?.sealed && event.value?.phase !== 'ended');
 const action = computed(() => {
+  if (event.value?.concealed) return null;
   switch (event.value?.phase) {
     case 'active':
       return {
@@ -291,7 +294,9 @@ watch(
             {{ action.text }} <AppIcon name="right" :size="20" />
           </UiButton>
           <div class="event-facts">
-            <span class="phase" :class="'phase-' + event.phase">{{ phaseLabel[event.phase] }}</span>
+            <span class="phase" :class="'phase-' + (event.concealed ? 'upcoming' : event.phase)">{{
+              event.concealed ? tr('待公布') : phaseLabel[event.phase]
+            }}</span>
             <span
               ><AppIcon :name="mode === 'limited' ? 'music' : 'trophy'" :size="18" />{{
                 modeLabels[mode]
@@ -301,20 +306,24 @@ watch(
               ><AppIcon name="calendar" :size="18" />{{ dateText(event.startsAt, true) }} —
               {{ dateText(event.endsAt, true) }}</span
             >
-            <span
+            <span v-if="!sealed && !event.concealed"
               ><AppIcon name="users" :size="18" />{{ event.entryCount }}
               {{ tr('个公开参赛谱面') }}</span
             >
           </div>
           <p v-if="event.summary" class="event-description">{{ event.summary }}</p>
         </header>
+        <EventSchedule :event="event" @refresh="refresh" />
+        <p class="event-description" v-if="event.concealed">
+          {{ tr('正式题目、活动规则与素材将在公布时一同开放。') }}
+        </p>
         <EventTrackList
           v-if="event.profile?.tracks?.length"
           :id="event.id"
           :songs="songs"
           :tracks="event.profile.tracks"
         />
-        <div v-else-if="mode !== 'open'" class="event-focus">
+        <div v-else-if="!event.concealed && mode !== 'open'" class="event-focus">
           <span
             ><AppIcon :name="mode === 'limited' ? 'music' : 'trophy'" :size="18" />{{
               mode === 'limited' ? tr('限定曲目') : tr('创作主题')
@@ -322,7 +331,13 @@ watch(
           >
           <strong>{{ mode === 'limited' ? songs.join(' / ') : event.profile?.theme }}</strong>
         </div>
-        <div id="event-content" ref="panel" tabindex="-1" class="event-content">
+        <div
+          id="event-content"
+          v-if="!event.concealed"
+          ref="panel"
+          tabindex="-1"
+          class="event-content"
+        >
           <div class="event-toolbar">
             <nav class="event-tabs" :aria-label="tr('活动栏目')">
               <RouterLink
@@ -335,7 +350,7 @@ watch(
               >
             </nav>
             <form
-              v-if="active === 'entries'"
+              v-if="active === 'entries' && !sealed"
               class="event-entry-search"
               role="search"
               @submit.prevent="apply"
@@ -366,7 +381,13 @@ watch(
             <p v-else>{{ tr('主办方暂未补充规则，参加前请阅读活动简介。') }}</p>
             <h3>{{ tr('报名须知') }}</h3>
             <p>
-              {{ tr('报名时间以北京时间为准。请选择自己上传并公开的谱面；共同作者不能代为报名。') }}
+              {{
+                sealed
+                  ? tr(
+                      '请直接上传新作或报名从未公开的私有谱面。仅上传者可以报名，截止时作品会自动公开。',
+                    )
+                  : tr('报名时间以北京时间为准。请选择自己上传并公开的谱面；共同作者不能代为报名。')
+              }}
             </p>
             <p v-if="mode === 'limited'">
               {{
@@ -378,7 +399,7 @@ watch(
           </section>
           <div v-if="showParticipation" v-show="active === 'join'">
             <EventParticipation
-              :key="event.id"
+              :key="[event.id, event.phase, event.submissionVersion].join(':')"
               :event-id="event.id"
               :limited="mode === 'limited'"
               @joined="refresh"
@@ -394,7 +415,10 @@ watch(
             <SafeMarkdown v-if="event.resultsMarkdown" :source="event.resultsMarkdown" />
             <p v-else class="community-muted">{{ tr('活动已结束，暂未发布结果说明。') }}</p>
           </section>
-          <section v-if="active === 'entries'" :aria-label="tr('参赛谱面')">
+          <p v-if="active === 'entries' && sealed" class="event-description">
+            {{ tr('本活动正在封谱，截止后统一展示作品。可在「参加活动」查看自己的参赛记录。') }}
+          </p>
+          <section v-else-if="active === 'entries'" :aria-label="tr('参赛谱面')">
             <div
               v-if="songs.length > 1"
               class="track-filter"

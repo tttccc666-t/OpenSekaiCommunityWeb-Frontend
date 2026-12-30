@@ -1,3 +1,4 @@
+import { validExtras } from './eventPolicy';
 import { tr } from '../../i18n';
 import { isChart } from '../catalog/contract';
 import type { CommunityResource, ResourceMap } from './types';
@@ -29,7 +30,19 @@ function event(value: unknown) {
     ['title', 'summary', 'startsAt', 'endsAt', 'createdAt'].every((key) => string(value[key])) &&
     ['upcoming', 'active', 'ended', 'unknown'].includes(String(value.phase)) &&
     integer(value.entryCount) &&
-    (value.profile === undefined || isEventProfile(value.profile))
+    validExtras(value) &&
+    (value.serverTime === undefined || integer(value.serverTime, 1)) &&
+    (value.releasePending === undefined ||
+      (value.releasePending === true &&
+        value.phase === 'ended' &&
+        object(value.policy) &&
+        value.policy.sealed === true)) &&
+    (value.phase === 'ended' ||
+      !object(value.policy) ||
+      !value.policy.sealed ||
+      value.entryCount === 0) &&
+    (!value.concealed || (value.summary === '' && value.entryCount === 0)) &&
+    (value.profile === undefined || isEventProfile(value.profile, value.concealed === true))
   );
 }
 function page(value: unknown, item: (entry: unknown) => boolean) {
@@ -49,6 +62,16 @@ function page(value: unknown, item: (entry: unknown) => boolean) {
 function eventDetail(value: unknown) {
   if (!object(value) || !event(value.event) || !object(value.event)) return false;
   const ended = value.event.phase === 'ended';
+  const hidden =
+    value.event.concealed || (!ended && object(value.event.policy) && value.event.policy.sealed);
+  if (
+    hidden &&
+    (!object(value.entries) ||
+      value.entries.total !== 0 ||
+      !Array.isArray(value.entries.items) ||
+      value.entries.items.length)
+  )
+    return false;
   return (
     nullableString(value.event.resultsMarkdown) &&
     (ended || value.event.resultsMarkdown === null) &&

@@ -3,19 +3,30 @@ import { tr } from '../../i18n';
 
 import { computed, useId } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
+import UiButton from '../../components/UiButton.vue';
 import { cssBytes, cssLimit, parseCampaignCss } from '../community/campaignCss';
 const value = defineModel<string>();
 const id = useId();
 const size = computed(() => cssBytes(value.value ?? ''));
 const sheet = computed(() => parseCampaignCss(value.value));
-const sample = `.section-1 {
+const sample = `.poster { --event-ink: #ffda98; }
+.artwork { object-position: 62% 35%; }
+.section-1 {
   background: linear-gradient(132deg, #141938, #452852);
   color: #fff7eb;
 }
 .section-1 .heading {
-  color: #ffda98;
+  color: var(--event-ink);
   font-family: serif;
   letter-spacing: 0.08em;
+}
+@media (min-width: 720px) {
+  .section-1 .inner {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 3rem;
+    align-items: center;
+  }
 }
 @media (max-width: 640px) {
   .heading { font-size: 28px; }
@@ -41,9 +52,15 @@ const sample = `.section-1 {
       <p>{{ tr('样式表优先于基础排版。修改后可在下方预览，清空即可恢复。') }}</p>
       <div class="row">
         <label :for="id">{{ tr('宣传页样式表') }}</label>
-        <button v-if="!value?.trim()" type="button" @click="value = sample">
+        <UiButton
+          v-if="!value?.trim()"
+          type="button"
+          class="btn btn-sm btn-ghost"
+          size="md"
+          @click="value = sample"
+        >
           {{ tr('填入示例') }}
-        </button>
+        </UiButton>
         <small>{{ size }} / {{ cssLimit }} B</small>
       </div>
       <textarea
@@ -68,8 +85,18 @@ const sample = `.section-1 {
         <code>.body</code>{{ tr('，插图用') }} <code>.illustration</code>。
       </p>
       <p>
-        {{ tr('支持配色、渐变、字体、边框、阴影、内边距和') }}
-        <code>@media (max-width: 640px)</code>{{ tr('。不支持外链、定位和脚本。') }}
+        {{ tr('头图') }} <code>.artwork</code> · {{ tr('标题图') }} <code>.logo</code> ·
+        {{ tr('日期') }} <code>.dates</code> · {{ tr('段落列表') }} <code>.story</code> ·
+        {{ tr('段落布局') }} <code>.inner</code>
+      </p>
+      <p>
+        {{
+          tr(
+            '支持 Grid、Flex、间距、尺寸、字体、渐变、边框、阴影、滤镜和变换。请在 .poster 中用 --event- 定义局部变量。',
+          )
+        }}
+        <code>@media (min-width: 720px)</code> / <code>@media (max-width: 640px)</code>
+        {{ tr('根据宣传页宽度生效。仅作用于宣传区，不支持外链、定位或脚本。') }}
       </p>
     </div>
   </details>
@@ -92,12 +119,6 @@ const sample = `.section-1 {
   margin-inline-start: auto;
   font-weight: 500;
   color: color-mix(in srgb, var(--color-base-content) 70%, transparent);
-}
-.row button {
-  cursor: pointer;
-  color: var(--color-primary);
-  font-weight: 600;
-  min-height: 36px;
 }
 .workspace {
   display: grid;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiProgress from '../../components/UiProgress.vue';
 import { tr } from '../../i18n';
 
 import CoauthorPicker from '../chart-workspace/CoauthorPicker.vue';
@@ -13,7 +14,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import AppIcon from '../../components/AppIcon.vue';
 import { useAccount } from '../account/useAccount';
 import TurnstileChallenge from '../account/TurnstileChallenge.vue';
-import type { UploadFields, UploadJob } from './contract';
+import type { EventSelection, UploadFields, UploadJob } from './contract';
 import UploadJobCard from './UploadJobCard.vue';
 import ArchiveRating from '../rating/ArchiveRating.vue';
 import EventImport from './EventImport.vue';
@@ -24,6 +25,7 @@ const timing = ref<InstanceType<typeof TimingCheck>>();
 const account = useAccount();
 const route = useRoute();
 const importing = ref(false);
+const selectedEvent = ref<EventSelection | null>(null);
 const upload = useUploads();
 const {
   snapshot,
@@ -75,6 +77,7 @@ const ready = computed(
   () =>
     !!snapshot.value &&
     !importing.value &&
+    (locked.value || !selectedEvent.value || selectedEvent.value.ready) &&
     !timing.value?.blocked &&
     !pending.value &&
     !busy.value &&
@@ -163,6 +166,9 @@ async function submit() {
     {
       ...fields,
       previewStartSec: seconds,
+      ...(selectedEvent.value?.ready
+        ? { eventId: selectedEvent.value.eventId, eventVersion: selectedEvent.value.eventVersion }
+        : {}),
       ...(collaborators.value.length ? { coauthorIds: collaborators.value.map((p) => p.id) } : {}),
     },
     token.value,
@@ -281,6 +287,8 @@ async function jobAction(action: 'continue' | 'cancel' | 'retry' | 'dismiss', jo
               @change="picked"
           /></label>
           <EventImport
+            v-model="selectedEvent"
+            :owner-id="user?.id"
             :file="file"
             :locked="locked"
             @working="importing = $event"
@@ -324,9 +332,11 @@ async function jobAction(action: 'continue' | 'cancel' | 'retry' | 'dismiss', jo
             </div>
             <p class="upload-small">
               {{
-                tr(
-                  '未上架作品发布后也能公开浏览。抽象区用于整活、纯抽象或无理谱面；上架仍需管理员处理。',
-                )
+                selectedEvent?.sealed || selectedJob?.eventSealed
+                  ? tr('本次为封谱投稿，所选分区在活动截止后生效。')
+                  : tr(
+                      '未上架作品发布后也能公开浏览。抽象区用于整活、纯抽象或无理谱面；上架仍需管理员处理。',
+                    )
               }}
             </p>
             <details class="upload-more">
@@ -388,12 +398,11 @@ async function jobAction(action: 'continue' | 'cancel' | 'retry' | 'dismiss', jo
                 >{{ percentage }}%</span
               >
             </div>
-            <progress
+            <UiProgress
               v-if="selectedJob && ['uploading', 'finishing'].includes(phase)"
               class="upload-progress"
               :value="percentage"
-              max="100"
-              :aria-label="tr('谱面文件传输进度')"
+              :label="tr('谱面文件传输进度')"
             />
             <p v-if="selectedJob && ['uploading', 'finishing'].includes(phase)">
               {{ size(sentBytes) }} / {{ size(selectedJob.bytesTotal) }} ·
@@ -433,7 +442,11 @@ async function jobAction(action: 'continue' | 'cancel' | 'retry' | 'dismiss', jo
                     ? tr('重新确认并继续')
                     : selectedJob?.status === 'uploading'
                       ? tr('继续传输并提交')
-                      : tr('上传并提交队列')
+                      : selectedEvent
+                        ? selectedEvent.sealed
+                          ? tr('封谱上传并报名')
+                          : tr('上传并报名')
+                        : tr('上传并提交队列')
               }}</UiButton
             ><UiButton
               type="button"

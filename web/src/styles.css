@@ -743,16 +743,16 @@ html[data-surface='glass'] {
 html[data-surface='glass'] body {
   background-color: var(--glass-edge-bottom);
   isolation: isolate;
-  --panel-glass: rgb(255 255 255 / 42%);
-  --card-glass: rgb(255 255 255 / 34%);
-  --menu-glass: rgb(252 252 255 / 57%);
-  --bar-glass: rgb(249 250 255 / 46%);
+  --panel-glass: rgb(255 255 255 / 48%);
+  --card-glass: rgb(255 255 255 / 40%);
+  --menu-glass: rgb(252 252 255 / 81%);
+  --bar-glass: rgb(245 247 255 / 56%);
 }
 html[data-surface='glass'][data-theme='ojsk-dark'] body {
-  --panel-glass: rgb(21 22 44 / 38%);
-  --card-glass: rgb(30 31 57 / 32%);
-  --menu-glass: rgb(23 24 43 / 54%);
-  --bar-glass: rgb(16 17 32 / 43%);
+  --panel-glass: rgb(48 49 56 / 58%);
+  --card-glass: rgb(52 54 62 / 48%);
+  --menu-glass: rgb(32 33 39 / 86%);
+  --bar-glass: rgb(40 42 49 / 66%);
 }
 html[data-surface='glass'][data-theme='ojsk-game'] body {
   --panel-glass: rgb(27 23 51 / 54%);
@@ -810,10 +810,14 @@ html[data-surface='glass']
 html[data-surface='glass'] .inbox-message.unread {
   border-inline-start: 3px solid var(--color-primary);
 }
-html[data-glass-quality='full'] [data-panel-material] > .lg-glass {
-  --lg-glass-bend: 2.15;
-  --lg-glass-dispersion: 1;
-  --lg-glass-zoom: 1.015;
+/* Full quality follows Glisse's stock optics. The default keeps colour
+   fringing out of reading surfaces. Eco uses data-glisse-refraction=off. */
+html[data-surface='glass']:not([data-glass-quality='full']) {
+  --lg-glass-dispersion: 0;
+}
+html[data-surface='glass']:not([data-glass-quality='full']) [data-panel-material] {
+  --lg-glass-depth: 0.1;
+  --lg-rim-shine: 0.14;
 }
 html[data-surface='glass'][data-theme='ojsk-game'] body::before,
 html[data-surface='glass'][data-theme='ojsk-game'] body::after {
@@ -849,20 +853,10 @@ html[data-theme='ojsk-game'] {
 .glisse-navigation-host [data-theme] {
   --lg-fill: var(--color-primary);
   --lg-sidebar-glass: var(--bar-glass);
-  --lg-sidebar-selection: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  --lg-sidebar-selection: color-mix(in srgb, var(--color-primary) 13%, transparent);
 }
-html[data-glass-quality='full']
-  :is(.glisse-control-host, .glisse-surface-host, .glisse-navigation-host)
-  [data-theme] {
-  --lg-glass-bend: 2;
-  --lg-glass-dispersion: 1.1;
-}
-html[data-motion='reduced']
-  :is(.glisse-control-host, .glisse-surface-host, .glisse-navigation-host) {
+html[data-motion='reduced'][data-surface='glass'] {
   --lg-press-stretch: none;
-}
-.glisse-navigation-host .glisse-navigation-provider {
-  z-index: 40;
 }
 .glisse-navigation-host
   :is(.glisse-navigation-tabs, .glisse-navigation-topbar, .glisse-navigation-game-header) {
@@ -883,6 +877,13 @@ html[data-motion='reduced']
 }
 .glisse-control-root {
   display: contents;
+}
+.glisse-control-host[data-glisse-kind='progress'],
+.glisse-control-host[data-glisse-kind='progress'] [role='progressbar'] {
+  width: 100%;
+}
+.glisse-control-host[data-glisse-kind='checkbox'] {
+  flex: none;
 }
 .ui-action {
   flex: 0 0 auto;

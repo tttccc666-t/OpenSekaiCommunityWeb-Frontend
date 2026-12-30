@@ -1,8 +1,9 @@
+import { validExtras, type EventExtras } from '../community/eventPolicy';
 import { tr } from '../../i18n';
 export type EventView = 'charts' | 'mine' | 'review';
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
 export type ReviewFilter = 'all' | ReviewStatus;
-export interface ParticipationEvent {
+export interface ParticipationEvent extends EventExtras {
   id: number;
   title: string;
   startsAt: string;
@@ -13,6 +14,7 @@ export interface ParticipationEvent {
 export interface EventChartSummary {
   id: number;
   available: boolean;
+  private?: boolean;
   title: string | null;
   scoreTitle: string | null;
   difficulty: string | null;
@@ -110,7 +112,7 @@ function media(value: unknown): value is string | null {
 export function eventChartRoute(
   value: string | null,
   id: number,
-  kind: 'chart' | 'preview' = 'chart',
+  kind: 'chart' | 'preview' | 'my-chart' = 'chart',
 ): string | null {
   return value === `/next/${kind}?id=${id}` ? `/${kind}?id=${id}` : null;
 }
@@ -132,6 +134,9 @@ export function parseSummary(value: unknown): EventChartSummary {
     return value as unknown as EventChartSummary;
   }
   if (
+    (value.private !== undefined && typeof value.private !== 'boolean') ||
+    (value.private &&
+      (value.coverUrl !== null || value.imageUrl !== null || value.previewUrl !== null)) ||
     !text(value.title, 1000) ||
     !text(value.scoreTitle, 1000) ||
     !text(value.difficulty, 30) ||
@@ -139,7 +144,9 @@ export function parseSummary(value: unknown): EventChartSummary {
     !text(value.zone, 30) ||
     !media(value.coverUrl) ||
     !media(value.imageUrl) ||
-    (value.detailUrl !== null && eventChartRoute(value.detailUrl as string, value.id) === null) ||
+    (value.detailUrl !== null &&
+      eventChartRoute(value.detailUrl as string, value.id, value.private ? 'my-chart' : 'chart') ===
+        null) ||
     (value.previewUrl !== null &&
       eventChartRoute(value.previewUrl as string, value.id, 'preview') === null)
   )
@@ -176,6 +183,8 @@ export function parseEventPage<V extends EventView>(
     if (
       !object(event) ||
       event.id !== eventId ||
+      !validExtras(event) ||
+      (event.concealed && event.canSubmit) ||
       !text(event.title, 1000) ||
       !text(event.startsAt, 50) ||
       !text(event.endsAt, 50) ||

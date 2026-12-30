@@ -29,8 +29,8 @@ watch(
     <div class="event-chart-copy">
       <template v-if="chart.available"
         ><RouterLink
-          v-if="eventChartRoute(chart.detailUrl, chart.id)"
-          :to="eventChartRoute(chart.detailUrl, chart.id)!"
+          v-if="eventChartRoute(chart.detailUrl, chart.id, chart.private ? 'my-chart' : 'chart')"
+          :to="eventChartRoute(chart.detailUrl, chart.id, chart.private ? 'my-chart' : 'chart')!"
           class="event-chart-title"
           >{{ chart.title }}</RouterLink
         ><strong v-else class="event-chart-title">{{ chart.title }}</strong>
@@ -38,7 +38,9 @@ watch(
         <div class="event-chart-labels">
           <span class="event-chart-difficulty"
             >{{ chart.difficulty?.toUpperCase() }} · {{ levelLabel(chart) }}</span
-          ><span>{{ zoneLabels[chart.zone as Zone] ?? chart.zone }}</span>
+          ><span>{{
+            chart.private ? tr('私有谱面') : (zoneLabels[chart.zone as Zone] ?? chart.zone)
+          }}</span>
         </div></template
       ><template v-else
         ><strong>{{ tr('谱面 #') }}{{ chart.id }} {{ tr('已不可用') }}</strong>

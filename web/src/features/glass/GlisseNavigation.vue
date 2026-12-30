@@ -129,27 +129,6 @@ onBeforeUnmount(() => {
 .glisse-navigation-host :deep(.glisse-navigation-scroll) {
   min-height: 0;
 }
-.glisse-navigation-host
-  :deep(.glisse-navigation-responsive-tabs > .lg-tab-labels:not(.lg-tab-lensed)) {
-  flex: 1;
-  min-width: 0;
-}
-.glisse-navigation-host :deep(.glisse-navigation-responsive-tabs .lg-tab),
-.glisse-navigation-host :deep(.glisse-navigation-responsive-tabs .lg-tab-copy) {
-  flex: 1;
-  min-width: 0;
-  width: auto;
-}
-.glisse-navigation-host :deep(.glisse-navigation-responsive-tabs > .lg-tab-lensed) {
-  right: 4px;
-}
-.glisse-navigation-host :deep(.glisse-navigation-responsive-tabs .lg-tab-row) {
-  width: var(--navigation-tab-content-width);
-}
-.glisse-navigation-host :deep(.glisse-navigation-responsive-tabs > .lg-tab-lens),
-.glisse-navigation-host :deep(.glisse-navigation-responsive-tabs > .lg-tab-tint) {
-  width: calc(var(--navigation-tab-content-width) / var(--navigation-tab-count));
-}
 .glisse-navigation-host :deep(.glisse-navigation-title) {
   min-width: 0;
   padding: 5px 10px;

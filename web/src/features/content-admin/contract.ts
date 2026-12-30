@@ -1,3 +1,4 @@
+import { validPolicy, type EventPolicy } from '../community/eventPolicy';
 import { tr } from '../../i18n';
 import { isEventProfile, type EventProfile, type EventTrack } from '../community/eventProfile';
 import { validRef } from './eventDraft';
@@ -40,6 +41,7 @@ export type AnnouncementItem = BaseItem & {
   updatedAt: string | null;
 };
 export type EventItem = BaseItem & {
+  policy?: EventPolicy;
   profile?: EventProfile & {
     bannerRef: string;
     titleImageRef: string;
@@ -147,6 +149,7 @@ export function parseContentPage(
       (!text(item.title, 240) ||
         !text(item.summary, 4000) ||
         (item.hasEntries !== undefined && typeof item.hasEntries !== 'boolean') ||
+        (item.policy !== undefined && !validPolicy(item.policy)) ||
         (item.profile !== undefined &&
           (!object(item.profile) ||
             !validRef(item.profile.bannerRef, 'banner') ||

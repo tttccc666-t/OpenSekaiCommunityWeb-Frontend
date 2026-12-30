@@ -94,6 +94,11 @@ async function grant(isPreview: boolean) {
       :credits="detail.credits"
     >
       <div class="private-byline">
+        <RouterLink
+          v-if="detail.sealedUntil"
+          :to="{ path: '/event', query: { id: detail.eventId, view: 'join' } }"
+          >{{ tr('活动封谱 · {0} 自动公开', detail.sealedUntil) }}</RouterLink
+        >
         <span class="private-state"
           ><AppIcon :name="detail.status === 'draft' ? 'lock' : 'eye'" :size="16" />{{
             detail.status === 'draft' ? tr('仅自己及已接受的共同作者可见') : tr('公开作品')

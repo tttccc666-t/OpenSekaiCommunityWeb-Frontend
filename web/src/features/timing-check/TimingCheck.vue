@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import UiCheckbox from '../../components/UiCheckbox.vue';
+import UiProgress from '../../components/UiProgress.vue';
 import { computed, inject, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { routerKey } from 'vue-router';
 import { tr } from '../../i18n';
@@ -130,9 +132,9 @@ const detail = computed(() => {
         chartId ? tr('按需读取当前版本音频，在浏览器内检查。') : tr('在浏览器内检查，不上传音频。')
       }}</template>
     </div>
-    <progress v-if="busy" max="100" :value="progress" :aria-label="tr('踩音检查')" />
+    <UiProgress v-if="busy" :value="progress" :label="tr('踩音检查')" />
     <label v-if="guard && warning" class="beat-confirm">
-      <input v-model="ack" type="checkbox" />
+      <UiCheckbox v-model="ack" :label="tr('我已知悉踩音偏差，或认为检测有误，继续上传。')" />
       <span>{{ tr('我已知悉踩音偏差，或认为检测有误，继续上传。') }}</span>
     </label>
     <button

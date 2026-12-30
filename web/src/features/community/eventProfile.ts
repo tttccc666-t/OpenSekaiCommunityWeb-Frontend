@@ -97,16 +97,23 @@ export function eventImage(value: unknown): value is string {
     !value.includes('#')
   );
 }
-export function isEventProfile(value: unknown): value is EventProfile {
+export function isEventProfile(value: unknown, concealed = false): value is EventProfile {
   if (!value || typeof value !== 'object') return false;
   const p = value as Record<string, unknown>;
   return (
     eventMode(p.mode) &&
+    (!concealed ||
+      (p.theme === '' &&
+        p.bannerUrl === '' &&
+        p.titleImageUrl === '' &&
+        !p.campaign &&
+        !p.rulesMarkdown &&
+        p.tracks === undefined)) &&
     typeof p.theme === 'string' &&
-    (p.mode === 'theme') === Boolean(p.theme.trim()) &&
+    (!concealed && p.mode === 'theme') === Boolean(p.theme.trim()) &&
     Array.isArray(p.songs) &&
     p.songs.length <= 12 &&
-    (p.mode === 'limited') === Boolean(p.songs.length) &&
+    (!concealed && p.mode === 'limited') === Boolean(p.songs.length) &&
     p.songs.every((song) => typeof song === 'string' && song.trim()) &&
     (p.tracks === undefined || validTracks(p.tracks, p.songs)) &&
     [p.bannerUrl, p.titleImageUrl].every((url) => url === '' || eventImage(url)) &&
