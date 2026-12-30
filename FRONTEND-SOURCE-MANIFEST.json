@@ -825,8 +825,8 @@
     },
     {
       "path": "web/src/features/community/useCommunity.ts",
-      "bytes": 1934,
-      "sha256": "102aec055519f95eb1ee565f02f3b53f8ae5dbbb6cf2b57da9abf44cf3e176a6"
+      "bytes": 3046,
+      "sha256": "046c755f585ed8ebb5cb774d8b43e7cab533a25ea72c1b294463c2f36c8cbad2"
     },
     {
       "path": "web/src/features/community/useCommunityList.ts",

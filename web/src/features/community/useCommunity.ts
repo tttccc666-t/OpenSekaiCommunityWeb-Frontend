@@ -4,6 +4,30 @@ import { readJson, RequestError } from '../../lib/http';
 import { parseCommunityResource } from './contract';
 import type { CommunityResource, ResourceMap } from './types';
 
+// Event navigation and timed reveals are read-only. Bound the wait even when
+// the transport stalls mid-response, without retrying writes or HTTP errors.
+async function readEvent(url: string, signal: AbortSignal, retry = true): Promise<unknown> {
+  const request = new AbortController();
+  const cancel = () => request.abort();
+  signal.addEventListener('abort', cancel, { once: true });
+  const timer = setTimeout(cancel, 6000);
+  const deadline = new Promise<never>((_, reject) => {
+    request.signal.onabort = () =>
+      reject(new RequestError('加载超时，请重试。', 0, 'EVENT_TIMEOUT'));
+  });
+  try {
+    return await Promise.race([readJson<unknown>(url, request.signal), deadline]);
+  } catch (reason) {
+    if (!retry || signal.aborted || !(reason instanceof RequestError) || reason.status !== 0)
+      throw reason;
+  } finally {
+    clearTimeout(timer);
+    request.signal.onabort = null;
+    signal.removeEventListener('abort', cancel);
+  }
+  return readEvent(url, signal, false);
+}
+
 export function useCommunity<K extends CommunityResource>(resource: K) {
   const result = shallowRef<ResourceMap[K] | null>(null);
   const pending = ref(false);
@@ -32,10 +56,11 @@ export function useCommunity<K extends CommunityResource>(resource: K) {
     pending.value = true;
     error.value = '';
     try {
-      const data = await readJson<unknown>(
-        `/web-api/community.php?${new URLSearchParams({ ...query, resource })}`,
-        signal,
-      );
+      const url = `/web-api/community.php?${new URLSearchParams({ ...query, resource })}`;
+      const data =
+        resource === 'event' || resource === 'events'
+          ? await readEvent(url, signal)
+          : await readJson<unknown>(url, signal);
       const parsed = parseCommunityResource(resource, data);
       if (current === generation) result.value = parsed;
     } catch (reason) {
