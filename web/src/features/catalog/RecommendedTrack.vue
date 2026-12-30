@@ -21,6 +21,7 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
 <template>
   <article class="chart-card compact record" :class="{ playing }">
     <div class="jacket">
+      <span class="disc" aria-hidden="true"></span>
       <RouterLink class="chart-cover" :to="to" :aria-label="tr('查看谱面：{0}', titles.primary)">
         <CoverImage :src="chart.coverUrl"><AppIcon name="music" :size="34" /></CoverImage>
         <span class="difficulty-marker" :class="chart.difficulty" :title="level">{{ level }}</span>
@@ -94,6 +95,41 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
 }
 .jacket {
   position: relative;
+  width: var(--sleeve, 88%);
+  isolation: isolate;
+}
+.disc {
+  position: absolute;
+  inset: 2% auto auto 18%;
+  width: 96%;
+  aspect-ratio: 1;
+  z-index: -1;
+  pointer-events: none;
+  background: url('../../assets/record-sleeve.webp') center / contain no-repeat;
+  border-radius: 50%;
+  box-shadow: 0 5px 8px -4px #080a2452;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='reduced']) .jacket:focus-within .disc,
+  html:not([data-motion='reduced']) .playing .disc {
+    translate: 5% 0;
+  }
+  @media (hover: hover) {
+    html:not([data-motion='reduced']) .jacket:hover .disc {
+      translate: 5% 0;
+    }
+  }
+  html:not([data-motion='reduced']) .disc {
+    transition: translate 360ms var(--ease-standard);
+  }
+  html:not([data-motion='reduced']) .playing .disc {
+    animation: spin-album 5.2s linear infinite;
+  }
+}
+@keyframes spin-album {
+  to {
+    transform: rotate(1turn);
+  }
 }
 .chart-cover {
   position: relative;
@@ -104,6 +140,19 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
   overflow: hidden;
   background: var(--color-base-300);
   color: var(--color-primary);
+  box-shadow:
+    0 2px 3px #0e173326,
+    0 10px 21px -7px #13184047;
+}
+.chart-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px #ffffff66,
+    inset 0 2px 1px #ffffff42;
+  pointer-events: none;
 }
 .chart-cover :deep(img) {
   position: absolute;
@@ -113,9 +162,9 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
   object-fit: cover;
   transition: transform 0.26s var(--ease-standard);
 }
-@media (hover: hover) {
-  .chart-cover:hover :deep(img) {
-    transform: scale(1.04);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='reduced']) .chart-cover:hover :deep(img) {
+    transform: scale(1.025);
   }
 }
 .difficulty-marker {
@@ -127,11 +176,11 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: #100f1ddb;
-  color: var(--badge);
-  border: 1px solid color-mix(in srgb, var(--badge) 80%, transparent);
+  background: #100f1de8;
+  color: color-mix(in srgb, var(--badge) 80%, white);
+  border: 1px solid color-mix(in srgb, var(--badge) 55%, transparent);
   font-weight: 700;
-  font-size: clamp(0.6875rem, 1vw, 0.875rem);
+  font-size: clamp(0.6875rem, 0.93vw, 0.84rem);
   padding: 3px 7px;
   line-height: 1.4;
   border-radius: 6px;
@@ -167,14 +216,12 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
   cursor: pointer;
   border: 1.5px solid #ffffffec;
   border-radius: 50%;
-  background: #080815bc;
-  color: white;
+  background: #fcfcfff0;
+  color: #181932;
+  box-shadow: 0 2px 8px #08081538;
   transition:
     background-color 0.16s,
     transform 0.16s;
-}
-.record-play[aria-pressed='false'] .app-icon {
-  fill: currentColor;
 }
 .record-play:hover,
 .playing .record-play {
@@ -201,10 +248,11 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
 }
 .chart-title {
   display: block;
-  margin: 10px 2px 5px;
+  margin: 12px 2px 5px;
   line-height: 1.35;
   font-weight: 700;
-  font-size: clamp(1rem, 1.36vw, 1.25rem);
+  font-size: clamp(1rem, 1.3vw, 1.24rem);
+  letter-spacing: -0.02em;
 }
 .credit,
 .author,
@@ -249,10 +297,9 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
     margin: 8px 2px 4px;
   }
   .difficulty-marker {
-    top: auto;
-    bottom: 9px;
+    top: 7px;
     left: 7px;
-    max-width: calc(100% - 55px);
+    max-width: calc(100% - 14px);
     font-size: 0.6875rem;
     letter-spacing: -0.02em;
     padding: 4px;

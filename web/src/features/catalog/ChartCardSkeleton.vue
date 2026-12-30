@@ -77,6 +77,7 @@ defineProps<{ compact?: boolean }>();
   border-radius: 0;
 }
 .compact .skeleton-cover {
+  width: var(--sleeve, 88%);
   aspect-ratio: 1;
   border-radius: 12px;
 }

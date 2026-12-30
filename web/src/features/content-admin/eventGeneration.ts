@@ -222,7 +222,7 @@ export async function generate(
       kind === 'stylesheet' &&
       draft.campaign &&
       typeof data.css === 'string' &&
-      parseCampaignCss(data.css).rules.length
+      parseCampaignCss(data.css).count
     )
       return { kind, design: { ...draft.campaign, css: data.css }, warning };
     if (kind === 'title' || kind === 'banner') return imageDraft(kind, data, signal);

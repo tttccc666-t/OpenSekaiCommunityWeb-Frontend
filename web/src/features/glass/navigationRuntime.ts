@@ -142,7 +142,7 @@ function menu(entries: Entry[], state: NavigationState) {
             render: h(RouterAnchor, { href: state.href(entry.to) }),
           },
           icon(entry.icon),
-          h('span', null, entry.label),
+          h('span', { className: 'community-nav-label' }, entry.label),
         ),
       ),
     ),
@@ -316,7 +316,7 @@ function NavigationContents() {
             'aria-label': tr('Open Sekai Community Web 首页'),
           },
           icon('music'),
-          h(ToolbarTitle, { title: 'Open Sekai', subtitle: 'Community Web' }),
+          h('span', null, h('b', null, 'Open Sekai'), h('small', null, 'Community Web')),
         ),
         sidebar.isMobile
           ? h(Button, {
@@ -360,7 +360,7 @@ function NavigationContents() {
                 render: h(RouterAnchor, { href: state.href(accountTo) }),
               },
               icon(state.authenticated ? 'user' : 'login'),
-              h('span', null, accountLabel),
+              h('span', { className: 'community-nav-label' }, accountLabel),
             ),
           ),
         ),

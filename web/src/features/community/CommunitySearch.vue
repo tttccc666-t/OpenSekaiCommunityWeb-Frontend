@@ -38,7 +38,7 @@ function updateValue(key: keyof ListFilter, value: string) {
 }
 </script>
 <template>
-  <form class="community-filters" role="search" @submit.prevent="emit('apply')">
+  <form class="community-filters" :data-kind="kind" role="search" @submit.prevent="emit('apply')">
     <GlisseControl
       v-if="surfaceStyle === 'glass'"
       :model-value="modelValue.q"
@@ -113,6 +113,14 @@ function updateValue(key: keyof ListFilter, value: string) {
   flex: 1;
   min-width: min(260px, 100%);
 }
+.community-filters .filter-field {
+  font-size: 0.81rem;
+}
+@media (min-width: 561px) {
+  .community-filters:not(:lang(zh)):not(:lang(ja)):not(:lang(ko)) .filter-field {
+    flex-basis: 10rem;
+  }
+}
 .community-glass-search {
   flex: 1;
   min-width: min(260px, 100%);
@@ -135,10 +143,26 @@ function updateValue(key: keyof ListFilter, value: string) {
     font-size: 1rem;
   }
   .community-filters .filter-field {
-    flex: 1;
+    flex: 1 1 6.5rem;
+    min-width: min-content;
   }
   .community-filters .select {
     width: 100%;
+    padding-inline: 10px 28px;
+    background-position:
+      calc(100% - 13px) 50%,
+      calc(100% - 8px) 50%;
+    font-size: 0.9rem;
+  }
+  .community-filters[data-kind='events']:not(:lang(zh))
+    :is(.search-field, .community-glass-search) {
+    flex: 1 1 50%;
+    min-width: 0;
+  }
+  .community-filters[data-kind='events']:not(:lang(zh)) .filter-field {
+    order: 1;
+    flex: 1 1 calc(50% - 5px);
+    min-width: 0;
   }
 }
 </style>

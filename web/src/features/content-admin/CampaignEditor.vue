@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { tr } from '../../i18n';
 
-import { computed, ref, nextTick } from 'vue';
+import { computed, ref, nextTick, watch } from 'vue';
 import UiCheckbox from '../../components/UiCheckbox.vue';
 import UiSelect from '../../components/UiSelect.vue';
 import UiField from '../../components/UiField.vue';
@@ -27,6 +27,16 @@ const design = computed(() => props.draft.campaign);
 const removed = ref<EventDesign>();
 const pagePreview = ref(false);
 const previewPhone = ref(false);
+const baseline = ref(false);
+watch(
+  () => design.value?.css,
+  () => {
+    baseline.value = false;
+  },
+);
+const previewDesign = computed(() =>
+  design.value && baseline.value ? { ...design.value, css: undefined } : design.value,
+);
 function verse(style: PageStyle): CampaignSection {
   return { layout: 'verse', heading: '', body: '', style: { ...style }, paddingBlock: 68 };
 }
@@ -55,6 +65,7 @@ function toggle() {
     removed.value = design.value;
     props.draft.campaign = undefined;
     pagePreview.value = false;
+    baseline.value = false;
     return;
   }
   const hero: PageStyle = {
@@ -306,7 +317,6 @@ const section = (i: number) => design.value!.sections[i - 1]!;
           </div>
         </div>
       </details>
-      <CampaignCssEditor v-model="design.css" />
       <div class="design-bar">
         <UiButton
           v-if="design.sections.length < 4"
@@ -329,15 +339,23 @@ const section = (i: number) => design.value!.sections[i - 1]!;
           }}</UiButton
         >
       </div>
-      <template v-if="pagePreview">
+      <div v-if="pagePreview" class="design-bar">
         <label class="narrow"
           ><UiCheckbox class="checkbox" v-model="previewPhone" :label="tr('模拟手机宽度')" />{{
             tr('模拟手机宽度')
           }}</label
         >
-        <div class="sample" :class="{ phone: previewPhone }">
+        <label v-if="design?.css" class="narrow">
+          <UiCheckbox class="checkbox" v-model="baseline" :label="tr('对照基础样式')" />{{
+            tr('对照基础样式')
+          }}
+        </label>
+      </div>
+      <div class="studio">
+        <CampaignCssEditor v-if="design" v-model="design.css" />
+        <div v-if="pagePreview" class="sample" :class="{ phone: previewPhone }">
           <CampaignStory
-            v-if="design"
+            v-if="previewDesign"
             :title-slots="draft.titleSlots"
             preview
             :banner-url="draft.banner.url"
@@ -345,7 +363,7 @@ const section = (i: number) => design.value!.sections[i - 1]!;
             :title-placement="draft.titlePlacement"
             editable-title
             @move-title="draft.titlePlacement = $event"
-            :design="design"
+            :design="previewDesign"
             :title="title"
             :starts-at="startsAt"
             :ends-at="endsAt"
@@ -384,12 +402,13 @@ const section = (i: number) => design.value!.sections[i - 1]!;
             />
           </div>
         </div>
-      </template>
+      </div>
     </template>
   </section>
 </template>
 <style scoped>
 .designer {
+  container: designer / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
@@ -439,6 +458,23 @@ const section = (i: number) => design.value!.sections[i - 1]!;
 }
 .both {
   grid-column: 1/-1;
+}
+.studio {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+@container designer (min-width: 740px) {
+  .studio:has(.sheet[open] + .sample) {
+    grid-template-columns: minmax(0, 2fr) minmax(360px, 3fr);
+  }
+  .studio:has(.sheet[open]) .sample {
+    margin-block: 0;
+    max-height: min(73dvh, 720px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 .sample {
   --event-night: #0e132c;

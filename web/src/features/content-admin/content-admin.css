@@ -420,12 +420,18 @@
 .content-glass-editor.editing-event {
   --lg-modal-width: 840px;
 }
+.content-glass-editor.editing-event:has(.studio .sheet[open] + .sample) {
+  --lg-modal-width: min(1360px, calc(100vw - 40px));
+}
 .content-glass-editor.editing-event .glisse-surface-root > [data-theme] {
   --lg-surface: color-mix(in srgb, var(--color-base-100) 95%, transparent);
 }
 .content-editor.editing-event {
   width: min(840px, calc(100vw - 24px));
   padding: 20px clamp(12px, 2.2vw, 26px);
+}
+.content-editor.editing-event:has(.studio .sheet[open] + .sample) {
+  width: min(1360px, calc(100vw - 40px));
 }
 .editing-event .content-editor-fields {
   grid-template-columns: minmax(0, 1fr);

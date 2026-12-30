@@ -87,7 +87,7 @@ const recommendationStatus = computed(() =>
     :aria-busy="recommendation.pending.value"
   >
     <div class="recommend-heading">
-      <h2 id="recommend-title"><AppIcon name="shuffle" :size="20" />{{ tr('随机试听') }}</h2>
+      <h2 id="recommend-title"><AppIcon name="waveform" :size="26" />{{ tr('随机试听') }}</h2>
       <div class="recommend-actions">
         <label class="include-all">
           <span class="sr-only">{{ tr('随机试听分区') }}</span>
@@ -169,7 +169,7 @@ const recommendationStatus = computed(() =>
 </template>
 <style scoped>
 .recommendations {
-  margin: 0 0 clamp(28px, 3.1vw, 46px);
+  margin: 0 0 clamp(26px, 2.5vw, 40px);
   container: records / inline-size;
 }
 .recommend-heading,
@@ -194,15 +194,9 @@ const recommendationStatus = computed(() =>
   gap: 10px;
   overflow-wrap: anywhere;
 }
-.recommend-heading h2::before {
-  content: '';
-  width: 5px;
-  height: 1em;
-  border-radius: 8px;
-  background: var(--color-primary);
-}
 .recommend-heading h2 .app-icon {
-  display: none;
+  color: var(--color-primary);
+  stroke-width: 2.3;
 }
 .recommend-actions {
   gap: 14px;
@@ -270,8 +264,9 @@ const recommendationStatus = computed(() =>
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    padding: 3px 0 6px;
-    margin-bottom: -6px;
+    padding: 5px 4px 10px;
+    scroll-padding-inline: 4px;
+    margin: -5px -4px -10px;
   }
 }
 @container records (width < 760px) {
@@ -282,7 +277,7 @@ const recommendationStatus = computed(() =>
 @container records (width < 540px) {
   .recommend-grid {
     --gap: 10px;
-    --visible: 2.35;
+    --visible: 2.17;
   }
   .recommend-heading {
     gap: 4px;
@@ -292,12 +287,9 @@ const recommendationStatus = computed(() =>
     gap: 8px;
     font-size: 1.0625rem;
   }
-  .recommend-heading h2::before {
-    display: none;
-  }
   .recommend-heading h2 .app-icon {
-    display: block;
-    color: var(--color-primary);
+    width: 20px;
+    height: 20px;
   }
   .recommend-pages {
     display: none;

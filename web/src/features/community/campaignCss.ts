@@ -1,159 +1,91 @@
 import { tr } from '../../i18n';
-import type { CSSProperties } from 'vue';
 
-// CSS is data here. Never create a <style> element, call querySelector with a
-// model string, or bind cssText. Only the targets in CampaignStory consume it.
-// server/lib/event-css.php enforces the same grammar at the storage boundary.
-export const cssLimit = 12288;
-export const cssBytes = (input: string) => new TextEncoder().encode(input).length;
-const selector =
-  /^\.(?:poster|story|hero(?: \.(?:artwork|title|logo|tagline|dates))?|artwork|title|logo|tagline|dates|inner|heading|body|illustration|section(?:-[1-4])?(?: \.(?:inner|heading|body|illustration|logo))?)$/;
-const property =
-  /^(?:--event-[a-z][a-z0-9-]{0,39}|color|background(?:-color|-image|-size|-position|-repeat|-clip|-blend-mode)?|border(?:-radius|-(?:top|bottom|left|right)(?:-(?:color|style|width))?|-(?:color|style|width))?|(?:box|text)-shadow|font-(?:size|style|weight|family|variant|stretch)|text-(?:align|transform|decoration|decoration-color|indent|wrap|shadow)|line-height|(?:letter|word)-spacing|(?:padding|margin)(?:-(?:block|inline)(?:-start|-end)?|-(?:top|bottom|left|right))?|object-(?:position|fit)|display|box-sizing|(?:min-|max-)?(?:width|height|block-size|inline-size)|aspect-ratio|(?:column-|row-)?gap|grid-(?:template-(?:columns|rows)|auto-(?:flow|columns|rows)|column|row)|flex(?:-direction|-wrap|-grow|-shrink|-basis|-flow)?|(?:align|justify|place)-(?:content|items|self)|order|transform(?:-origin)?|rotate|scale|translate|filter|opacity|mix-blend-mode|overflow-wrap|word-break|writing-mode)$/;
-const func =
-  /^(?:(?:repeating-)?(?:linear|radial|conic)-gradient|rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix|clamp|min|max|calc|minmax|fit-content|repeat|var|translate[xy]?|scale[xy]?|rotate|skew[xy]?|saturate|brightness|contrast|grayscale|sepia|hue-rotate|drop-shadow)\($/i;
-function validValue(name: string, value: string) {
-  if (value.length > 640 || !/^[A-Za-z0-9#%., ()/+*-]+$/.test(value) || value.includes('/*'))
-    return false;
-  if (
-    name === 'display' &&
-    !/^(?:grid|inline-grid|flex|inline-flex|block|inline-block|inline|flow-root)$/.test(value)
-  )
-    return false;
-  if (
-    value.includes('--') &&
-    (name.startsWith('--') ||
-      value.replace(/var\(\s*--event-[a-z][a-z0-9-]{0,39}\s*(?=[,)])/g, '').includes('--'))
-  )
-    return false;
-  if (
-    /repeat\(/i.test(value) &&
-    (!/repeat\(\s*(?:[1-9]|1[0-2]|auto-fit|auto-fill)\s*,/i.test(value) ||
-      [...value.matchAll(/repeat\(/gi)].length > 1)
-  )
-    return false;
-  if (name === 'font-family')
-    return ['serif', 'sans-serif', 'monospace', 'system-ui'].includes(value);
-  let depth = 0;
-  for (const [token] of value.matchAll(/[a-zA-Z0-9_-]*\(|\)/g)) {
-    if (token === ')') {
-      if (--depth < 0) return false;
-    } else if (++depth > 5 || !func.test(token)) return false;
-  }
-  return depth === 0 && !/[0-9]{5}|[0-9]e[+-]?[0-9]/i.test(value.replace(/#[0-9a-fA-F]{3,8}/g, ''));
-}
+export const cssLimit = 128 * 1024;
+export const cssBytes = (css: string) => new TextEncoder().encode(css).length;
+const pairs: Record<string, string> = { '{': '}', '(': ')', '[': ']' };
 
-type Rule = {
-  selectors: string[];
-  maxWidth: number;
-  minWidth: number;
-  declarations: Record<string, string>;
-};
-export type CampaignSheet = { rules: Rule[]; error: string };
-
-export function parseCampaignCss(css = ''): CampaignSheet {
-  const rules: Rule[] = [];
-  const invalid = (error: string): CampaignSheet => ({ rules: [], error });
-  if (cssBytes(css) > cssLimit) return invalid(tr('样式表不能超过 12 KiB。'));
-  if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(css)) return invalid(tr('样式表含有控制字符。'));
-  let input = css.replace(/\/\*[\s\S]*?\*\//g, ' ').trim();
-  if (!input) return { rules, error: '' };
-  let maxWidth = 0,
-    minWidth = 0;
-  while (input) {
-    const media =
-      !maxWidth &&
-      !minWidth &&
-      input.match(/^@media\s*\(\s*(min|max)-width\s*:\s*([1-9][0-9]{2,3})px\s*\)\s*\{/i);
-    if (media) {
-      const width = Number(media[2]);
-      if (width < 280 || width > 2560) return invalid(tr('媒体查询宽度须为 280–2560px。'));
-      if (media[1]!.toLowerCase() === 'min') minWidth = width;
-      else maxWidth = width;
-      input = input.slice(media[0].length).trimStart();
+// Use the browser for the cascade, nesting, selectors and values. This scanner
+// only enforces the same boundaries as server/lib/event-css.php. Mask strings
+// and comments so content, including Unicode escapes, is kept byte-for-byte.
+export function parseCampaignCss(css = '') {
+  const fail = (error: string, offset = 0) => ({
+    error,
+    line: css.slice(0, offset).split(/\r\n?|\n/).length,
+    text: '',
+    count: 0,
+  });
+  if (cssBytes(css) > cssLimit) return fail(tr('CSS 不能超过 128 KiB。'));
+  const control = css.search(/[\u0000-\u0008\u000b\u000e-\u001f\u007f]/);
+  if (control >= 0) return fail(tr('CSS 含有不可显示的控制字符。'), control);
+  const stack: { end: string; at: number }[] = [];
+  const edits: { at: number; end: number; to: string }[] = [];
+  let count = 0,
+    start = 0,
+    code = '';
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i]!;
+    if (ch === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      if (end < 0) return fail(tr('CSS 注释缺少 */。'), i);
+      code += ' '.repeat(end + 2 - i);
+      i = end + 1;
       continue;
     }
-    if ((maxWidth || minWidth) && input.startsWith('}')) {
-      minWidth = maxWidth = 0;
-      input = input.slice(1).trimStart();
-      continue;
-    }
-    if (rules.length >= 96) return invalid(tr('样式表最多包含 96 条规则。'));
-    const match = input.match(/^([^{}]+)\{([^{}]*)\}/);
-    const at = tr('第') + ' ' + (rules.length + 1) + ' ' + tr('条规则：');
-    if (!match) return invalid(at + tr('请检查选择器和大括号。'));
-    const selectors = match[1]!.split(',').map((x) => x.replace(/\s+/g, ' ').trim());
-    if (selectors.some((x) => !selector.test(x)))
-      return invalid(at + tr('请选择宣传页支持的类名。'));
-    const declarations: Record<string, string> = {};
-    for (const line of match[2]!.split(';')) {
-      if (!line.trim()) continue;
-      const colon = line.indexOf(':');
-      const name = line.slice(0, colon).trim().toLowerCase();
-      const value = line
-        .slice(colon + 1)
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (
-        colon < 1 ||
-        !property.test(name) ||
-        (selectors.includes('.poster') && !name.startsWith('--event-'))
-      )
-        return invalid(at + name + ' · ' + tr('含有不支持的属性。'));
-      if (!validValue(name, value)) return invalid(at + name + ' ' + tr('的值不受支持。'));
-      declarations[
-        name.startsWith('--') ? name : name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase())
-      ] = value;
-    }
-    if (!Object.keys(declarations).length) return invalid(at + tr('请填写 CSS 属性。'));
-    rules.push({ selectors, maxWidth, minWidth, declarations });
-    input = input.slice(match[0].length).trimStart();
-  }
-  if (minWidth || maxWidth || !rules.length) return invalid(tr('请检查媒体查询的大括号和内容。'));
-  return { rules, error: '' };
-}
-
-// Resolve only declared slots. A class pair wins over a single class;
-// within the same specificity the last matching declaration wins.
-export function campaignStyles(sheet: CampaignSheet, width: number) {
-  const enabled = sheet.rules.filter(
-    (rule) =>
-      (!rule.maxWidth || (width > 0 && width <= rule.maxWidth)) &&
-      (!rule.minWidth || width >= rule.minWidth),
-  );
-  return (
-    slot:
-      | 'poster'
-      | 'story'
-      | 'hero'
-      | 'title'
-      | 'artwork'
-      | 'logo'
-      | 'dates'
-      | 'inner'
-      | 'tagline'
-      | 'section'
-      | 'heading'
-      | 'body'
-      | 'illustration',
-    index?: number,
-  ): CSSProperties => {
-    const base = '.' + slot;
-    const section = '.section-' + ((index ?? 0) + 1);
-    const simple: CSSProperties = {},
-      nested: CSSProperties = {};
-    for (const { selectors, declarations } of enabled) {
-      if (
-        index === undefined
-          ? selectors.includes('.hero ' + base)
-          : slot !== 'section' &&
-            (selectors.includes(section + ' ' + base) || selectors.includes('.section ' + base))
-      ) {
-        Object.assign(nested, declarations);
-      } else if (selectors.includes(base) || (slot === 'section' && selectors.includes(section))) {
-        Object.assign(simple, declarations);
+    if (ch === '"' || ch === "'") {
+      const open = i;
+      while (++i < css.length && css[i] !== ch) {
+        if (css[i] === '\\') {
+          i++;
+          if (css[i] === '\r' && css[i + 1] === '\n') i++;
+        } else if (/[\r\n\f]/.test(css[i]!)) return fail(tr('CSS 字符串缺少结束引号。'), open);
       }
+      if (i >= css.length) return fail(tr('CSS 字符串缺少结束引号。'), open);
+      code += '"' + ' '.repeat(i - open - 1) + '"';
+      continue;
     }
-    return Object.assign(simple, nested);
-  };
+    code += ch;
+    const end = pairs[ch];
+    if (end) {
+      if (stack.length >= 64) return fail(tr('CSS 嵌套过深。'), i);
+      stack.push({ end, at: i });
+    } else if ('}])'.includes(ch) && stack.pop()?.end !== ch)
+      return fail(tr('CSS 括号不匹配。'), i);
+    if (stack.length || (ch !== '}' && ch !== ';')) continue;
+
+    const unsafe = code.search(
+      /\\|@import|:\s*(?:host\b|slotted\b)|(?:url|src|image|image-set|expression|element)\s*\(|<\/?(?:style|script)\b/i,
+    );
+    if (unsafe !== -1)
+      return fail(
+        tr(
+          'CSS 仅限宣传区：不支持外链、宿主选择器、脚本或字符串外的转义。图片请使用 var(--banner-image) 或 var(--logo-image)。',
+        ),
+        start + unsafe,
+      );
+    if (ch === ';' && !/^\s*@layer\b/i.test(code)) return fail(tr('请填写完整的 CSS 规则。'), i);
+    if (ch === '}') count++;
+    // Old width breakpoints must follow the editor canvas, not the monitor.
+    // Keep feature queries, orientation, motion and print media native.
+    for (const match of code.matchAll(
+      /:root(?![\w-])|@media(?=\s*\(\s*(?:(?:min-|max-)?width\s*[:<=>]|[\d.]+[\w%]+\s*[<=>]+\s*width\b)[^(){}]*\)\s*\{)/gi,
+    )) {
+      const at = start + match.index;
+      edits.push({
+        at,
+        end: at + match[0].length,
+        to: match[0][0] === ':' ? '.poster' : '@container poster ',
+      });
+    }
+    start = i + 1;
+    code = '';
+  }
+  if (stack.length) return fail(tr('CSS 括号未闭合。'), stack[stack.length - 1]!.at);
+  if (code.trim()) return fail(tr('请填写完整的 CSS 规则。'), start + code.search(/\S/));
+  let text = '',
+    from = 0;
+  for (const edit of edits) {
+    text += css.slice(from, edit.at) + edit.to;
+    from = edit.end;
+  }
+  return { error: '', line: 0, text: text + css.slice(from), count };
 }

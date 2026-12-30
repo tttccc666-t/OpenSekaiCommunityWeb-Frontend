@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { frontendSourcePlugin } from '../scripts/frontend-source.mjs';
 
 // Keep editable PNGs and Sonolus sources intact. Build-only lossless WebP
-// for the two large life counter sprites, HUD plates, particles and editor backgrounds.
+// for the life counter, HUD plates, particles, flick arrows and editor backgrounds.
 function backgroundAssets(): Plugin {
   return {
     name: 'ojsk-background-assets',
@@ -25,12 +25,26 @@ function backgroundAssets(): Plugin {
         'features/tools/editor/chartmaker/editor/hud/score/bg',
         'features/tools/editor/chartmaker/effect/0/tex_note_common_all_v2',
       ];
+      // Keep the original glob keys in noteSkins. Only change the delivered
+      // URL; both skin directories contain the same names, but different art.
+      for (const skin of [
+        'features/game/vendor/skins/custom01',
+        'features/tools/editor/skins/custom02',
+      ]) {
+        for (let width = 1; width <= 6; width++) {
+          for (const variant of ['', '_crtcl']) {
+            const arrow = skin + '/notes_flick_arrow' + variant + '_0' + width;
+            paths.push(arrow, arrow + '_diagonal');
+          }
+        }
+      }
       const alias = await Promise.all(
         paths.map(async (path) => {
           const source = fileURLToPath(new URL('./src/' + path + '.png', import.meta.url));
-          const basename = path.endsWith('/bg')
-            ? path.split('/').slice(-2).join('-')
-            : path.split('/').at(-1);
+          const basename =
+            path.endsWith('/bg') || path.includes('/skins/')
+              ? path.split('/').slice(-2).join('-')
+              : path.split('/').at(-1);
           const target = fileURLToPath(new URL(basename + '.webp', cache));
           const options =
             path === 'assets/game/sekai-background'

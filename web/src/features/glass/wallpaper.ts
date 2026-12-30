@@ -7,7 +7,7 @@ export function glassWallpaper(theme: 'light' | 'dark', accent: string): string 
   const dark = theme === 'dark';
   const { top, bottom } = glassEdges(theme, accent);
   const hue = parseAccent(accent) || (dark ? '#8597ca' : '#7984c2');
-  const paper = dark ? '#15161B' : '#F9F9FC';
+  const paper = dark ? '#15161E' : '#F3F5FD';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" preserveAspectRatio="none">
     <defs>
       <linearGradient id="paper" x2="0" y2="1">

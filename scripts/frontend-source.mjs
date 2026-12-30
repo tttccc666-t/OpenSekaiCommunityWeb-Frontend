@@ -33,6 +33,7 @@ const FONT = 'web/src/assets/fonts/NotoSansCJKsc-VF.woff2';
 const OFL = 'web/src/assets/fonts/OFL.txt';
 const GAME_BACKGROUND = 'web/src/assets/game/sekai-background.png';
 const EVENT_BANNER = 'web/src/assets/events/vinyl.webp';
+const RECORD_SLEEVE = 'web/src/assets/record-sleeve.webp';
 const TIMING = 'web/src/features/tools/engine/';
 const AUDIO_NOTICES = 'web/src/features/tools/audioFiller-NOTICES.txt';
 const VENDOR = 'web/src/features/game/vendor/';
@@ -207,6 +208,7 @@ export function allowedFrontendInput(name) {
     name === TIMING + 'NOTICE.txt' ||
     name === GAME_BACKGROUND ||
     name === EVENT_BANNER ||
+    name === RECORD_SLEEVE ||
     EDITOR_ASSETS.has(name) ||
     REPLAY_SOUNDS.includes(name)
   )
@@ -375,6 +377,9 @@ function validateFrontendInputs(records) {
     OFL,
     GAME_BACKGROUND,
     ...(byName.has('web/src/features/community/EventBanner.vue') ? [EVENT_BANNER] : []),
+    ...(peer('web/src/features/catalog/RecommendedTrack.vue')?.includes('record-sleeve.webp')
+      ? [RECORD_SLEEVE]
+      : []),
     ...(byName.has(EDITOR + 'noteSkins.ts') ? EDITOR_ASSETS : []),
     ...(byName.has('web/src/features/sonolus/replay/sound.ts') ||
     REPLAY_SOUNDS.some((name) => byName.has(name)) ? REPLAY_SOUNDS : []),

@@ -307,7 +307,18 @@ watch(
   justify-content: flex-start;
   align-content: center;
   background: #252440;
+  box-shadow:
+    0 2px 3px #14193a14,
+    0 14px 32px -15px #12163747;
   color: #fff;
+}
+.daily-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffffff3d;
+  pointer-events: none;
 }
 .daily-card,
 .daily-cover::before {

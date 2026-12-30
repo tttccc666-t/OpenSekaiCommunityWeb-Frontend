@@ -215,7 +215,7 @@ export function useEventDraft() {
     uploading.value = false;
     mediaError.value = tr('已停止上传，活动尚未保存。已传成功的图片可继续使用。');
   }
-  function serializeLayout() {
+  function serializeLayout(omitCss = false) {
     const { campaign, titlePlacement, logo } = settings;
     const hasImage = !!(logo.reference || logo.file);
     // Only save sections still present after replacing or removing a design.
@@ -227,7 +227,12 @@ export function useEventDraft() {
     const titleSlots = hasImage && !(slots.length === 1 && slots[0] === 'hero') ? slots : undefined;
     const placement = hasImage ? titlePlacement : undefined;
     return campaign || placement || titleSlots
-      ? JSON.stringify({ ...campaign, titlePlacement: placement, titleSlots })
+      ? JSON.stringify({
+          ...campaign,
+          ...(omitCss && { css: undefined }),
+          titlePlacement: placement,
+          titleSlots,
+        })
       : '';
   }
   async function prepare(csrf?: string) {
@@ -245,11 +250,11 @@ export function useEventDraft() {
       if (
         issue ||
         !isEventDesign(settings.campaign) ||
-        new TextEncoder().encode(serializeLayout()).length > 16384
+        new TextEncoder().encode(serializeLayout(true)).length > 16384
       ) {
         mediaError.value = issue
           ? tr('宣传页 CSS：') + issue
-          : tr('请检查宣传页文案和排版，总大小不超过 16 KiB。');
+          : tr('请检查宣传页文案和排版，除 CSS 外不超过 16 KiB。');
         return false;
       }
     }

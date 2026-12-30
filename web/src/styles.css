@@ -342,12 +342,15 @@ select.select:not([multiple]) {
 }
 .brand b {
   display: block;
+  color: var(--color-base-content);
   font-size: clamp(1.35rem, 1.7vw, 1.58rem);
   font-weight: 750;
   letter-spacing: -0.025em;
 }
 .brand small {
-  display: none;
+  display: block;
+  font-size: 0.875rem;
+  color: color-mix(in srgb, var(--color-base-content) 68%, transparent);
 }
 .navigation-sections {
   flex: 1 0 auto;
@@ -400,7 +403,7 @@ select.select:not([multiple]) {
   color: var(--color-primary);
 }
 .navigation-link.selected {
-  background: color-mix(in srgb, var(--color-primary) 22%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
   color: var(--color-base-content);
   font-weight: 700;
 }

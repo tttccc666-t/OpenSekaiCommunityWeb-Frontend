@@ -78,6 +78,7 @@ function nudge(event: KeyboardEvent) {
 <template>
   <div ref="plane" class="event-title-layer">
     <img
+      class="logo"
       :key="src"
       :src="src"
       :alt="editable ? tr('拖动标题图，或用方向键微调位置') : ''"
@@ -97,35 +98,4 @@ function nudge(event: KeyboardEvent) {
     />
   </div>
 </template>
-<style scoped>
-.event-title-layer {
-  position: absolute;
-  inset: 0;
-  container-type: size;
-  pointer-events: none;
-}
-.event-title-layer img {
-  position: absolute;
-  display: block;
-  height: auto;
-  max-height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 8px #14235760);
-}
-.editable {
-  touch-action: none;
-  pointer-events: auto;
-  cursor: grab;
-  user-select: none;
-  outline: 1px dashed rgb(255 255 255 / 75%);
-  border-radius: 5px;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 24%);
-}
-.editable:active {
-  cursor: grabbing;
-}
-.editable:focus-visible {
-  outline: 3px solid white;
-  box-shadow: 0 0 0 5px #35276d;
-}
-</style>
+<style scoped src="./eventTitleLayer.css"></style>

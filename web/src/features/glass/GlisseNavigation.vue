@@ -120,10 +120,30 @@ onBeforeUnmount(() => {
   flex: 1;
   align-items: center;
   min-width: 0;
-  gap: 8px;
+  gap: 12px;
+  padding: 4px 8px;
+  line-height: 1.2;
+  color: var(--color-base-content);
+}
+.glisse-navigation-host :deep(.glisse-navigation-brand b) {
+  display: block;
+  font-size: clamp(1.18rem, 1.48vw, 1.42rem);
+  font-weight: 760;
+  letter-spacing: -0.036em;
+}
+.glisse-navigation-host :deep(.glisse-navigation-brand small) {
+  display: block;
+  font-size: 0.85rem;
+  color: color-mix(in srgb, currentColor 70%, transparent);
+}
+.glisse-navigation-host :deep(.community-nav-label) {
+  font-size: 0.95rem;
+  line-height: 1.62;
 }
 .glisse-navigation-host :deep(.glisse-navigation-brand > svg) {
-  width: 1.35rem;
+  width: 1.78rem;
+  height: 1.78rem;
+  color: var(--color-primary);
   flex: none;
 }
 .glisse-navigation-host :deep(.glisse-navigation-scroll) {

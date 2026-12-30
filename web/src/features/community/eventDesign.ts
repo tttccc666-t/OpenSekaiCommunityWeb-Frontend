@@ -97,10 +97,9 @@ const fonts = {
 // Map known values explicitly; never bind a generated object as a Vue style.
 export function pageStyle(style: PageStyle) {
   return {
-    backgroundColor: style.backgroundColor,
-    color: legible(style.backgroundColor, style.color),
-    fontFamily: fonts[style.fontFamily],
-    textAlign: style.textAlign,
+    '--ink': legible(style.backgroundColor, style.color),
+    '--font': fonts[style.fontFamily],
+    '--align': style.textAlign,
     '--size': style.fontSize + 'px',
     '--tracking': style.letterSpacing + 'px',
     '--weight': style.fontWeight,

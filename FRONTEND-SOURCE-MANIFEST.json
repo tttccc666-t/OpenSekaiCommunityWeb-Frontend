@@ -20,8 +20,8 @@
     },
     {
       "path": "scripts/frontend-source.mjs",
-      "bytes": 29632,
-      "sha256": "a5070a3cf14b3f00c5604e4188e4c7c72d30b4634716aa5eb536769c88bb2bdc"
+      "bytes": 29852,
+      "sha256": "64d8bb587071c34b123a78ccef1aebc460c02a9bfe69e0602a4c96cd2f3ef78a"
     },
     {
       "path": "web/LICENSE",
@@ -67,6 +67,11 @@
       "path": "web/src/assets/game/sekai-background.png",
       "bytes": 1528719,
       "sha256": "81cc950b76a6eb0c02206a8a4074336fe02beb0075b3cd81ec3439c48bfeddf7"
+    },
+    {
+      "path": "web/src/assets/record-sleeve.webp",
+      "bytes": 40354,
+      "sha256": "db117761eb6e4e645348896edc61d8ede2a1226af24229f018fb3258aea3733e"
     },
     {
       "path": "web/src/components/AiComposer.vue",
@@ -365,8 +370,8 @@
     },
     {
       "path": "web/src/features/catalog/CatalogPage.vue",
-      "bytes": 14723,
-      "sha256": "f1ba8a8de0a6f485bbea33a900a5e41bf166e9218ce21b43427af93d095b95f7"
+      "bytes": 14959,
+      "sha256": "639eb5de1192d267e1a96b81f17e9126c288f344eeb5d584430df0f4e04eceeb"
     },
     {
       "path": "web/src/features/catalog/CatalogSearch.vue",
@@ -380,18 +385,18 @@
     },
     {
       "path": "web/src/features/catalog/ChartCardSkeleton.vue",
-      "bytes": 2662,
-      "sha256": "5097e5c66e1500ffcc360009c97ed0366146a5635c2740b7ef67bc385b7d7998"
+      "bytes": 2691,
+      "sha256": "0678e95b49bf5f0fef4f81530f99d19024be46aa59bc703322d64493ec2e78b6"
     },
     {
       "path": "web/src/features/catalog/RecommendationShelf.vue",
-      "bytes": 8732,
-      "sha256": "ce8ff1d8f949756c8c9c79e6f63ac2a716eee47534c2da4f990b86644fd993ce"
+      "bytes": 8596,
+      "sha256": "c9c11acc42659544a315be9ce4093637f65c48d3370a1dba8f5be0ef2ea478a6"
     },
     {
       "path": "web/src/features/catalog/RecommendedTrack.vue",
-      "bytes": 6924,
-      "sha256": "73a2d906a3ab2ae6522c651a400e6bd5b471400bfb4de8d444aff816be47ab68"
+      "bytes": 8243,
+      "sha256": "ed3b4b74e9f7049e185d83c3479c3bcb02715d5930b43f6d067f1e345f04aac9"
     },
     {
       "path": "web/src/features/catalog/agentCredits.ts",
@@ -690,13 +695,13 @@
     },
     {
       "path": "web/src/features/community/CampaignStory.vue",
-      "bytes": 14107,
-      "sha256": "1feb018347b4b221b1dee896f724b545c0fcd4404a791774873b830b6a6b6553"
+      "bytes": 7591,
+      "sha256": "4be4cf4eb31c0bd54f9b18f25786562dfc924a0bd7e2b488099c5376a771a567"
     },
     {
       "path": "web/src/features/community/CommunitySearch.vue",
-      "bytes": 4499,
-      "sha256": "b05e6c081e144577133db4fb2f6d8235bf0cb9ca68f1ad92abc53809e2b9d6fb"
+      "bytes": 5174,
+      "sha256": "616cef6f2be15057270fbc3df929834e17784b5fc7e5889b01cd6a092a3994b9"
     },
     {
       "path": "web/src/features/community/CommunityState.vue",
@@ -720,13 +725,13 @@
     },
     {
       "path": "web/src/features/community/EventTitleLayer.vue",
-      "bytes": 3647,
-      "sha256": "724dda949e192affdfb17a004b97b69d37df125643ccc422e6349d3ce7a6fc7d"
+      "bytes": 3081,
+      "sha256": "e3dad316715610f1bbfda6f36d437df95b7d4ef66f61b80bc2c4e7e993936a2b"
     },
     {
       "path": "web/src/features/community/EventTitleMark.vue",
-      "bytes": 1435,
-      "sha256": "144c664058dc2e0f33d57a6042a773379150edd36b23e3226eec2ef2f271a967"
+      "bytes": 764,
+      "sha256": "231398675d2ad793cb77d9bd289e02284ef5349e497571da3bba05c10fcf84f8"
     },
     {
       "path": "web/src/features/community/EventTrackList.vue",
@@ -735,8 +740,8 @@
     },
     {
       "path": "web/src/features/community/EventsPage.vue",
-      "bytes": 6515,
-      "sha256": "5e1ea8ff0ac72468d1cbe2dd12261c4fe8403b528d32a11b95425f847f5ddb7d"
+      "bytes": 9921,
+      "sha256": "99544c264853b49fb5d73d2c1bfa9c87b1266eb28fb019a4325e4fa97e3e81a9"
     },
     {
       "path": "web/src/features/community/FriendsPage.vue",
@@ -764,9 +769,14 @@
       "sha256": "66799776b8dc998ba7b4caf4782213564ce3ba191f4fc59ecc06c61e4250435c"
     },
     {
+      "path": "web/src/features/community/campaignBase.css",
+      "bytes": 7698,
+      "sha256": "00c5fd52dd8ad55f70f20355a98802cc1c2ef3865481282d56ea13db24b0f16d"
+    },
+    {
       "path": "web/src/features/community/campaignCss.ts",
-      "bytes": 7315,
-      "sha256": "350d1407ac3255b846582f662fe3348ba6a06868847c5640e41f9a951d15cbd5"
+      "bytes": 3693,
+      "sha256": "993303ee6750e9afb0dd4c7bcebdf4442de8c05c581179d64d7ad6ef08193a86"
     },
     {
       "path": "web/src/features/community/community.css",
@@ -785,8 +795,8 @@
     },
     {
       "path": "web/src/features/community/eventDesign.ts",
-      "bytes": 3859,
-      "sha256": "9b97a468a024d2ec97b1fadd88cc45dfe632cb197cffd92577059c0c3e6159e6"
+      "bytes": 3815,
+      "sha256": "80d693cff842222bef5b6872f03e404161422c4897f42bedb153e5e0edd13626"
     },
     {
       "path": "web/src/features/community/eventPolicy.ts",
@@ -797,6 +807,16 @@
       "path": "web/src/features/community/eventProfile.ts",
       "bytes": 4351,
       "sha256": "2300e065f59c5589c76f451706f8bcd2960d932a1702048f2fa9aa4f6721aacf"
+    },
+    {
+      "path": "web/src/features/community/eventTitleLayer.css",
+      "bytes": 612,
+      "sha256": "069f9ab47cf08f3acc8190c4ec25a31e6104da222219fac173ac48c22ee199c1"
+    },
+    {
+      "path": "web/src/features/community/eventTitleMark.css",
+      "bytes": 716,
+      "sha256": "fd5c0dad4f08b55154ba03b044923e72c6becda7eb5d139964a1ec62ac6e53a6"
     },
     {
       "path": "web/src/features/community/markdown.ts",
@@ -835,13 +855,13 @@
     },
     {
       "path": "web/src/features/content-admin/CampaignCssEditor.vue",
-      "bytes": 4564,
-      "sha256": "2c66a327bdc07e3d0247c103a9f519fe06d23a5d5a6506b6b6ac6a654b22bd35"
+      "bytes": 7123,
+      "sha256": "f435cce71b027d8fb386acc7522c2329341e54d28c42243dca3ef330187d4a54"
     },
     {
       "path": "web/src/features/content-admin/CampaignEditor.vue",
-      "bytes": 15326,
-      "sha256": "48d7d774b2948bd1563c48e6de069d74edb883074b3e1a9b7105527817113bc5"
+      "bytes": 16354,
+      "sha256": "cef4c5756f74fe5fe30072b1fc64cfb7ae0ef436fd7da5fbcd9f6ca7e7107a6f"
     },
     {
       "path": "web/src/features/content-admin/ContentActionIcon.vue",
@@ -880,8 +900,8 @@
     },
     {
       "path": "web/src/features/content-admin/content-admin.css",
-      "bytes": 9528,
-      "sha256": "d04a22254047c547d4f568935eeb84b19baa3664eaa75b6c1a70f0d528eccb91"
+      "bytes": 9769,
+      "sha256": "376aaa8dad3bcf923d72ec0afb4028734650481dde80fd325859001d6b1b753d"
     },
     {
       "path": "web/src/features/content-admin/contract.ts",
@@ -890,13 +910,13 @@
     },
     {
       "path": "web/src/features/content-admin/eventDraft.ts",
-      "bytes": 11548,
-      "sha256": "1a857425d799ab0c22b8dc6f7889b3b122221aafc69ffeef28a6ae82e0168d23"
+      "bytes": 11654,
+      "sha256": "2a2b7c9ee651b1eff97c7e05e870b023407e8803326f06780ef707c8d3cccf18"
     },
     {
       "path": "web/src/features/content-admin/eventGeneration.ts",
-      "bytes": 7519,
-      "sha256": "3109c500d3da9c7451f3a40b18a2d0d5f6593f40da77cea3e7658622e0fbb053"
+      "bytes": 7512,
+      "sha256": "82f99b8b0b6fe74e86b52b701835fe5caa454d3f6d19eb399e32edfbe03b7275"
     },
     {
       "path": "web/src/features/content-admin/useContentAdmin.ts",
@@ -1225,8 +1245,8 @@
     },
     {
       "path": "web/src/features/glass/GlisseNavigation.vue",
-      "bytes": 6784,
-      "sha256": "9625ea017f48aaf402afe338a03a72c6990d1f834d81f412d1c932aa0c412dc0"
+      "bytes": 7350,
+      "sha256": "bb72e7f99deee54096d5e077ca4f61f911dd5ae799d4dedcbdcf5a732cf91c4e"
     },
     {
       "path": "web/src/features/glass/GlisseSurface.vue",
@@ -1250,8 +1270,8 @@
     },
     {
       "path": "web/src/features/glass/navigationRuntime.ts",
-      "bytes": 13537,
-      "sha256": "bc97fb664913f3b5ba8401196c3b7f6a578e30261330b9b2f230988bbc2661cb"
+      "bytes": 13612,
+      "sha256": "db53bd78eebd66c9ac3245140f31c2f20d248998bc2c287e1f87276a3e6da6d3"
     },
     {
       "path": "web/src/features/glass/panelRuntime.ts",
@@ -1261,7 +1281,7 @@
     {
       "path": "web/src/features/glass/wallpaper.ts",
       "bytes": 1438,
-      "sha256": "1180662c29f1de6e3144df31ad30358cb2dec655cdc671a627146c63b2588c65"
+      "sha256": "964f2c225b1f316e4d4b9ed8de291c372bccdee056e6cfc487f9a9685a82a80c"
     },
     {
       "path": "web/src/features/interactions/ChartCommunity.vue",
@@ -2810,78 +2830,78 @@
     },
     {
       "path": "web/src/i18n/extra/de.ts",
-      "bytes": 100370,
-      "sha256": "3dde50551dffb1c73b3721d04442cb6f97fee33d6a744bf01d6e2bb97898c89c"
+      "bytes": 101386,
+      "sha256": "069a036d16206d056872ae6826bebd438729904d91793933344c0b4a533c4dc4"
     },
     {
       "path": "web/src/i18n/extra/el.ts",
-      "bytes": 173953,
-      "sha256": "12669899ff6c60869078175c12aa5443d7b561fe01f98e21e18f58c0703de836"
+      "bytes": 175666,
+      "sha256": "6a7904f0a26dc6d37aba133263727e91a372d28e310cec9a55019eb62e242d92"
     },
     {
       "path": "web/src/i18n/extra/en.ts",
-      "bytes": 81289,
-      "sha256": "6ef4e7720597e0f7fc85b6a55e14454fc6727632f346710e27155989aa0d21fd"
+      "bytes": 82179,
+      "sha256": "21510be859ad3d5ac3884fece384cb20906fae8035ca20ae9b37a6894038c4e9"
     },
     {
       "path": "web/src/i18n/extra/es.ts",
-      "bytes": 99035,
-      "sha256": "6d0fc0067ff49423cd0aeefb5335f937f39cb3d9e192146b94a4bf226634627e"
+      "bytes": 100105,
+      "sha256": "d165fe29b8b5cbba7d8655cbb3f59eb66a38abcaf4aaa26064dad7e45a368362"
     },
     {
       "path": "web/src/i18n/extra/fr.ts",
-      "bytes": 100883,
-      "sha256": "7a84b401e9e276eddba40638dd38a9928e36df841424c644007b3360320ef923"
+      "bytes": 101952,
+      "sha256": "383780a8cd04f998434968954715c91e0d753f64d78cfc7caef557f29c94d8d6"
     },
     {
       "path": "web/src/i18n/extra/id.ts",
-      "bytes": 90214,
-      "sha256": "c16935fadda29bf3fad5042d704c3a23f2aa7942ef2c99f0660b14b1debc5047"
+      "bytes": 91135,
+      "sha256": "7204bf56ecb6cc114b18480c45fbf87e02501df34fed4af33e3eca9a0b0df23f"
     },
     {
       "path": "web/src/i18n/extra/it.ts",
-      "bytes": 95467,
-      "sha256": "12068a7d7cab196d6dcb9d31f2e72d198e4cc50a2e67dd9e3ad5d0e33c3ed9ee"
+      "bytes": 96491,
+      "sha256": "85e143509c862bef03fb39d0cfb3cb8aa4b37599a1f2d29d95e5816e279f7ef4"
     },
     {
       "path": "web/src/i18n/extra/ja.ts",
-      "bytes": 123360,
-      "sha256": "0097101c612b6c3963efc56d13963b478e7fa8875ede87d9fc0692ba1a0c6c9c"
+      "bytes": 124557,
+      "sha256": "17d5b82b055dbc8f1f21499bf0e26231461ce1ffb7c0b23b3cd023a3497fd569"
     },
     {
       "path": "web/src/i18n/extra/ko.ts",
-      "bytes": 110215,
-      "sha256": "1ade77ed4b8c0b68843b426ea197c75129c54c873836c2caf686365048fd9127"
+      "bytes": 111352,
+      "sha256": "b55ac5ba9a1bf00dc26e6264b12707a6b0f8c8c0f9d5f968a2f5d405fde69123"
     },
     {
       "path": "web/src/i18n/extra/pt.ts",
-      "bytes": 96667,
-      "sha256": "31bc4dd586611190703d0f05ed042870c2c6caaf55d0cbff4d8345f4c818cbed"
+      "bytes": 97678,
+      "sha256": "5e92be10f197d2fc4d3eda2871c81dca66a106c968b40f9573b060be2d5d0d29"
     },
     {
       "path": "web/src/i18n/extra/ru.ts",
-      "bytes": 163558,
-      "sha256": "2eeffe9b83d5ae752ec9a20dbb0ba9158512979a781ba36eba222c27ae257105"
+      "bytes": 165235,
+      "sha256": "b30cd1a58035310aad3d515e8fd2209be379f8675fe7830cec123c23123d4319"
     },
     {
       "path": "web/src/i18n/extra/tr.ts",
-      "bytes": 95993,
-      "sha256": "4ff1a6eb1713f8d71f89d86d31e94c5b702a7aa59d8aaba8c7f06a4024e3815e"
+      "bytes": 97046,
+      "sha256": "306b03943c1760388757fdb9236b8ae969875f4079186cd35e73151fd9aaef5b"
     },
     {
       "path": "web/src/i18n/extra/vi.ts",
-      "bytes": 109091,
-      "sha256": "632078e95f1fdfb9080c9da88d8c6f4ec9767d77b721f17651961f45a02947ec"
+      "bytes": 110241,
+      "sha256": "40da137461cc4b9b4c9d1f449d4e9bc0f0d0a629535f4372bc1396a52ae24e87"
     },
     {
       "path": "web/src/i18n/extra/zhs.ts",
-      "bytes": 82879,
-      "sha256": "6d878b127834bee388ba9b8b955f37bbff743b635480d3a589a53555330667d6"
+      "bytes": 83699,
+      "sha256": "9de9d616ad6ec006345d7e29c652c02596ffa288391bfaf24d399eb8dcdb38c4"
     },
     {
       "path": "web/src/i18n/extra/zht.ts",
-      "bytes": 83318,
-      "sha256": "5089f9df047fb1819b03d9979f4fbfca71e5d36b70ebb2e0071c46f29de8de8f"
+      "bytes": 84162,
+      "sha256": "53013468772f27486be5520ea602ae3b28e76588c6ddbf14ddcc71fae69f9e0e"
     },
     {
       "path": "web/src/i18n/index.ts",
@@ -2895,8 +2915,8 @@
     },
     {
       "path": "web/src/i18n/locales/de.ts",
-      "bytes": 95242,
-      "sha256": "06bb5b4727eea0f145a7e36a7107ffdb2d11d180764877a863d53e020815493d"
+      "bytes": 95210,
+      "sha256": "4836309638e0eb0e4073b88302dbc18e46ac1cd21c4617126958f962e91056ec"
     },
     {
       "path": "web/src/i18n/locales/el.ts",
@@ -2930,8 +2950,8 @@
     },
     {
       "path": "web/src/i18n/locales/ja.ts",
-      "bytes": 111824,
-      "sha256": "fead0fbf42f1543b6113c8cdddae3000b761f7f3a6c46c073597b5fc62f8ace3"
+      "bytes": 111830,
+      "sha256": "7ee34251b61e7da6c0a84c43922d96e972bc76704294ef4bfed4bab5bf0d5a2b"
     },
     {
       "path": "web/src/i18n/locales/ko.ts",
@@ -3010,8 +3030,8 @@
     },
     {
       "path": "web/src/styles.css",
-      "bytes": 31324,
-      "sha256": "f23c1c23589ac293c80a12f55dcd21acc3c3b66b49871327c63853ffd5c7559b"
+      "bytes": 31457,
+      "sha256": "d5d250dc44eea979575cee2c8567488d6b3c46ccbc0b1e8c4b84eb183971bde0"
     },
     {
       "path": "web/tsconfig.json",
@@ -3020,8 +3040,8 @@
     },
     {
       "path": "web/vite.config.ts",
-      "bytes": 3302,
-      "sha256": "c7ddc495f5c450903e46682a7a9e3d082696d6b87f9065adfb7fd5ecd16d5d51"
+      "bytes": 3894,
+      "sha256": "ef4b75215b02f9d4802c1866f4aff4a66aa4d081a5f4b458db35a54df686cdb4"
     }
   ]
 }
