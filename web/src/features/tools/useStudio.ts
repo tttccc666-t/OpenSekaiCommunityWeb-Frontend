@@ -11,13 +11,14 @@ import {
   type Attack,
 } from './engine/timing';
 import { analyze, tapBpm } from './analysis';
+import { checkAlignment } from '../timing-check/alignment';
 import { useTransport } from './useTransport';
 import { useLiveTiming } from './useLiveTiming';
 import type { Project } from './editor/project';
 import { decodeMedia, exportAudio, outputName, type AudioFormat } from './audioFiller';
 import { chartDownload, save, type ZipSettings, type Output } from './downloads';
 
-export function useStudio() {
+export function useStudio({ offsetPreview }: { offsetPreview?: Chart } = {}) {
   const audio = shallowRef<AudioBuffer | null>(null),
     name = ref(''),
     chartName = ref(''),
@@ -171,6 +172,24 @@ export function useStudio() {
       );
       signal.throwIfAborted();
       hits.value = attacks;
+      // Never change the standalone tool's behavior or displace a manual edit.
+      if (input === offsetPreview && input.notes.length) {
+        const match = checkAlignment(input, attacks, buffer.duration, fit?.offset);
+        const offset = input.metadata.offset_ms + match.offsetMs;
+        if (
+          match.status === 'offset' &&
+          Math.abs(match.offsetMs) <= 320 &&
+          match.tested >= 24 &&
+          match.corrected >= match.tested * 0.7 &&
+          match.corrected - match.matched >= match.tested * 0.4 &&
+          match.corrected - (match.alternative ?? 0) >= match.tested * 0.2 &&
+          Math.abs(offset) <= 3600000
+        ) {
+          chart.value = { ...input, metadata: { ...input.metadata, offset_ms: offset } };
+          void recordUsage('timing');
+          return;
+        }
+      }
       if (fit || tempo) {
         void recordUsage('timing');
         fixed.value = fixedBpm !== null;
@@ -200,10 +219,11 @@ export function useStudio() {
           if (tempo?.downbeatReview)
             notice.value += tr('小节起点不确定。打开节拍器试听，若重拍错位，可前后移动一拍。');
         }
-      } else
+      } else {
         notice.value = input.notes.length
           ? tr('没有可靠的整体偏移，请手动定位首拍。')
           : tr('节拍证据不足，请连续跟拍至少 4 次，再定位首拍。');
+      }
     });
   }
 

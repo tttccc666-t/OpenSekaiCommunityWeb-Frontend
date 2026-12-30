@@ -1585,8 +1585,8 @@
     },
     {
       "path": "web/src/features/timing-check/alignment.ts",
-      "bytes": 6427,
-      "sha256": "dc39044e39d889465c2c907f0308033a5755e77435298987ebf7f8262c084862"
+      "bytes": 6841,
+      "sha256": "383c94e20f37151a0ff0ffa7a7e099cdb5aef3a77cb1c8897d588797c631bcfc"
     },
     {
       "path": "web/src/features/timing-check/check.ts",
@@ -1775,8 +1775,8 @@
     },
     {
       "path": "web/src/features/tools/editor/TimingDialog.vue",
-      "bytes": 10487,
-      "sha256": "4a31d3736f7747b7874077984778046f9d45709e4ed08aed2a3deae7f20333ee"
+      "bytes": 10517,
+      "sha256": "e89c2255f02d04e8ecebf92154be5927cf1de3e9f1212589e6061240fa4a6b47"
     },
     {
       "path": "web/src/features/tools/editor/assist.ts",
@@ -2745,8 +2745,8 @@
     },
     {
       "path": "web/src/features/tools/useStudio.ts",
-      "bytes": 12509,
-      "sha256": "7f2620ce082f4cc83603d29cf13962dfa1124b951497896352d7ce408ba8891f"
+      "bytes": 13456,
+      "sha256": "0ceccb6b5492d13824527c5479db5158e5a8ab93c890ce02972a478e9f103641"
     },
     {
       "path": "web/src/features/tools/useTransport.ts",

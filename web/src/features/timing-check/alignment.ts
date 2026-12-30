@@ -5,6 +5,8 @@ export type Alignment = {
   tested: number;
   matched: number;
   corrected: number;
+  // Hits at the editor's narrow-window offset, if it offered one.
+  alternative?: number;
   // Signed note time minus attack time, in ms. Positive means the note is late.
   offsetMs: number;
   endMs?: number;
@@ -30,7 +32,12 @@ function lowerBound(data: number[], target: number) {
 
 // Vote only at real, distinct note heads. A chord counts once; a Guide, a
 // hidden node or an empty beat is not evidence of a missed musical accent.
-export function checkAlignment(chart: Chart, attacks: Attack[], duration: number): Alignment {
+export function checkAlignment(
+  chart: Chart,
+  attacks: Attack[],
+  duration: number,
+  alternativeOffsetMs?: number,
+): Alignment {
   const clock = gridClock(chart.bpms, chart.metadata.offset_ms);
   const points = chartPoints(chart)
     .map((t) => 1000 * clock.seconds(t))
@@ -120,6 +127,10 @@ export function checkAlignment(chart: Chart, attacks: Attack[], duration: number
   }
   const initial = score(notes, 0);
   result.matched = initial.hits;
+  // The editor's ±120 ms worker can lock onto a neighboring subdivision.
+  // Compare both candidates using the same notes, attacks and tolerance.
+  if (alternativeOffsetMs !== undefined)
+    result.alternative = score(notes, alternativeOffsetMs - chart.metadata.offset_ms).hits;
   let best = peak(notes);
   const outside = notes.filter((ms) => ms < -200 || ms > duration * 1000 + 200).length;
   // Only consider a missing/double nine-second preroll when the beginning

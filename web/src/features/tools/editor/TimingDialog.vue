@@ -45,7 +45,7 @@ const {
   cursor,
   metro,
   pulse,
-} = useStudio();
+} = useStudio({ offsetPreview: props.chart });
 const zoom = ref(8);
 const proposed = computed(() =>
   live.enabled.value && !live.beat.value
