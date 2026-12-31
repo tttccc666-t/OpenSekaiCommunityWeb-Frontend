@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { tr } from '../../i18n';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
-import { readJson } from '../../lib/http';
+import { readJson, RequestError } from '../../lib/http';
 import { difficulties } from '../catalog/types';
 const props = defineProps<{ chartId: number; revision?: number }>();
 type Group = 'similar' | 'less' | 'lower';
@@ -60,6 +60,27 @@ function valid(item: Item) {
   );
 }
 let request: AbortController | undefined;
+// Opening a chart also loads its comments and actions. Give the shared
+// catalog rate limit time to refill once, and only while this panel is open.
+async function compare(id: number, signal: AbortSignal) {
+  const url = '/web-api/chart-score.php?view=similar&id=' + id;
+  try {
+    return await readJson<Result>(url, signal);
+  } catch (e) {
+    if (signal.aborted || !(e instanceof RequestError) || e.status !== 429) throw e;
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(done, 1800);
+      function done() {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', done);
+        resolve();
+      }
+      signal.addEventListener('abort', done, { once: true });
+    });
+    if (signal.aborted) throw e;
+    return readJson<Result>(url, signal);
+  }
+}
 async function load() {
   request?.abort();
   const own = (request = new AbortController());
@@ -67,10 +88,7 @@ async function load() {
   failed.value = false;
   data.value = undefined;
   try {
-    const value = await readJson<Result>(
-      '/web-api/chart-score.php?view=similar&id=' + props.chartId,
-      own.signal,
-    );
+    const value = await compare(props.chartId, own.signal);
     if (own !== request || own.signal.aborted) return;
     if (
       !value ||

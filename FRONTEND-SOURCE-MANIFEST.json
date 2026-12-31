@@ -1485,8 +1485,8 @@
     },
     {
       "path": "web/src/features/rating/SimilarCharts.vue",
-      "bytes": 7354,
-      "sha256": "c8d7be556c0c86e9ec0389349010ac4be72b2c5820b1dd20a15afd8bf3694d69"
+      "bytes": 8092,
+      "sha256": "995b2edcc0ed47b877fae2d3d3e3c16d945ced2cb73b4ccc76128ad13b131cc5"
     },
     {
       "path": "web/src/features/rating/contract.ts",
