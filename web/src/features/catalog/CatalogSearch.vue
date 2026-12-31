@@ -57,6 +57,10 @@ const query = defineModel<string>({ required: true });
   flex: 1;
   min-width: 0;
 }
+.catalog-glass-search :deep(.lg-input) {
+  width: 100%;
+  max-width: none;
+}
 .catalog-search-input {
   display: flex;
   align-items: center;

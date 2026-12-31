@@ -115,7 +115,7 @@ function submit() {
           </ul>
         </template>
         <div class="parsed-filters">
-          <span v-for="chip in chips" :key="chip.key">{{ chip.label }}</span>
+          <span v-for="chip in chips" :key="chip.key" class="filter-chip">{{ chip.label }}</span>
           <UiButton
             class="btn btn-primary btn-sm"
             layout-class="apply-glass"
@@ -242,7 +242,7 @@ function submit() {
   gap: 6px 12px;
 }
 .search-ideas button,
-.parsed-filters span {
+.filter-chip {
   background: none;
   border: 0;
   color: inherit;
@@ -258,7 +258,7 @@ function submit() {
 .search-ideas button:hover {
   color: var(--color-primary);
 }
-.parsed-filters span {
+.filter-chip {
   overflow-wrap: anywhere;
   color: var(--color-primary);
   font-weight: 600;

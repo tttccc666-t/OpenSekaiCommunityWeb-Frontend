@@ -390,8 +390,8 @@
     },
     {
       "path": "web/src/features/catalog/CatalogSearch.vue",
-      "bytes": 2943,
-      "sha256": "4b2d9b6e22411ab5faa7bd3a620f34c46346b87a5c20ec17883dfbde0c18dc0a"
+      "bytes": 3020,
+      "sha256": "7d319f78dd1e50d177f6126bf473a485baf2135643a67c836ed21e3e040751b8"
     },
     {
       "path": "web/src/features/catalog/ChartCard.vue",
@@ -415,8 +415,8 @@
     },
     {
       "path": "web/src/features/catalog/SmartSearch.vue",
-      "bytes": 10457,
-      "sha256": "e9afa19e605fbf49768b9ed4f12005de39ea44f234834dd16354de7516702cba"
+      "bytes": 10461,
+      "sha256": "f3a2cb4b7fa69305d197d9a559aac4d33377776a3e9a469176c576c3249ee75b"
     },
     {
       "path": "web/src/features/catalog/agentCredits.ts",
