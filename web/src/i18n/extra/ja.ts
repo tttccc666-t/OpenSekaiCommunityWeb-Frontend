@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   '雰囲気のみを記入し、未公開の曲名やテーマは含めないでください。',
   'Nano Banana · 予告バナー',
   'イベント予告',
+  '検出した音の立ち上がりとノーツに約 {0} ms の差があります。これだけでは譜面全体のずれとは判断できません。',
 ];
 export default messages;

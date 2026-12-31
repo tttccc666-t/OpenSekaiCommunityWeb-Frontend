@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   '분위기만 적어 주세요. 미공개 곡명이나 주제는 제외하세요.',
   'Nano Banana · 예고 배너',
   '이벤트 예고',
+  '감지된 소리의 시작점과 노트가 약 {0} ms 차이 납니다. 이 차이만으로는 채보 전체가 어긋났다고 판단할 수 없습니다.',
 ];
 export default messages;

@@ -7,7 +7,7 @@ import { tr } from '../../i18n';
 import AppIcon from '../../components/AppIcon.vue';
 import type { Chart } from '../tools/engine/timing';
 import type { TimingSource } from './check';
-import type { Alignment } from './alignment';
+import { needsReview, reviewDistance, type Alignment } from './report';
 import { prepareTiming, rememberTiming } from './cache';
 import { openForTiming } from './handoff';
 
@@ -34,9 +34,7 @@ const progress = ref(0),
   busy = ref(false),
   ack = ref(false),
   failedOpen = ref(false);
-const warning = computed(
-  () => outcome.value && ['offset', 'drift', 'outside'].includes(outcome.value.status),
-);
+const warning = computed(() => outcome.value && needsReview(outcome.value));
 const blocked = computed(() => !!props.guard && (busy.value || (!!warning.value && !ack.value)));
 defineExpose({ blocked });
 let job: AbortController | undefined;
@@ -119,6 +117,8 @@ const detail = computed(() => {
   switch (result.status) {
     case 'aligned':
       return tr('未发现明显的踩音偏差。');
+    case 'reference':
+      return tr('起音与音符相差约 {0} ms，仅凭这一点无法判断整谱偏移。', Math.abs(offsetMs));
     case 'uncertain':
       return tr('有效起音不足或规律不明显，请试听确认。');
     case 'outside':
@@ -151,7 +151,9 @@ const detail = computed(() => {
       <template v-else-if="outcome">
         <small v-if="failed">{{ tr('重新检查失败，仍显示上次结果。') }}</small>
         {{ detail }}
-        <small v-if="outcome.tested && outcome.status !== 'uncertain'">
+        <small
+          v-if="outcome.tested && outcome.status !== 'uncertain' && outcome.status !== 'reference'"
+        >
           {{
             tr('当前对齐 {0}/{1} 个采样点（±28 ms），仅供参考。', outcome.matched, outcome.tested)
           }}
@@ -166,7 +168,10 @@ const detail = computed(() => {
         {{ tr('检查详情') }} · {{ tr('起音 {0} 个', outcome.attacks ?? 0) }} ·
         {{ tr('越界 {0} 个', outcome.outside ?? 0) }}
       </summary>
-      <p v-if="outcome.status === 'offset'">
+      <p v-if="outcome.status === 'reference'">
+        {{ tr('当前对齐 {0}/{1} 个采样点（±28 ms），仅供参考。', outcome.matched, outcome.tested) }}
+      </p>
+      <p v-else-if="outcome.status === 'offset'">
         {{
           outcome.offsetMs > 0
             ? tr('建议将音符提前 {0} ms。', outcome.offsetMs)
@@ -187,9 +192,12 @@ const detail = computed(() => {
               ><i :style="{ width: (100 * segment.matched) / segment.tested + '%' }" /></i
             >{{ Math.round((100 * segment.matched) / segment.tested) }}%</span
           >
-          <span :class="{ large: segment.reliable && Math.abs(segment.offsetMs) >= 48 }">{{
-            segment.reliable ? signed(segment.offsetMs) : '—'
-          }}</span>
+          <span
+            :class="{
+              large: warning && segment.reliable && Math.abs(segment.offsetMs) >= reviewDistance,
+            }"
+            >{{ segment.reliable ? signed(segment.offsetMs) : '—' }}</span
+          >
         </div>
         <small>{{ tr('正值表示音符晚，负值表示早；— 表示证据不足。分段按采样点等分。') }}</small>
       </template>

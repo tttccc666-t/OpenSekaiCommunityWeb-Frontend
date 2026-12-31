@@ -1,9 +1,9 @@
 import type { TimingSource } from './check';
-import type { Alignment } from './alignment';
+import { timingStatuses, type Alignment } from './report';
 
 // This version covers both onset extraction and the matching windows. Only
 // bounded numerical summaries are persisted, never audio, notes or consent.
-export const TIMING_CACHE = 'ojsk:timing:v3';
+export const TIMING_CACHE = 'ojsk:timing:v4';
 const lifetime = 14 * 86400000;
 const maximum = 48;
 const chunk = 4 * 1024 * 1024;
@@ -15,7 +15,7 @@ function whole(v: number, max = 3200) {
 function valid(a: Alignment) {
   if (
     !a ||
-    !['aligned', 'uncertain', 'offset', 'outside', 'drift'].includes(a.status) ||
+    !timingStatuses.includes(a.status) ||
     !whole(a.tested) ||
     !whole(a.matched, a.tested) ||
     !whole(a.corrected, a.tested) ||

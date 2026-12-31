@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   'Describe el ambiente sin revelar canciones ni temas inéditos.',
   'Nano Banana · Portada de avance',
   'Avance del evento',
+  'Las notas y los ataques difieren unos {0} ms. Esto no basta para determinar si todo el mapa está desfasado.',
 ];
 export default messages;

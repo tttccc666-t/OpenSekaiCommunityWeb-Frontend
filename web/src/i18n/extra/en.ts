@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   'Describe the mood only. Leave out unrevealed songs and themes.',
   'Nano Banana · Teaser banner',
   'Event teaser',
+  'Detected attacks and notes differ by about {0} ms. This alone does not establish a chart-wide offset.',
 ];
 export default messages;

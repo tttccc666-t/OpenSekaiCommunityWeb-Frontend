@@ -1,34 +1,7 @@
 import { chartPoints, gridClock, type Attack, type Chart } from '../tools/engine/timing';
+import { reviewDistance, step, tolerance, type Alignment, type TimingSlice } from './report';
 
-export type TimingSlice = {
-  start: number;
-  end: number;
-  tested: number;
-  matched: number;
-  offsetMs: number;
-  reliable: boolean;
-};
-export type Alignment = {
-  segments?: TimingSlice[];
-  outside?: number;
-  attacks?: number;
-  status: 'aligned' | 'offset' | 'drift' | 'outside' | 'uncertain';
-  tested: number;
-  matched: number;
-  corrected: number;
-  // Hits at the editor's narrow-window offset, if it offered one.
-  alternative?: number;
-  // Signed note time minus attack time, in ms. Positive means the note is late.
-  offsetMs: number;
-  endMs?: number;
-};
-export function needsReview(result: Alignment) {
-  return result.status === 'offset' || result.status === 'drift' || result.status === 'outside';
-}
-
-const radius = 320,
-  step = 4,
-  tolerance = 28;
+const radius = 320;
 type Peak = { ms: number; hits: number; weight: number };
 function lowerBound(data: number[], target: number) {
   let lo = 0,
@@ -161,6 +134,9 @@ export function checkAlignment(
 
   const windows = Math.min(8, Math.floor(count / 12));
   const strong: Peak[] = [];
+  const distance = Math.abs(best.ms);
+  const marginal = distance < reviewDistance + tolerance;
+  let supporters = 0;
   for (let i = 0; i < windows; i++) {
     const slice = notes.slice(
       Math.floor((i * count) / windows),
@@ -168,11 +144,26 @@ export function checkAlignment(
     );
     const part = peak(slice, Math.abs(best.ms) > radius ? Math.sign(best.ms) * 9000 : 0);
     const reliable = part.hits >= Math.max(6, slice.length * 0.4);
+    const unshifted = score(slice, 0);
+    // A window must improve at the *global* lag, not merely at a local
+    // maximum. This rejects alternating subdivisions and isolated loud fills.
+    if (
+      reliable &&
+      Math.abs(part.ms - best.ms) <= (marginal ? 16 : 36) &&
+      (distance < reviewDistance || Math.abs(part.ms) >= reviewDistance)
+    ) {
+      const shifted = part.ms === best.ms ? part : score(slice, best.ms);
+      if (
+        shifted.hits - unshifted.hits >= Math.max(2, slice.length * 0.1) &&
+        shifted.weight > unshifted.weight * 1.2
+      )
+        supporters++;
+    }
     segments.push({
       start: Math.round(slice[0]),
       end: Math.round(slice.at(-1)!),
       tested: slice.length,
-      matched: score(slice, 0).hits,
+      matched: unshifted.hits,
       offsetMs: part.ms,
       reliable,
     });
@@ -196,21 +187,19 @@ export function checkAlignment(
       return { ...result, status: 'drift', offsetMs: first, endMs: last };
   }
 
-  // Strong evidence must beat the unmodified chart across multiple parts.
-  // Weak tracks, syncopation and half/double-tempo ambiguity are advisory only.
-  const stable =
-    windows < 2 ||
-    Math.abs(best.ms) > radius ||
-    strong.filter((p) => Math.abs(p.ms - best.ms) <= 36).length >= Math.ceil(windows / 2);
-  if (
-    stable &&
-    Math.abs(best.ms) >= 48 &&
+  // A stronger attack does not by itself identify the intended beat. In
+  // particular, two overlapping match windows can pick different parts of the
+  // same transient. Keep close measurements in the report, not on the guard.
+  const improves =
     best.hits >= Math.max(9, count * 0.38) &&
     best.hits - initial.hits >= Math.max(5, count * 0.14) &&
-    best.weight > initial.weight * 1.45
-  )
+    best.weight > initial.weight * 1.45;
+  const supported = supporters >= Math.max(marginal ? 3 : 2, Math.ceil((windows * 2) / 3));
+  if (improves && (distance > radius || (distance >= reviewDistance && supported)))
     return { ...result, status: 'offset' };
   if (outside >= Math.max(4, count * 0.1)) return { ...result, status: 'outside', offsetMs: 0 };
+  if (improves && distance > tolerance && distance < reviewDistance && supported)
+    return { ...result, status: 'reference' };
   return {
     ...result,
     status:

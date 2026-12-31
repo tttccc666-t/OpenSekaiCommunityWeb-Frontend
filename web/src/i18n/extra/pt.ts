@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   'Descreva apenas o clima. Não inclua músicas ou temas ainda não revelados.',
   'Nano Banana · Capa de prévia',
   'Prévia do evento',
+  'Os ataques e as notas diferem em cerca de {0} ms. Isso não basta para determinar se há um desvio em todo o mapa.',
 ];
 export default messages;

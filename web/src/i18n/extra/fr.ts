@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   'Décrivez l’ambiance sans révéler les titres ou le thème.',
   'Nano Banana · Bandeau d’annonce',
   'Annonce de l’événement',
+  'Les attaques et les notes sont décalées d’environ {0} ms. Cela ne suffit pas à conclure à un décalage de toute la partition.',
 ];
 export default messages;

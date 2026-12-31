@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   'Nur die Stimmung beschreiben, keine geheimen Titel oder Themen.',
   'Nano Banana · Vorschaubanner',
   'Veranstaltungsvorschau',
+  'Töne und Noten liegen etwa {0} ms auseinander. Das allein belegt keinen Versatz des gesamten Charts.',
 ];
 export default messages;

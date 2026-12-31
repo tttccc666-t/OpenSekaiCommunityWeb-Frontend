@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   'Descrivi solo l’atmosfera. Ometti titoli e temi non annunciati.',
   'Nano Banana · Copertina di anteprima',
   'Anteprima evento',
+  'Gli attacchi e le note differiscono di circa {0} ms. Questo non basta per stabilire se l’intera chart sia fuori sincrono.',
 ];
 export default messages;

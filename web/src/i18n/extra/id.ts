@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   'Gambarkan suasana saja. Jangan sertakan lagu atau tema yang belum diumumkan.',
   'Nano Banana · Sampul cuplikan',
   'Cuplikan acara',
+  'Selisih awal bunyi dan not sekitar {0} ms. Ini belum cukup untuk menyimpulkan adanya pergeseran seluruh chart.',
 ];
 export default messages;

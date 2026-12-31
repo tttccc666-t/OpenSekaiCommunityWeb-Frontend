@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   'Chỉ tả không khí. Đừng nêu bài hát hoặc chủ đề chưa công bố.',
   'Nano Banana · Ảnh hé lộ',
   'Hé lộ sự kiện',
+  'Thời điểm âm thanh bắt đầu và nốt nhạc lệch nhau khoảng {0} ms. Chỉ dựa vào đó thì chưa thể kết luận toàn bộ bản đồ bị lệch.',
 ];
 export default messages;

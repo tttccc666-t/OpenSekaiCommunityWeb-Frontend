@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   'Yalnızca atmosferi anlatın. Henüz açıklanmayan şarkıları ve temayı yazmayın.',
   'Nano Banana · Tanıtım görseli',
   'Etkinlik tanıtımı',
+  'Ses başlangıçlarıyla notalar arasında yaklaşık {0} ms fark var. Bu tek başına haritanın tamamında kayma olduğunu göstermez.',
 ];
 export default messages;

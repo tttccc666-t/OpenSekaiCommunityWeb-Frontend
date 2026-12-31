@@ -2340,5 +2340,6 @@ const messages: readonly string[] = [
   '只描述預告氛圍，請勿填入尚未公布的曲名或主題',
   'Nano Banana · 預告首圖',
   '活動預告',
+  '起音與音符相差約 {0} ms，僅憑這點無法判斷整份譜面是否偏移。',
 ];
 export default messages;
