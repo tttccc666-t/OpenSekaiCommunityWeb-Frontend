@@ -2326,7 +2326,7 @@ const messages: readonly string[] = [
   'Yoğunluk benzerliği',
   'Mutlu yıllar',
   'Yılbaşı teması',
-  'Yılbaşı ve Çin Yeni Yılı boyunca renkler değişir ve günün ilk harita ziyaretinde bir kutlama gösterilir.',
+  'Yılbaşı ve Çin Yeni Yılı renkleri. Her gün haritalara ilk girişte kutlama görünür. Gezinirken her tıklamada %20 olasılıkla tekrar çıkar.',
   'Özel yazı tipi',
   'En fazla 12 MiB boyutunda WOFF2, WOFF, TTF veya OTF seçin.',
   'Yazı tipi yükle',

@@ -46,6 +46,26 @@ export function festivalAt(now = Date.now()) {
 const key = 'ojsk.greeting.day';
 let seen = '';
 
+// A browser click already covers mouse, touch and keyboard activation. Listening
+// to touchend or keydown as well would give a single action several draws.
+export function winsGreeting({
+  isTrusted,
+  button,
+  target,
+}: Pick<MouseEvent, 'isTrusted' | 'button' | 'target'>) {
+  if (!isTrusted || button !== 0 || !(target instanceof Element)) return false;
+  if (
+    target.closest('.new-year-greeting, dialog, [aria-modal="true"], [contenteditable], textarea')
+  )
+    return false;
+  if (target instanceof HTMLInputElement && !['button', 'checkbox', 'radio'].includes(target.type))
+    return false;
+  // Clicking label text also dispatches a click to the associated control.
+  const control = target.closest('label')?.control;
+  if (control && !control.contains(target)) return false;
+  return Math.random() < 0.2;
+}
+
 export async function claimGreeting(day: string, signal: AbortSignal): Promise<boolean> {
   function claim() {
     if (signal.aborted || seen === day) return false;

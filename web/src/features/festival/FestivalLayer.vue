@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
 import { useRoute } from 'vue-router';
-import { claimGreeting, festivalAt } from '../../lib/festival';
+import { claimGreeting, festivalAt, winsGreeting } from '../../lib/festival';
 import { celebrate, festival } from '../../lib/preferences';
 import { tourOpen } from '../tour/tour';
 import './festival.css';
@@ -34,8 +34,26 @@ const excluded = new Set(['/tools', '/preview', '/event', '/login']);
 watchEffect(() => {
   festival.value = celebrate.value && !excluded.has(route.path) ? today.value.kind : '';
 });
+// Keep editing, account, moderation and other task-oriented pages interruption-free.
+const browsing = new Set([
+  '/',
+  '/chart',
+  '/artists',
+  '/artist',
+  '/following',
+  '/events',
+  '/announcements',
+  '/announcement',
+  '/about',
+  '/friends',
+  '/sponsors',
+]);
 const eligible = computed(() =>
-  festival.value && route.path === '/' && !props.navigationOpen && !tourOpen.value
+  festival.value &&
+  visible.value &&
+  browsing.has(route.path) &&
+  !props.navigationOpen &&
+  !tourOpen.value
     ? today.value.day
     : '',
 );
@@ -45,13 +63,22 @@ watchEffect((cleanup) => {
     display.value = false;
     return;
   }
-  if (!visible.value) return;
+  let appeared = false;
+  function interact(event: MouseEvent) {
+    if (display.value || document.hidden || !winsGreeting(event)) return;
+    appeared = true;
+    display.value = true;
+  }
+  window.addEventListener('click', interact, { capture: true, passive: true });
+  cleanup(() => window.removeEventListener('click', interact, true));
+  if (route.path !== '/') return;
   const controller = new AbortController();
   // Let route transitions, focus restoration and the first-run tour finish first.
   const timer = setTimeout(async () => {
     if (document.hidden || eligible.value !== day) return;
     const claimed = await claimGreeting(day, controller.signal);
-    if (claimed && !controller.signal.aborted) display.value = true;
+    // A win during the arrival delay already delivered the daily greeting.
+    if (claimed && !appeared && !controller.signal.aborted) display.value = true;
   }, 650);
   cleanup(() => {
     controller.abort();

@@ -2326,7 +2326,7 @@ const messages: readonly string[] = [
   'Afinidad de densidad',
   'Feliz año nuevo',
   'Tema de Año Nuevo',
-  'En Año Nuevo y Año Nuevo lunar cambian los colores y aparece un saludo en tu primera visita del día a los mapas.',
+  'Colores de Año Nuevo y Año Nuevo lunar. Recibes un saludo en tu primera visita diaria a los mapas y con un 20 % de probabilidad por clic al navegar.',
   'Fuente personalizada',
   'Elige un archivo WOFF2, WOFF, TTF u OTF de hasta 12 MiB.',
   'Subir fuente',

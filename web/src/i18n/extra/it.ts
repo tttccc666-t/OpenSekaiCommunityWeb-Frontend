@@ -2326,7 +2326,7 @@ const messages: readonly string[] = [
   'Densità simile',
   'Buon anno',
   'Tema di Capodanno',
-  'A Capodanno e al Capodanno lunare i colori cambiano e ricevi gli auguri alla prima visita del giorno ai brani.',
+  'Colori di Capodanno e del Capodanno lunare. Gli auguri compaiono alla prima visita giornaliera ai brani e con una probabilità del 20% a ogni clic durante la navigazione.',
   'Carattere personalizzato',
   'Scegli un file WOFF2, WOFF, TTF o OTF fino a 12 MiB.',
   'Carica carattere',

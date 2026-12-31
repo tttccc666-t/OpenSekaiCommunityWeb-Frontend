@@ -2326,7 +2326,7 @@ const messages: readonly string[] = [
   'Densidade similar',
   'Feliz Ano Novo',
   'Tema de Ano Novo',
-  'No Ano Novo e no Ano Novo Lunar, as cores mudam e você recebe uma saudação na primeira visita do dia às partituras.',
+  'Cores de Ano Novo e Ano Novo Lunar. A saudação aparece na primeira visita diária às partituras e tem 20% de chance de aparecer a cada clique durante a navegação.',
   'Fonte personalizada',
   'Selecione um arquivo WOFF2, WOFF, TTF ou OTF de até 12 MiB.',
   'Enviar fonte',

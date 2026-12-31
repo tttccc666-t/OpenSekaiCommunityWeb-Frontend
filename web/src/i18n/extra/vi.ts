@@ -2326,7 +2326,7 @@ const messages: readonly string[] = [
   'Độ giống mật độ',
   'Chúc mừng năm mới',
   'Chủ đề năm mới',
-  'Đổi màu vào dịp Tết Dương lịch và Tết Nguyên đán, kèm lời chúc khi bạn vào danh sách bản nhạc lần đầu mỗi ngày.',
+  'Đổi màu vào Tết Dương lịch và Tết Nguyên đán. Lời chúc luôn hiện ở lần đầu vào danh sách bản nhạc mỗi ngày và có 20% cơ hội hiện mỗi lần nhấn khi duyệt.',
   'Phông chữ riêng',
   'Chọn tệp WOFF2, WOFF, TTF hoặc OTF tối đa 12 MiB.',
   'Tải phông chữ lên',

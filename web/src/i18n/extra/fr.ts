@@ -2326,7 +2326,7 @@ const messages: readonly string[] = [
   'Densité similaire',
   'Bonne année',
   'Thème du Nouvel An',
-  'Au Nouvel An et au Nouvel An lunaire, les couleurs changent et un message de vœux apparaît à la première visite de la liste des partitions chaque jour.',
+  'Couleurs du Nouvel An et du Nouvel An lunaire. Les vœux apparaissent à la première visite quotidienne des partitions, puis avec 20 % de chances à chaque clic en naviguant.',
   'Police personnalisée',
   'Choisissez un fichier WOFF2, WOFF, TTF ou OTF de 12 Mio maximum.',
   'Importer une police',

@@ -2326,7 +2326,7 @@ const messages: readonly string[] = [
   'Density similarity',
   'Happy New Year',
   'New Year theme',
-  'Seasonal colors and a greeting on your first visit to Charts each day during New Year and Lunar New Year.',
+  'New Year and Lunar New Year colors. A greeting appears on your first daily visit to Charts and has a 20% chance per click while browsing.',
   'Custom font',
   'Choose a WOFF2, WOFF, TTF or OTF file up to 12 MiB.',
   'Upload font',

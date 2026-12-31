@@ -2326,7 +2326,7 @@ const messages: readonly string[] = [
   'Dichteähnlichkeit',
   'Frohes neues Jahr',
   'Neujahrsthema',
-  'Zu Neujahr und zum chinesischen Neujahr wechseln die Farben. Beim ersten Besuch der Charts am Tag erscheint ein Neujahrsgruß.',
+  'Festfarben zu Neujahr und zum chinesischen Neujahr. Ein Gruß erscheint täglich beim ersten Besuch der Charts und beim Stöbern mit 20 % Chance pro Klick.',
   'Eigene Schrift',
   'WOFF2, WOFF, TTF oder OTF bis 12 MiB auswählen.',
   'Schrift hochladen',

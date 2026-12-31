@@ -2326,7 +2326,7 @@ const messages: readonly string[] = [
   'Kemiripan kepadatan',
   'Selamat Tahun Baru',
   'Tema Tahun Baru',
-  'Warna berganti saat Tahun Baru dan Imlek. Ucapan muncul saat pertama kali membuka daftar chart setiap hari.',
+  'Warna Tahun Baru dan Imlek. Ucapan muncul saat pertama kali membuka daftar chart tiap hari, lalu berpeluang 20% muncul pada setiap klik saat menjelajah.',
   'Fon khusus',
   'Pilih berkas WOFF2, WOFF, TTF, atau OTF hingga 12 MiB.',
   'Unggah fon',

@@ -432,7 +432,11 @@ function reset() {
         <label class="preference-row graphite-control" for="celebrate">
           <span>
             <b>{{ tr('新年主题') }}</b>
-            <small>{{ tr('元旦、春节自动换色，每天首次进入谱面广场时送上拜年彩蛋。') }}</small>
+            <small>{{
+              tr(
+                '元旦、春节自动换色。每天首次进广场必有拜年彩蛋，浏览时每次点击还有 20% 概率触发。',
+              )
+            }}</small>
           </span>
           <GlisseControl
             v-if="glass"
