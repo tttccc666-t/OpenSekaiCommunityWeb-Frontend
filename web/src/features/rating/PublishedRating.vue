@@ -5,6 +5,9 @@ import { computed, defineAsyncComponent, onBeforeUnmount, ref, shallowRef, watch
 import AppIcon from '../../components/AppIcon.vue';
 import { getAnalysis, gapLabel, type RatingSummary, type Analysis } from './contract';
 import TimingCheck from '../timing-check/TimingCheck.vue';
+import UiButton from '../../components/UiButton.vue';
+const SimilarCharts = defineAsyncComponent(() => import('./SimilarCharts.vue'));
+const similar = ref(false);
 const RatingPanel = defineAsyncComponent(() => import('./RatingPanel.vue'));
 const props = defineProps<{
   chartId: number;
@@ -12,6 +15,7 @@ const props = defineProps<{
   summary?: RatingSummary;
   level: number;
   compact?: boolean;
+  discover?: boolean;
   jumpLabel?: string;
 }>();
 const emit = defineEmits<{ jump: [seconds: number] }>();
@@ -27,6 +31,7 @@ watch(
   () => {
     task?.abort();
     task = undefined;
+    similar.value = false;
     open.value = loading.value = false;
     analysis.value = undefined;
     error.value = '';
@@ -65,18 +70,33 @@ function toggle() {
 </script>
 <template>
   <section class="pub-rating" :class="{ compact }" :aria-label="tr('谱面难度分析')">
-    <button type="button" class="rating-toggle" :aria-expanded="open" @click="toggle">
-      <span class="rate-glyph"><AppIcon name="waveform" :size="20" /></span>
-      <span class="rating-heading"
-        ><b>{{ tr('难度分析') }}</b
-        ><small v-if="current" :class="{ notable: high }">{{ gapLabel(current, level) }}</small>
-        <small v-else>{{ tr('查看估计、难段与指法') }}</small></span
+    <div class="rating-actions">
+      <button type="button" class="rating-toggle" :aria-expanded="open" @click="toggle">
+        <span class="rate-glyph"><AppIcon name="waveform" :size="20" /></span>
+        <span class="rating-heading"
+          ><b>{{ tr('难度分析') }}</b
+          ><small v-if="current" :class="{ notable: high }">{{ gapLabel(current, level) }}</small>
+          <small v-else>{{ tr('查看估计、难段与指法') }}</small></span
+        >
+        <span v-if="current" class="prediction">{{
+          tr('预估 {0}', current.estimate.toFixed(2))
+        }}</span>
+        <AppIcon name="right" :size="16" />
+      </button>
+      <UiButton
+        v-if="discover"
+        type="button"
+        :aria-expanded="similar"
+        :variant="similar ? 'filled' : 'glass'"
+        class="btn similar-open"
+        layout-class="similar-open"
+        :class="{ 'btn-primary': similar }"
+        @click="similar = !similar"
       >
-      <span v-if="current" class="prediction">{{
-        tr('预估 {0}', current.estimate.toFixed(2))
-      }}</span>
-      <AppIcon name="right" :size="16" />
-    </button>
+        <AppIcon name="shuffle" :size="17" />{{ tr('手感相似') }}
+      </UiButton>
+    </div>
+    <SimilarCharts v-if="discover && similar" :chart-id="chartId" :revision />
     <TimingCheck v-if="compact || open" :chart-id="chartId" :revision="revision" />
     <div v-if="open" class="rating-expand">
       <span v-if="loading" role="status">{{ tr('正在读取分析…') }}</span>
@@ -96,6 +116,40 @@ function toggle() {
 }
 .pub-rating.compact {
   margin-top: 1rem;
+}
+.rating-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 0.65rem;
+}
+.rating-actions .rating-toggle {
+  flex: 1;
+  min-width: 0;
+}
+.similar-open {
+  white-space: nowrap;
+  align-self: center;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 1rem;
+  min-height: 2.9rem;
+}
+button.similar-open:not(.btn-primary) {
+  background: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 22%, transparent);
+  color: var(--color-base-content);
+}
+@container published-rating (max-width:32rem) {
+  .rating-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .similar-open {
+    align-self: stretch;
+  }
 }
 .rating-toggle {
   display: flex;

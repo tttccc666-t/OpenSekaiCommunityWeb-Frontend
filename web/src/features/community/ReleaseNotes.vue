@@ -8,6 +8,15 @@ onMounted(markReleaseRead);
 <template>
   <ol class="release-timeline">
     <li>
+      <time datetime="2026-12-31">2026.12.31</time>
+      <h2>{{ tr('手感相似') }} · {{ tr('踩音检查') }} · {{ tr('工单') }}</h2>
+      <p>{{ tr('在谱面详情点「手感相似」，找纵连更少、节奏相近或低一级的谱面。') }}</p>
+      <p>
+        {{ tr('踩音检查可查看分段偏差，结果在当前浏览器保留 14 天。已提交的工单也能补充说明。') }}
+      </p>
+      <RouterLink to="/">{{ tr('谱面广场') }} <AppIcon name="arrow" :size="16" /></RouterLink>
+    </li>
+    <li>
       <time datetime="2026-12-29">2026.12.29</time>
       <h2>{{ tr('踩音检查') }} · {{ tr('活动曲目素材') }}</h2>
       <p>{{ tr('上传时自动比对音符和音频，可确认偏差后继续，或去制谱器校准。') }}</p>

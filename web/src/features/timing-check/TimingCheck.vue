@@ -8,6 +8,7 @@ import AppIcon from '../../components/AppIcon.vue';
 import type { Chart } from '../tools/engine/timing';
 import type { TimingSource } from './check';
 import type { Alignment } from './alignment';
+import { prepareTiming, rememberTiming } from './cache';
 import { openForTiming } from './handoff';
 
 const props = defineProps<{
@@ -27,6 +28,7 @@ const source = computed<TimingSource | undefined>(() => {
   if (props.chart && props.audio) return { chart: props.chart, audio: props.audio };
 });
 const outcome = shallowRef<Alignment>();
+const cached = ref(false);
 const progress = ref(0),
   failed = ref(false),
   busy = ref(false),
@@ -49,39 +51,62 @@ watch(
     cancel();
     outcome.value = undefined;
     failed.value = ack.value = failedOpen.value = false;
-    if (props.guard && value) void run();
+    cached.value = false;
+    if (value) void run(props.guard ? 'auto' : 'probe');
   },
   { immediate: true, flush: 'sync' },
 );
 onBeforeUnmount(cancel);
 
-async function run() {
+async function run(mode: 'auto' | 'probe' | 'force' = 'auto') {
   const input = source.value;
-  if (!input || busy.value || outcome.value) return;
+  if (!input || busy.value) return;
+  cancel();
   failed.value = false;
-  if (typeof Worker === 'undefined' || ('archive' in input && input.archive.size < 22)) {
-    failed.value = true;
+  const probe = mode === 'probe';
+  if ('archive' in input && input.archive.size < 22) {
+    failed.value = !probe;
     return;
   }
   const request = new AbortController();
   job = request;
-  const timeout = setTimeout(() => request.abort(), 90000);
+  const timeout = setTimeout(() => request.abort(), probe ? 7000 : 90000);
   progress.value = 0;
-  busy.value = true;
+  busy.value = !probe;
   try {
+    const prepared = await prepareTiming(input, request.signal, probe, mode === 'force');
+    request.signal.throwIfAborted();
+    if (prepared.hit) {
+      outcome.value = prepared.hit;
+      cached.value = true;
+      return;
+    }
+    if (probe) return;
+    if (typeof Worker === 'undefined') throw Error();
     const { runTimingCheck } = await import('./check');
     request.signal.throwIfAborted();
-    const result = await runTimingCheck(input, request.signal, (p) => {
+    const result = await runTimingCheck(prepared.source, request.signal, (p) => {
       if (job === request) progress.value = Math.round(p * 100);
     });
-    if (job === request) outcome.value = result;
+    request.signal.throwIfAborted();
+    if (job === request) {
+      rememberTiming(prepared.key, result);
+      outcome.value = result;
+      cached.value = false;
+      ack.value = false;
+    }
   } catch {
-    if (job === request) failed.value = true;
+    if (job === request && !probe) failed.value = true;
   } finally {
     clearTimeout(timeout);
     if (job === request) cancel();
   }
 }
+const clock = (ms: number) => {
+  const s = Math.floor(Math.abs(ms) / 1000);
+  return (ms < 0 ? '−' : '') + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+};
+const signed = (ms: number) => (ms > 0 ? '+' : '') + ms + ' ms';
 async function open() {
   if (props.edit === 'editor') emit('edit');
   else if (props.archive && router)
@@ -112,15 +137,19 @@ const detail = computed(() => {
     <div class="beat-line">
       <AppIcon name="waveform" :size="19" />
       <strong>{{ warning ? tr('检测到踩音偏差') : tr('踩音检查') }}</strong>
-      <button v-if="!outcome && !busy" type="button" @click="run">
-        {{ failed ? tr('重试') : tr('检查踩音') }}
+      <small v-if="cached && !busy">{{ tr('已缓存') }}</small>
+      <button v-if="!busy" type="button" @click="run(outcome ? 'force' : 'auto')">
+        {{ failed ? tr('重试') : outcome ? tr('重新检查') : tr('检查踩音') }}
       </button>
       <span v-if="busy">{{ progress }}%</span>
     </div>
     <div role="status" class="beat-status">
       <template v-if="busy">{{ tr('正在比对音符与音频起音…') }}</template>
-      <template v-else-if="failed">{{ tr('未能读取谱面或音频，请手动检查。') }}</template>
+      <template v-else-if="failed && !outcome">{{
+        tr('未能读取谱面或音频，请手动检查。')
+      }}</template>
       <template v-else-if="outcome">
+        <small v-if="failed">{{ tr('重新检查失败，仍显示上次结果。') }}</small>
         {{ detail }}
         <small v-if="outcome.tested && outcome.status !== 'uncertain'">
           {{
@@ -132,6 +161,40 @@ const detail = computed(() => {
         chartId ? tr('按需读取当前版本音频，在浏览器内检查。') : tr('在浏览器内检查，不上传音频。')
       }}</template>
     </div>
+    <details v-if="outcome && !busy && outcome.segments" class="beat-more">
+      <summary>
+        {{ tr('检查详情') }} · {{ tr('起音 {0} 个', outcome.attacks ?? 0) }} ·
+        {{ tr('越界 {0} 个', outcome.outside ?? 0) }}
+      </summary>
+      <p v-if="outcome.status === 'offset'">
+        {{
+          outcome.offsetMs > 0
+            ? tr('建议将音符提前 {0} ms。', outcome.offsetMs)
+            : tr('建议将音符推迟 {0} ms。', -outcome.offsetMs)
+        }}
+        {{ tr('预计对齐 {0}/{1} 个采样点。', outcome.corrected, outcome.tested) }}
+      </p>
+      <template v-if="outcome.segments.length">
+        <div class="beat-row beat-columns">
+          <span>{{ tr('音频时间') }}</span
+          ><span>{{ tr('对齐率') }}</span
+          ><span>{{ tr('音符偏差') }}</span>
+        </div>
+        <div v-for="segment in outcome.segments" :key="segment.start" class="beat-row">
+          <span>{{ clock(segment.start) }}–{{ clock(segment.end) }}</span>
+          <span class="beat-ratio"
+            ><i aria-hidden="true"
+              ><i :style="{ width: (100 * segment.matched) / segment.tested + '%' }" /></i
+            >{{ Math.round((100 * segment.matched) / segment.tested) }}%</span
+          >
+          <span :class="{ large: segment.reliable && Math.abs(segment.offsetMs) >= 48 }">{{
+            segment.reliable ? signed(segment.offsetMs) : '—'
+          }}</span>
+        </div>
+        <small>{{ tr('正值表示音符晚，负值表示早；— 表示证据不足。分段按采样点等分。') }}</small>
+      </template>
+      <small>{{ tr('同一时刻的音符只计一次。仅在本机缓存检查结果 14 天。') }}</small>
+    </details>
     <UiProgress v-if="busy" :value="progress" :label="tr('踩音检查')" />
     <label v-if="guard && warning" class="beat-confirm">
       <UiCheckbox v-model="ack" :label="tr('我已知悉踩音偏差，或认为检测有误，继续上传。')" />
@@ -189,6 +252,69 @@ const detail = computed(() => {
   display: block;
   font-size: 0.8rem;
   opacity: 0.82;
+}
+.beat-more {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  padding-top: 0.35rem;
+  container-type: inline-size;
+}
+.beat-more summary {
+  cursor: pointer;
+  font-size: 0.81rem;
+  font-weight: 600;
+  line-height: 1.75;
+  padding: 0.3rem 0;
+}
+.beat-more p,
+.beat-more small {
+  margin: 0.4rem 0;
+}
+.beat-row {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr minmax(3.8rem, 0.7fr);
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.25rem 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+}
+.beat-columns {
+  opacity: 0.75;
+  font-size: 0.76rem;
+}
+.beat-row > span:last-child {
+  text-align: right;
+}
+.beat-ratio {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.beat-ratio i {
+  display: block;
+  border-radius: 0.5rem;
+}
+.beat-ratio > i {
+  flex: 1;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.beat-ratio > i > i {
+  height: 0.32rem;
+  background: var(--color-primary);
+}
+.beat-row .large {
+  color: var(--ink);
+  font-weight: 700;
+}
+@container (max-width:285px) {
+  .beat-ratio > i {
+    display: none;
+  }
+  .beat-row {
+    grid-template-columns: 1.35fr 0.8fr 1fr;
+    font-size: 0.72rem;
+  }
 }
 .beat-check progress {
   width: 100%;

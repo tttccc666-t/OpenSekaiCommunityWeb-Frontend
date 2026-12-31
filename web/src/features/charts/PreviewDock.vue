@@ -19,7 +19,13 @@ const muted = ref(false);
 </script>
 
 <template>
-  <div v-if="track" v-glass-panel class="preview-dock" :class="{ 'on-tablet': tablet }">
+  <div
+    v-if="track"
+    v-glass-panel
+    data-live-backdrop
+    class="preview-dock"
+    :class="{ 'on-tablet': tablet }"
+  >
     <AudioPlayer
       :ref="session.player"
       :key="trackKey(track)"
@@ -112,9 +118,17 @@ html[data-surface='glass'] .preview-dock {
   z-index: 9;
 }
 html[data-surface='glass'] .preview-dock :deep(> [data-panel-material]) {
-  --lg-glass: var(--bar-glass);
+  --lg-glass: color-mix(in srgb, var(--bar-glass) 52%, transparent);
   --lg-rim-shine: 0.23;
-  --lg-glass-depth: 0.14;
+  --lg-glass-depth: 0.12;
+}
+html[data-surface='glass'] .preview-dock :deep(> [data-panel-material] > .lg-glass) {
+  --lg-blur: 15px;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html[data-surface='glass'] .preview-dock :deep(> [data-panel-material]) {
+    --lg-glass: var(--color-base-100);
+  }
 }
 :deep(.preview-close-glass) {
   grid-area: close;

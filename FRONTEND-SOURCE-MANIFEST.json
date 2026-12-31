@@ -5,8 +5,8 @@
   "files": [
     {
       "path": "package-lock.json",
-      "bytes": 124118,
-      "sha256": "98256636bae6ac1aff67ebf23a9ec8e5d093ca2367f59762a50a744d1a7a20b6"
+      "bytes": 124426,
+      "sha256": "7f8983e0c62adb66a00ec9c7a71d531cd597fb75de7d05058ed9c539c428cf38"
     },
     {
       "path": "package.json",
@@ -20,8 +20,8 @@
     },
     {
       "path": "scripts/frontend-source.mjs",
-      "bytes": 29852,
-      "sha256": "64d8bb587071c34b123a78ccef1aebc460c02a9bfe69e0602a4c96cd2f3ef78a"
+      "bytes": 30060,
+      "sha256": "3733fc39ee6cf5abd76e110941373dc71f6c510caeb145f4b021f0ce4afce27b"
     },
     {
       "path": "web/LICENSE",
@@ -35,8 +35,8 @@
     },
     {
       "path": "web/package.json",
-      "bytes": 1037,
-      "sha256": "d4c844cbc09c3fb7aefb4a75687dddaa5db42bd29a7106b5fbe27ac6d8ebf511"
+      "bytes": 1060,
+      "sha256": "9bfb9609e53ed724ad57806c0616aeb0c2e2ea97ca504398a3048750fca991c8"
     },
     {
       "path": "web/public/favicon.svg",
@@ -72,6 +72,11 @@
       "path": "web/src/assets/record-sleeve.webp",
       "bytes": 40354,
       "sha256": "db117761eb6e4e645348896edc61d8ede2a1226af24229f018fb3258aea3733e"
+    },
+    {
+      "path": "web/src/assets/ticket-guide.jpg",
+      "bytes": 112627,
+      "sha256": "b472b262510d6ebd9d7a0d1ca5d7498cb1aa1f51ae04c23f94372d10b59a5596"
     },
     {
       "path": "web/src/components/AiComposer.vue",
@@ -350,8 +355,8 @@
     },
     {
       "path": "web/src/features/assistant/ContentTranslation.vue",
-      "bytes": 6544,
-      "sha256": "5f51e3c2631bb2a664ea13e1baf38a4ab9723a76b4f0ed2cf8f57d9aa6657391"
+      "bytes": 6642,
+      "sha256": "f3045492754981478ef40ddbcf7751b33823c4b8066cde70ea1e28acee78d0cb"
     },
     {
       "path": "web/src/features/assistant/useAssistant.ts",
@@ -615,8 +620,8 @@
     },
     {
       "path": "web/src/features/charts/ChartPage.vue",
-      "bytes": 18127,
-      "sha256": "dbf17aa0d1e3a0fcc2a41610bb87743f914d75d7e879e7a95e661f297d5a5933"
+      "bytes": 18128,
+      "sha256": "a6d092f1630a5f2bdbb9a9260a5960e602fd0c2f8abc045210021bcb314ee6ef"
     },
     {
       "path": "web/src/features/charts/ConfirmationImage.vue",
@@ -630,8 +635,8 @@
     },
     {
       "path": "web/src/features/charts/PreviewDock.vue",
-      "bytes": 7430,
-      "sha256": "18f8c979b2e461e27d8f79be7f0eedd90b1b70d2dc87b71c7ed2160611ed054d"
+      "bytes": 7785,
+      "sha256": "e0542e126cf5c7e0c2de4444975c1ba9529f8bc9449340276e92544476c6c077"
     },
     {
       "path": "web/src/features/charts/PreviewEntry.vue",
@@ -790,8 +795,8 @@
     },
     {
       "path": "web/src/features/community/ReleaseNotes.vue",
-      "bytes": 5693,
-      "sha256": "72f0c9b244ca8294aeb15097250dbc9f96d51b947f341db7fc03cf5c00f7142b"
+      "bytes": 6229,
+      "sha256": "65e4cc3bb510ac00fb5e9003a857856af20c0cd0658bb513b7542c9e8565334a"
     },
     {
       "path": "web/src/features/community/SafeMarkdown.vue",
@@ -865,8 +870,8 @@
     },
     {
       "path": "web/src/features/community/releases.ts",
-      "bytes": 609,
-      "sha256": "42f4b117942de673948b9933654be902cb640ded02419b614befe47c6bedf87b"
+      "bytes": 607,
+      "sha256": "e84417481ff96b89264f65cbce8660d411dc788383ee76c29e7570eb24275787"
     },
     {
       "path": "web/src/features/community/types.ts",
@@ -1320,8 +1325,8 @@
     },
     {
       "path": "web/src/features/glass/panelRuntime.ts",
-      "bytes": 2911,
-      "sha256": "03f86bdd8b861edcdc342cb7b8b8e75f70efc6813eedf5d82126638d66fabbd1"
+      "bytes": 2987,
+      "sha256": "3f3dc8857e2e83e7e61990d3c791bd2a36fb82074076be1ba659c8e3b6edb7ce"
     },
     {
       "path": "web/src/features/glass/wallpaper.ts",
@@ -1460,8 +1465,8 @@
     },
     {
       "path": "web/src/features/rating/PublishedRating.vue",
-      "bytes": 5088,
-      "sha256": "710bbb5ce3778abfd696c85b9f2d9b2e8b19dfb4f1b8c95e008e9067b8214b82"
+      "bytes": 6544,
+      "sha256": "73856ec5977a2eeb461994285ae089dc7b29e11ccf4881407a2edf6cba2622dd"
     },
     {
       "path": "web/src/features/rating/RatingPanel.vue",
@@ -1477,6 +1482,11 @@
       "path": "web/src/features/rating/RatingRoll.vue",
       "bytes": 9323,
       "sha256": "154f939914717b47ce31545aa563e2cdb50185ce43817d86182c6b7f17c2724f"
+    },
+    {
+      "path": "web/src/features/rating/SimilarCharts.vue",
+      "bytes": 7354,
+      "sha256": "c8d7be556c0c86e9ec0389349010ac4be72b2c5820b1dd20a15afd8bf3694d69"
     },
     {
       "path": "web/src/features/rating/contract.ts",
@@ -1665,13 +1675,13 @@
     },
     {
       "path": "web/src/features/tickets/TicketsPage.vue",
-      "bytes": 29533,
-      "sha256": "8e97855639f9a7f1adb204d07880a6ba6946b4aeb4abd506e9baa6b11dfe3139"
+      "bytes": 33249,
+      "sha256": "7df95316f56a3095db547551fbb2ea59fe363d038bc3f08159785e2fa96e5622"
     },
     {
       "path": "web/src/features/tickets/contract.ts",
-      "bytes": 4762,
-      "sha256": "dbae6a2ce00f1aadd36faed94b307b1d21595e291958adf0b90742ed5f367d99"
+      "bytes": 5002,
+      "sha256": "724fd8773608a05f71e4106b8cb34a4e5b57c0e44ef0bf9ab2c910d36f33e774"
     },
     {
       "path": "web/src/features/tickets/useTickets.ts",
@@ -1680,13 +1690,18 @@
     },
     {
       "path": "web/src/features/timing-check/TimingCheck.vue",
-      "bytes": 7314,
-      "sha256": "6c87dcc6c2910c2560953978b1e3f16d277002906ba9b0ede5b8470b1221a89c"
+      "bytes": 11365,
+      "sha256": "8b58a14dec98a3b8b4cdc54b0f8dd452095d90b27ec000b7390419e274b6911d"
     },
     {
       "path": "web/src/features/timing-check/alignment.ts",
-      "bytes": 6841,
-      "sha256": "383c94e20f37151a0ff0ffa7a7e099cdb5aef3a77cb1c8897d588797c631bcfc"
+      "bytes": 7440,
+      "sha256": "69a4e502a9ebfd11eb5037036c0c99142089c7e03f1ba0c6d8d0ad59d8df9d3f"
+    },
+    {
+      "path": "web/src/features/timing-check/cache.ts",
+      "bytes": 5362,
+      "sha256": "309e5263e12e48e563701170c34135a41a2c2d272565f943f84a5ab14cd0f3ce"
     },
     {
       "path": "web/src/features/timing-check/check.ts",
@@ -2875,78 +2890,78 @@
     },
     {
       "path": "web/src/i18n/extra/de.ts",
-      "bytes": 103909,
-      "sha256": "1f9f982a2bbdaf5924c321da6bb4372dc6a0c06142675f0aee525a54e04937d6"
+      "bytes": 105686,
+      "sha256": "56fc4f2c7f52720b661f719efdef5ba8f44b52f9dc3719e285a7c67b40ff7fda"
     },
     {
       "path": "web/src/i18n/extra/el.ts",
-      "bytes": 180196,
-      "sha256": "5157cb8612db82a905dce5a58a4a5457aabe1ba24a1a83f05db547ada504f676"
+      "bytes": 182922,
+      "sha256": "4aa348b5c4840860fc1da5269095ac433c6ad32abfc2004328e792a0a355461d"
     },
     {
       "path": "web/src/i18n/extra/en.ts",
-      "bytes": 84533,
-      "sha256": "bed68e7476c8da6a7759338a476cbd9e2fa43013851dcef3bbe5c8e47ff26571"
+      "bytes": 86196,
+      "sha256": "30e2e5c03b0af58ccbc85d483911e851619e21ae92b6835741fb945e88aa0b6e"
     },
     {
       "path": "web/src/i18n/extra/es.ts",
-      "bytes": 102688,
-      "sha256": "5b6f447ad3454606db02790f6eac2a31d3ee6af87b92fd690fd4b8ac95751a4f"
+      "bytes": 104429,
+      "sha256": "af62c4f64dfa3b27733b7ecb4b59ba3afe17d8402df3a94e320c48ba7e3ebbfc"
     },
     {
       "path": "web/src/i18n/extra/fr.ts",
-      "bytes": 104705,
-      "sha256": "903cb3e51de64840038f0da0cbbde473beb1ace6dc369fbdb864e6fca5a90b27"
+      "bytes": 106537,
+      "sha256": "0c4bd933fe5647e85731af0b1967d72da5352682268d715dfc02eada5c2fa6dc"
     },
     {
       "path": "web/src/i18n/extra/id.ts",
-      "bytes": 93531,
-      "sha256": "57857aef457eadddc03dc0008e7e8c5013c3b13d81cc1202d7c501be8ef42bd3"
+      "bytes": 95203,
+      "sha256": "9e362ce4b607be99faadf4476d9a70ca0c6f9a3fbc6e21595b458524251f8b47"
     },
     {
       "path": "web/src/i18n/extra/it.ts",
-      "bytes": 98968,
-      "sha256": "cc7999fb24e5b8765cb22af5c595095c95b2cd3f4277d0f470ce303b879fbf0a"
+      "bytes": 100707,
+      "sha256": "edceb13da4c29dc1ae9d01fc6e8565f17e8587eb3b581372f7353199c26acd2e"
     },
     {
       "path": "web/src/i18n/extra/ja.ts",
-      "bytes": 127712,
-      "sha256": "43b3a04a3fef5ce2af0deff6b9162b37a44c951c469515c741857dcdd35c7247"
+      "bytes": 129784,
+      "sha256": "44279ba51655429c9d5d964688e1712e5382c818a912917362d1adfbf7ffb8f2"
     },
     {
       "path": "web/src/i18n/extra/ko.ts",
-      "bytes": 114250,
-      "sha256": "b8ba81297f79ff060a73b7138bf2ce5ce2ee8b7a86e0a4a64c18b96dcd8fe212"
+      "bytes": 116257,
+      "sha256": "42c8168e3563f9a3d1b3d0588d93f493e9051bbbadc69edf862a5e5dd32f6aa2"
     },
     {
       "path": "web/src/i18n/extra/pt.ts",
-      "bytes": 100214,
-      "sha256": "0d914ce9b557d4c28b6e4547ea9a6e72db55a9868565d1155d8c8c39983c3864"
+      "bytes": 101937,
+      "sha256": "5f099ffb0b8411471d50eb786b4ce87812060484e67a423adcc4b33d461b149c"
     },
     {
       "path": "web/src/i18n/extra/ru.ts",
-      "bytes": 169288,
-      "sha256": "bc26ebde2730062b9304bae2ec2572e98967961532787bac0d6521a02504efe1"
+      "bytes": 172016,
+      "sha256": "b249d7dd57dc262aab217c21d41619f38928e42036a83e3776df698f76cdf3db"
     },
     {
       "path": "web/src/i18n/extra/tr.ts",
-      "bytes": 99577,
-      "sha256": "0d955ed4a529826e198a9999aa933677b83565cfac51ac754edcbabeb8a3eb91"
+      "bytes": 101308,
+      "sha256": "c5c49fdc0b36cb10de51f5e7230e077a7e0612eaeabdf1b0e982a3f5a2aaed1c"
     },
     {
       "path": "web/src/i18n/extra/vi.ts",
-      "bytes": 113256,
-      "sha256": "49eb3185ef871c612ffd26c59cb9cd1206f49d7a2c36a84ca49436330b03bf0d"
+      "bytes": 115196,
+      "sha256": "b002b251fcf1164dea908cdfa1d28e53d94a520fb4a58e5783af126016758906"
     },
     {
       "path": "web/src/i18n/extra/zhs.ts",
-      "bytes": 85907,
-      "sha256": "1317d2d309d950ff90cb1469bd5abc8574426add33a6ec4025daee747fefcdaa"
+      "bytes": 87541,
+      "sha256": "0e89f771fff640faa67009d5370b243ea430f3686cdf6411089f93f5ecf553bb"
     },
     {
       "path": "web/src/i18n/extra/zht.ts",
-      "bytes": 86394,
-      "sha256": "7b65e9bfd0abdd1bcf38e597b35702f38c29876ec759ab87736d121daaa2925f"
+      "bytes": 88034,
+      "sha256": "3c8c0687a871970d68b30913aa3fa6dcb4ca5faeaeade7827f782d204d7347bf"
     },
     {
       "path": "web/src/i18n/index.ts",
@@ -3085,8 +3100,8 @@
     },
     {
       "path": "web/vite.config.ts",
-      "bytes": 3894,
-      "sha256": "ef4b75215b02f9d4802c1866f4aff4a66aa4d081a5f4b458db35a54df686cdb4"
+      "bytes": 5532,
+      "sha256": "ce97a236a24b64ead1f3d5d41de3fa471bb7be367df041c89e9feab7ff674cfd"
     }
   ]
 }

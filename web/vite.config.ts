@@ -1,3 +1,4 @@
+import { deflateRawSync } from 'node:zlib';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, normalizePath, type Plugin } from 'vite';
@@ -64,9 +65,52 @@ function backgroundAssets(): Plugin {
   };
 }
 
+// Compress only the static translation arrays in production. This keeps the
+// original locale files editable, preserves lazy loading and cuts the size of
+// each release without relaxing the historical asset or source limits.
+function localizedBundles(): Plugin {
+  return {
+    name: 'ojsk-compact-messages',
+    apply: 'build',
+    enforce: 'post',
+    transform(code, id) {
+      if (!/\/src\/i18n\/(?:locales|extra)\/[a-z]+\.ts$/.test(normalizePath(id))) return;
+      const body = this.parse(code).body;
+      const [init, out] = body;
+      if (
+        body.length !== 2 ||
+        init?.type !== 'VariableDeclaration' ||
+        init.declarations.length !== 1 ||
+        out?.type !== 'ExportDefaultDeclaration' ||
+        out.declaration.type !== 'Identifier' ||
+        out.declaration.name !== 'messages'
+      )
+        return;
+      const { id: variable, init: array } = init.declarations[0];
+      if (
+        variable.type !== 'Identifier' ||
+        variable.name !== 'messages' ||
+        array?.type !== 'ArrayExpression'
+      )
+        return;
+      const values: string[] = [];
+      for (const node of array.elements) {
+        if (node?.type !== 'Literal' || typeof node.value !== 'string') return;
+        values.push(node.value);
+      }
+      const zipped = deflateRawSync(JSON.stringify(values), { level: 9 }).toString('base64');
+      return {
+        code: `import {inflateSync,strFromU8,strToU8} from 'fflate';
+export default JSON.parse(strFromU8(inflateSync(strToU8(atob('${zipped}'), true))));`,
+        map: null,
+      };
+    },
+  };
+}
+
 export default defineConfig({
   base: '/next/',
-  plugins: [vue(), tailwindcss(), backgroundAssets(), frontendSourcePlugin()],
+  plugins: [vue(), tailwindcss(), backgroundAssets(), localizedBundles(), frontendSourcePlugin()],
   build: {
     manifest: true,
     sourcemap: false,

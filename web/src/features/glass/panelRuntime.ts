@@ -58,7 +58,11 @@ export function createPanelRenderer() {
       plate.dataset.theme = theme;
       // Above content, a wallpaper lens would erase the rows and artwork
       // behind the popup. Let Glisse frost the live backdrop instead.
-      if (panel.hasAttribute('popover') || panel.closest('dialog')) {
+      if (
+        panel.hasAttribute('popover') ||
+        panel.closest('dialog') ||
+        panel.hasAttribute('data-live-backdrop')
+      ) {
         plate.dataset.glisseRefraction = 'off';
       }
       plate.setAttribute('aria-hidden', 'true');

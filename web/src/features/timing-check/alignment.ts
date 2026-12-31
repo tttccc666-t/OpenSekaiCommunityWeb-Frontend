@@ -1,6 +1,17 @@
 import { chartPoints, gridClock, type Attack, type Chart } from '../tools/engine/timing';
 
+export type TimingSlice = {
+  start: number;
+  end: number;
+  tested: number;
+  matched: number;
+  offsetMs: number;
+  reliable: boolean;
+};
 export type Alignment = {
+  segments?: TimingSlice[];
+  outside?: number;
+  attacks?: number;
   status: 'aligned' | 'offset' | 'drift' | 'outside' | 'uncertain';
   tested: number;
   matched: number;
@@ -59,7 +70,12 @@ export function checkAlignment(
     .sort((a, b) => a.time - b.time);
   const times = events.map((e) => e.time * 1000);
   const count = notes.length;
+  const outside = notes.filter((ms) => ms < -200 || ms > duration * 1000 + 200).length;
+  const segments: TimingSlice[] = [];
   const result: Alignment = {
+    segments,
+    outside,
+    attacks: times.length,
     status: 'uncertain',
     tested: count,
     matched: 0,
@@ -132,7 +148,6 @@ export function checkAlignment(
   if (alternativeOffsetMs !== undefined)
     result.alternative = score(notes, alternativeOffsetMs - chart.metadata.offset_ms).hits;
   let best = peak(notes);
-  const outside = notes.filter((ms) => ms < -200 || ms > duration * 1000 + 200).length;
   // Only consider a missing/double nine-second preroll when the beginning
   // actually suggests it. A quiet intro alone cannot outweigh an aligned chart.
   const gap = notes[0] - times[0];
@@ -151,8 +166,17 @@ export function checkAlignment(
       Math.floor((i * count) / windows),
       Math.floor(((i + 1) * count) / windows),
     );
-    const part = peak(slice);
-    if (part.hits >= Math.max(6, slice.length * 0.4)) strong.push(part);
+    const part = peak(slice, Math.abs(best.ms) > radius ? Math.sign(best.ms) * 9000 : 0);
+    const reliable = part.hits >= Math.max(6, slice.length * 0.4);
+    segments.push({
+      start: Math.round(slice[0]),
+      end: Math.round(slice.at(-1)!),
+      tested: slice.length,
+      matched: score(slice, 0).hits,
+      offsetMs: part.ms,
+      reliable,
+    });
+    if (reliable) strong.push(part);
   }
   if (strong.length >= 4 && strong.length >= windows * 0.7) {
     const first = strong[0].ms,

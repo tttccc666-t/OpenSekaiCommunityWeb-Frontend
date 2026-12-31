@@ -168,8 +168,9 @@ watch(
       <ChartHero :key="chart.id" :chart="chart" :detail="detail" />
       <div class="record-layout">
         <div v-glass-panel class="chart-stage">
-          <div v-glass-panel class="chart-confirmation" v-if="chart.analysis">
+          <div v-glass-panel class="chart-confirmation">
             <PublishedRating
+              discover
               :chart-id="chart.id"
               :revision="detail.revision"
               :level="chart.playLevel + (chart.isPlus ? 0.5 : 0)"

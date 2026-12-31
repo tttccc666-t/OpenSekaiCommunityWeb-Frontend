@@ -43,6 +43,7 @@ export interface TicketItem {
   user: { id: number; username: string };
   version: number;
   canReview: boolean;
+  hasSupplement?: boolean;
 }
 export interface TicketDetail extends TicketItem {
   body: string;
@@ -52,6 +53,7 @@ export interface TicketDetail extends TicketItem {
     note: string;
     createdAt: string;
     actorName: string;
+    supplement?: boolean;
   }[];
 }
 export interface TicketPage {
@@ -66,7 +68,7 @@ export interface TicketPage {
 }
 export interface TicketAck {
   viewerId: number;
-  action: 'create' | 'update' | 'retry-mail';
+  action: 'create' | 'supplement' | 'update' | 'retry-mail';
   ticketId: number;
   replayed: boolean;
   mailStatus: 'pending' | 'sent' | 'failed';
@@ -100,6 +102,7 @@ function validItem(item: unknown): item is TicketItem {
     integer(item.user.id, 1) &&
     text(item.user.username, 128) &&
     integer(item.version) &&
+    (item.hasSupplement === undefined || typeof item.hasSupplement === 'boolean') &&
     typeof item.canReview === 'boolean'
   );
 }
@@ -147,6 +150,7 @@ export function parseTickets(
         !Object.hasOwn(ticketStatuses, update.status) ||
         !text(update.note, 8000) ||
         !text(update.createdAt, 50) ||
+        (update.supplement !== undefined && typeof update.supplement !== 'boolean') ||
         !text(update.actorName, 128)
       )
         invalid();

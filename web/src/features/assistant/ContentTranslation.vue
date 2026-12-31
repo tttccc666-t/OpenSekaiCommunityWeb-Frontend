@@ -158,6 +158,8 @@ async function translate() {
   display: inline-grid;
   place-items: center;
   flex: 0 0 36px;
+  /* WebKit counts text in the transparent native select as page overflow. */
+  overflow: hidden;
   width: 36px;
   height: 36px;
   margin: -6px 0;

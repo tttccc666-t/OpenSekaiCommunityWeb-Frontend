@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { tr } from '../../i18n';
 
+import ticketGuide from '../../assets/ticket-guide.jpg';
 import PendingDot from '../admin/PendingDot.vue';
 import { vGlassPanel } from '../glass/glassPanel';
 import GlisseControl from '../glass/GlisseControl.vue';
@@ -58,6 +59,16 @@ const form = reactive({
   category: '系统bug' as (typeof ticketCategories)[number],
   priority: 'normal' as TicketPriority,
 });
+const extra = ref('');
+let extraKey = key();
+watch(
+  extra,
+  () => {
+    extraKey = key();
+    validation.value = '';
+  },
+  { flush: 'sync' },
+);
 const review = reactive({ status: 'processing' as TicketStatus, note: '' });
 function key() {
   const bytes = new Uint8Array(16);
@@ -122,6 +133,8 @@ watch(
     )
       ? String(route.query.category)
       : '';
+    extra.value = '';
+    extraKey = key();
     composing.value = false;
     tickets.reset();
     void reload();
@@ -165,6 +178,30 @@ async function createTicket() {
     form.body = '';
     composing.value = false;
     await router.push({ path: '/tickets', query: { id: result.ticketId } });
+  }
+}
+async function supplement() {
+  const ticket = tickets.data.value?.ticket;
+  const note = extra.value.trim();
+  if (
+    !ticket ||
+    ticket.user.id !== account.session.value?.user?.id ||
+    !note ||
+    Array.from(note).length > 2000 ||
+    locked.value
+  )
+    return;
+  notice.value = '';
+  const ack = await tickets.mutate('supplement', {
+    ticketId: ticket.id,
+    version: ticket.version,
+    note,
+    requestId: extraKey,
+  });
+  if (ack) {
+    extra.value = '';
+    notice.value = tr('补充已添加到工单记录。');
+    await reload();
   }
 }
 async function updateTicket() {
@@ -272,6 +309,27 @@ async function retryMail() {
           <h2>{{ tr('发起新工单') }}</h2>
           <p>{{ tr('每 24 小时最多 5 份，相邻两次提交至少间隔一分钟。') }}</p>
         </div>
+        <figure class="ticket-guide">
+          <a
+            :href="ticketGuide"
+            target="_blank"
+            rel="noopener noreferrer"
+            :aria-label="tr('放大查看')"
+          >
+            <img
+              :src="ticketGuide"
+              width="1189"
+              height="505"
+              :alt="tr('解决问题收费表（玩笑图）')"
+            />
+          </a>
+          <figcaption>
+            {{ tr('玩笑图，提交工单免费。请尽量写清复现步骤、设备和报错信息。') }}
+            <a :href="ticketGuide" target="_blank" rel="noopener noreferrer">{{
+              tr('放大查看')
+            }}</a>
+          </figcaption>
+        </figure>
         <div class="tickets-form-row">
           <label
             >{{ tr('问题类型')
@@ -362,6 +420,37 @@ async function retryMail() {
               >{{ tr('提交于') }} {{ date(tickets.data.value.ticket.createdAt) }}
               {{ tr('· 更新于') }} {{ date(tickets.data.value.ticket.updatedAt) }}</small
             >
+            <form
+              v-if="tickets.data.value.ticket.user.id === tickets.data.value.viewerId"
+              class="ticket-extra"
+              @submit.prevent="supplement"
+            >
+              <label
+                >{{ tr('补充说明')
+                }}<textarea
+                  v-model="extra"
+                  class="textarea w-full"
+                  rows="3"
+                  maxlength="2000"
+                  :disabled="locked"
+                  :placeholder="tr('补充复现步骤或新的进展…')"
+                  required
+                />
+              </label>
+              <div class="tickets-form-footer">
+                <small
+                  >{{ tr('仅追加记录，不改变处理状态。') }} ·
+                  {{ Array.from(extra).length }}/2000</small
+                >
+                <UiButton
+                  type="submit"
+                  variant="filled"
+                  class="btn btn-primary"
+                  :disabled="locked || !extra.trim()"
+                  ><AppIcon name="plus" :size="17" />{{ tr('提交补充') }}</UiButton
+                >
+              </div>
+            </form>
             <h3 class="tickets-history-title">
               <AppIcon name="clock" :size="18" />{{ tr('处理记录') }}
             </h3>
@@ -369,9 +458,15 @@ async function retryMail() {
               {{ tr('等待管理员处理。进度更新后，你也会收到站内消息。') }}
             </p>
             <ol class="tickets-history">
-              <li v-for="update in tickets.data.value.ticket.updates" :key="update.id">
+              <li
+                v-for="update in tickets.data.value.ticket.updates"
+                :key="update.id"
+                :class="{ supplement: update.supplement }"
+              >
                 <div>
-                  <strong>{{ ticketStatuses[update.status] }}</strong
+                  <strong>{{
+                    update.supplement ? tr('发起人补充') : ticketStatuses[update.status]
+                  }}</strong
                   ><time>{{ date(update.createdAt) }}</time>
                 </div>
                 <p>{{ update.note || tr('未附加备注') }}</p>
@@ -488,7 +583,8 @@ async function retryMail() {
             class="tickets-list-item tickets-panel"
           >
             <div class="tickets-item-meta">
-              <span>#{{ item.id }} · {{ tr(item.category) }}</span
+              <span v-if="item.hasSupplement" class="extra-flag">{{ tr('发起人补充') }}</span
+              ><span>#{{ item.id }} · {{ tr(item.category) }}</span
               ><span class="ticket-status" :class="`ticket-${item.status}`"
                 ><PendingDot v-if="scope === 'all' && item.status === 'pending'" :count="1" />{{
                   ticketStatuses[item.status]
@@ -723,6 +819,47 @@ async function retryMail() {
 .tickets-review h2 {
   font-size: 1.3125rem;
   line-height: 1.5;
+}
+.ticket-guide {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 770px);
+  margin: 0 auto;
+}
+.ticket-guide img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+.ticket-guide figcaption {
+  font-size: 0.8125rem;
+  color: var(--ticket-muted);
+  line-height: 1.7;
+}
+.ticket-guide figcaption a {
+  color: var(--color-primary);
+  white-space: nowrap;
+  text-decoration: underline;
+}
+.ticket-extra {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+.ticket-extra .textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 94px;
+  margin-top: 8px;
+}
+.tickets-history li.supplement {
+  border-color: var(--color-primary);
+}
+.supplement strong,
+.extra-flag {
+  color: var(--color-primary);
+  font-weight: 650;
 }
 .tickets-form-row {
   display: grid;
