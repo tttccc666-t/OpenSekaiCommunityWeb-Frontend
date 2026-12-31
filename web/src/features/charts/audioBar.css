@@ -1,4 +1,5 @@
 .audio-bar {
+  --audio-menu: var(--color-base-100);
   --rail: color-mix(in srgb, currentColor 17%, transparent);
   position: relative;
   margin: 0 auto;
@@ -6,12 +7,20 @@
   min-height: var(--preview-height, 80px);
   display: grid;
   grid-template-areas: 'identity transport track settings options close';
-  grid-template-columns: minmax(150px, 1fr) auto minmax(175px, 1.65fr) auto auto auto;
+  grid-template-columns: minmax(150px, 1fr) auto minmax(175px, 1.7fr) auto auto auto;
   align-items: center;
   column-gap: clamp(7px, 1.25cqw, 22px);
   line-height: 1.35;
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
+}
+/* Only one menu floats at a time: compact controls include preferences.
+   Frost the actual content behind the menu, not a second wallpaper lens. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html[data-surface='glass'] .audio-bar {
+    --audio-menu: var(--menu-glass);
+    --audio-blur: blur(20px) saturate(125%);
+  }
 }
 .audio-transport,
 .audio-track,
@@ -32,7 +41,6 @@
   gap: 12px;
 }
 .audio-time,
-.audio-options span,
 .detail-audio-volume output {
   font-size: 0.75rem;
   color: color-mix(in srgb, currentColor 80%, transparent);
@@ -76,6 +84,8 @@ button.audio-play {
   color: var(--color-primary-content);
   height: 44px;
   width: 44px;
+  background-image: linear-gradient(160deg, #ffffff20, transparent 75%);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--color-primary) 17%, transparent);
 }
 button.audio-play:hover {
   filter: brightness(1.08);
@@ -86,9 +96,6 @@ button.audio-play:hover {
 .audio-options {
   grid-area: options;
   gap: 6px;
-}
-.audio-options span {
-  display: none;
 }
 .audio-settings {
   grid-area: settings;
@@ -170,7 +177,9 @@ button.audio-play:hover {
   width: max-content;
   max-width: min(100%, 320px);
   padding: 14px 18px;
-  background: var(--color-base-100);
+  background: var(--audio-menu);
+  -webkit-backdrop-filter: var(--audio-blur, none);
+  backdrop-filter: var(--audio-blur, none);
   color: var(--color-base-content);
   border: 1px solid var(--surface-border);
   border-radius: 16px;
@@ -206,8 +215,8 @@ button.audio-play:hover {
     gap: 12px;
   }
   button.audio-play {
-    width: 50px;
-    height: 50px;
+    width: 46px;
+    height: 46px;
   }
   .audio-play .app-icon,
   .audio-icon .app-icon {
@@ -259,7 +268,9 @@ button.audio-play:hover {
     width: min(100%, 300px);
     padding: 10px 14px;
     border-radius: 18px;
-    background: var(--color-base-100);
+    background: var(--audio-menu);
+    -webkit-backdrop-filter: var(--audio-blur, none);
+    backdrop-filter: var(--audio-blur, none);
     color: var(--color-base-content);
     border: 1px solid var(--surface-border);
     box-shadow: 0 10px 32px #06051620;
@@ -284,6 +295,8 @@ button.audio-play:hover {
     border: 0;
     border-top: 1px solid var(--surface-border);
     background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     padding: 8px 6px 0;
     margin-top: 6px;
     box-shadow: none;
@@ -298,7 +311,7 @@ button.audio-play:hover {
 }
 @container dock (max-width: 650px) {
   .audio-bar {
-    min-height: 80px;
+    min-height: 82px;
     padding-top: 7px;
     grid-template-areas: 'identity options transport close' 'track track track track';
     grid-template-columns: minmax(0, 1fr) auto auto auto;
@@ -312,12 +325,9 @@ button.audio-play:hover {
     padding-inline: 5px;
     gap: 5px;
   }
-  .audio-options span {
-    display: inline;
-    font-size: 0.6875rem;
-  }
   .audio-time {
-    display: none;
+    min-width: 2.9em;
+    font-size: 0.7rem;
   }
   .audio-track:has(.detail-audio-glass-range) {
     margin-block: -3px;
@@ -335,9 +345,6 @@ button.audio-play:hover {
   }
 }
 @container dock (max-width: 335px) {
-  .audio-options span {
-    display: none;
-  }
   .audio-bar {
     column-gap: 2px;
   }
@@ -354,7 +361,7 @@ button.audio-play:hover {
       gap: 8px;
       padding: 0;
     }
-    .audio-options span {
+    .audio-time:last-child {
       display: none;
     }
     .audio-time:first-child {

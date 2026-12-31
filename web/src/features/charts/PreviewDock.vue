@@ -77,27 +77,41 @@ const muted = ref(false);
 
 <style scoped>
 .preview-dock {
-  --preview-left: 0px;
-  --preview-bottom: 0px;
-  --preview-safe: env(safe-area-inset-bottom, 0px);
+  --dock-rail: var(--sidebar-width);
+  --dock-gap: clamp(16px, 2vw, 32px);
+  --dock-bottom: max(16px, env(safe-area-inset-bottom));
   position: fixed;
   z-index: 21;
-  inset: auto 0 var(--preview-bottom) var(--preview-left);
-  padding: 0 max(var(--space-page), env(safe-area-inset-right)) var(--preview-safe)
-    max(var(--space-page), env(safe-area-inset-left));
-  background: var(--color-base-100);
-  border-block: 1px solid var(--surface-border);
-  box-shadow: 0 -6px 32px #100e240d;
+  inset: auto max(var(--dock-gap), env(safe-area-inset-right)) var(--dock-bottom)
+    calc(var(--dock-rail) + max(var(--dock-gap), env(safe-area-inset-left)));
+  margin-inline: auto;
+  max-width: 1480px;
+  padding: 0 clamp(12px, 1.4vw, 22px);
+  border-radius: clamp(16px, 1.4vw, 22px);
+  border: 1px solid color-mix(in srgb, var(--color-base-content) 18%, transparent);
+  box-shadow:
+    0 10px 40px -8px #07091638,
+    inset 0 1px 0 #ffffff18;
   color: var(--color-base-content);
+  background: var(--color-base-100);
   container: dock / inline-size;
 }
-html[data-surface='glass'] .preview-dock:not(.on-tablet) {
-  --preview-left: var(--sidebar-width);
+@supports (backdrop-filter: blur(1px)) {
+  html[data-surface='standard'] .preview-dock {
+    backdrop-filter: blur(28px) saturate(128%);
+    background: color-mix(in srgb, var(--color-base-100) 88%, transparent);
+  }
+  html[data-theme='ojsk-dark'][data-surface='standard'] .preview-dock {
+    background: color-mix(in srgb, var(--color-base-100) 80%, #5f667d33);
+    box-shadow:
+      0 10px 34px #05060a50,
+      inset 0 1px 1px #ffffff09;
+  }
 }
 html[data-surface='glass'] .preview-dock {
   z-index: 9;
 }
-html[data-surface='glass'] .preview-dock :deep([data-panel-material]) {
+html[data-surface='glass'] .preview-dock :deep(> [data-panel-material]) {
   --lg-glass: var(--bar-glass);
   --lg-rim-shine: 0.23;
   --lg-glass-depth: 0.14;
@@ -105,34 +119,29 @@ html[data-surface='glass'] .preview-dock :deep([data-panel-material]) {
 :deep(.preview-close-glass) {
   grid-area: close;
 }
+.preview-dock.on-tablet {
+  --dock-rail: var(--rail-width);
+  --dock-gap: 18px;
+}
 @media (max-width: 900px) {
   .preview-dock:not(.on-tablet) {
-    --preview-left: 0px;
-    --preview-bottom: calc(61px + max(6px, env(safe-area-inset-bottom)));
-    --preview-safe: 0px;
-    padding-inline: max(14px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
-  }
-  html[data-surface='glass']:not([data-theme='ojsk-game']) .preview-dock:not(.on-tablet) {
-    border-radius: 22px;
-    --preview-left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
+    --dock-rail: 0px;
+    --dock-gap: 10px;
+    --dock-bottom: calc(69px + max(6px, env(safe-area-inset-bottom)));
     padding-inline: 12px 8px;
-    --preview-bottom: calc(68px + max(8px, env(safe-area-inset-bottom)));
+  }
+  html[data-surface='glass'] .preview-dock:not(.on-tablet) {
+    --dock-bottom: calc(72px + max(8px, env(safe-area-inset-bottom)));
   }
 }
-.preview-dock.on-tablet {
-  --preview-left: calc(var(--rail-width) + env(safe-area-inset-left));
-  padding-inline: 20px;
-}
-html[data-theme='ojsk-game'] .preview-dock:not(.on-tablet) {
-  --preview-left: 0px;
-  --preview-bottom: 0px;
-  --preview-safe: env(safe-area-inset-bottom, 0px);
-  --preview-game-bg: #21203b;
-  color: #fff;
+html[data-theme='ojsk-game'][data-surface] .preview-dock:not(.on-tablet),
+html[data-theme][data-surface] .preview-dock.on-campaign:not(.on-tablet) {
+  --dock-rail: 0px;
+  --dock-bottom: max(8px, env(safe-area-inset-bottom));
 }
 html[data-theme='ojsk-game'][data-surface='standard'] .preview-dock {
-  background: var(--preview-game-bg);
+  background: #21203bec;
+  color: #fff;
   border-color: #ffffff25;
 }
 .preview-identity {
@@ -146,10 +155,13 @@ html[data-theme='ojsk-game'][data-surface='standard'] .preview-dock {
 .preview-cover {
   display: grid;
   place-items: center;
-  width: 52px;
+  width: 54px;
   aspect-ratio: 1;
   flex: none;
   border-radius: 9px;
+  box-shadow: 0 3px 12px #0908151f;
+  outline: 1px solid var(--surface-border);
+  outline-offset: -1px;
   overflow: hidden;
   color: var(--color-primary);
   background: color-mix(in srgb, currentColor 14%, transparent);
@@ -234,7 +246,7 @@ html[data-theme='ojsk-game'][data-surface='standard'] .preview-dock {
     gap: 16px;
   }
   .preview-cover {
-    width: calc(var(--preview-height, 80px) - 28px);
+    width: calc(var(--preview-height, 80px) - 22px);
   }
   .preview-copy {
     font-size: 1.125rem;
@@ -262,13 +274,5 @@ html[data-theme='ojsk-game'][data-surface='standard'] .preview-dock {
   .preview-copy > span {
     font-size: 0.75rem;
   }
-}
-/* The event microsite has no site rail or bottom tabs. */
-html[data-theme][data-surface] .preview-dock.on-campaign:not(.on-tablet) {
-  --preview-left: 0px;
-  --preview-bottom: 0px;
-  --preview-safe: env(safe-area-inset-bottom, 0px);
-  right: 0;
-  border-radius: 0;
 }
 </style>

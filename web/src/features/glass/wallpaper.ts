@@ -3,11 +3,11 @@ import { glassEdges, parseAccent } from '../../lib/accent';
 // A quiet, full-bleed texture for Glisse's refraction. Keep the two ends
 // identical to Safari's chrome, including with a custom accent. The artwork
 // in the foreground supplies the colour, not a second illustration behind it.
-export function glassWallpaper(theme: 'light' | 'dark', accent: string): string {
+export function glassWallpaper(theme: 'light' | 'dark', accent: string, graphite = false): string {
   const dark = theme === 'dark';
-  const { top, bottom } = glassEdges(theme, accent);
+  const { top, bottom } = glassEdges(theme, accent, graphite);
   const hue = parseAccent(accent) || (dark ? '#8597ca' : '#7984c2');
-  const paper = dark ? '#15161E' : '#F3F5FD';
+  const paper = dark && graphite ? '#101216' : dark ? '#15161E' : '#F3F5FD';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" preserveAspectRatio="none">
     <defs>
       <linearGradient id="paper" x2="0" y2="1">
@@ -16,7 +16,7 @@ export function glassWallpaper(theme: 'light' | 'dark', accent: string): string 
         <stop offset="1" stop-color="${bottom}"/>
       </linearGradient>
       <radialGradient id="ambient">
-        <stop stop-color="${hue}" stop-opacity="${dark ? 0.095 : 0.08}"/>
+        <stop stop-color="${hue}" stop-opacity="${dark && graphite ? 0.045 : dark ? 0.095 : 0.08}"/>
         <stop offset="1" stop-color="${hue}" stop-opacity="0"/>
       </radialGradient>
     </defs>

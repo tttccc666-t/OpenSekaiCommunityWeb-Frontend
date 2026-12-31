@@ -23,16 +23,17 @@ import { parseFilter, filterQuery, pageFromQuery } from './query';
 import { initialCatalogQuery, mergeCatalogQuery, rememberedCatalogQuery } from './preferenceQuery';
 import { useCatalog } from './useCatalog';
 import { useAccount } from '../account/useAccount';
+import { useDailyArt } from './useDailyArt';
 import SmartSearch from './SmartSearch.vue';
 import type { FilterKey } from './filterChips';
 
 const route = useRoute();
-const artworkFailed = ref(false);
+const { artwork, cardUrl, artworkFailed, imageError } = useDailyArt();
 const router = useRouter();
 const { session } = useAccount();
 const member = computed(() => session.value?.user?.id);
 const smart = ref(false);
-const smartButton = ref<HTMLButtonElement>();
+const smartButton = ref<{ focus(options?: FocusOptions): void }>();
 watch([member, () => route.fullPath], () => (smart.value = false));
 function closeSmart() {
   smart.value = false;
@@ -131,16 +132,14 @@ watch(
     <header class="page-heading" :class="{ 'daily-cover': !artworkFailed }">
       <template v-if="!artworkFailed">
         <img
+          v-if="artwork"
           class="daily-card"
           :data-glisse-backdrop="surfaceStyle === 'glass' ? '' : undefined"
-          :src="'/web-api/cover.php?plaza=1'"
+          :src="artwork"
           alt=""
           fetchpriority="high"
-          @error="artworkFailed = true"
+          @error="imageError"
         />
-        <small class="daily-credit"
-          >{{ tr('资源来自 {0}', 'UniPJSK') }} · © SEGA / Colorful Palette</small
-        >
       </template>
       <h1>{{ tr('谱面广场') }}</h1>
       <CatalogSearch
@@ -149,8 +148,10 @@ watch(
         @submit="apply"
       />
       <div class="catalog-heading-actions">
-        <button
+        <UiButton
           v-if="member"
+          layout-class="smart-glass"
+          :variant="smart ? 'filled' : 'glass'"
           ref="smartButton"
           class="smart-trigger"
           type="button"
@@ -159,7 +160,7 @@ watch(
           @click="smart = !smart"
         >
           <AppIcon name="sparkles" :size="18" /> {{ tr('智能搜谱') }}
-        </button>
+        </UiButton>
         <UiLink
           class="btn btn-ghost"
           href="/web-api/feed.php"
@@ -171,6 +172,12 @@ watch(
           ><AppIcon name="upload" />{{ tr('上传谱面') }}</UiLink
         >
       </div>
+      <small v-if="!artworkFailed" class="daily-credit">
+        <span>{{ tr('资源来自 {0}', 'UniPJSK') }} · © SEGA / Colorful Palette</span>
+        <a v-if="cardUrl" :href="cardUrl" target="_blank" rel="noopener noreferrer">
+          {{ tr('卡面详情') }} <AppIcon name="external" :size="14" />
+        </a>
+      </small>
     </header>
     <SmartSearch v-if="member && smart" :seed="filter.q" @close="closeSmart" @apply="applySmart" />
     <RecommendationShelf :applied="applied" />
@@ -311,13 +318,18 @@ watch(
 .catalog-heading-actions {
   flex-wrap: wrap;
 }
+.catalog-page .daily-cover .catalog-heading-actions {
+  min-width: 0;
+  max-width: 100%;
+  gap: clamp(6px, 1vw, 14px);
+}
 .smart-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: 46px;
+  padding: 0 16px;
   color: var(--color-primary);
   background: var(--color-secondary);
   border: 1px solid transparent;
@@ -328,8 +340,10 @@ watch(
 }
 .daily-cover .smart-trigger {
   color: white;
-  background: rgb(11 10 36 / 58%);
-  border-color: #ffffff4d;
+  background: rgb(24 30 39 / 64%);
+  border-color: #ffffff67;
+  box-shadow: inset 0 1px 0 #ffffff18;
+  backdrop-filter: blur(14px);
 }
 .smart-trigger:hover,
 .smart-trigger[aria-expanded='true'] {
@@ -370,11 +384,11 @@ watch(
   flex-wrap: wrap;
   isolation: isolate;
   border-radius: clamp(16px, 1.6vw, 24px);
-  min-height: clamp(208px, 18vw, 286px);
-  padding: clamp(24px, 3vw, 48px);
+  min-height: clamp(194px, 15vw, 270px);
+  padding: clamp(42px, 5vw, 78px) clamp(18px, 1.9vw, 34px) 6px;
   gap: 16px;
   justify-content: flex-start;
-  align-content: center;
+  align-content: flex-end;
   background: #252440;
   box-shadow:
     0 2px 3px #14193a14,
@@ -406,18 +420,24 @@ watch(
 .daily-cover::before {
   content: '';
   background:
-    linear-gradient(90deg, rgb(13 12 37 / 80%), rgb(18 16 44 / 46%) 36%, transparent 73%),
-    linear-gradient(0deg, rgb(9 8 30 / 62%), transparent 29%);
+    linear-gradient(90deg, rgb(8 12 22 / 57%), rgb(12 16 26 / 12%) 42%, transparent 74%),
+    linear-gradient(0deg, rgb(7 11 20 / 83%), rgb(9 12 22 / 25%) 43%, transparent 85%);
   z-index: -1;
 }
 .daily-cover h1 {
-  flex: 0 0 100%;
+  flex: 0 1 auto;
+  margin-right: clamp(0px, 1vw, 18px);
   text-shadow: 0 2px 14px rgb(10 9 30 / 38%);
   overflow-wrap: anywhere;
 }
 .daily-credit {
-  position: absolute;
-  inset: auto 18px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1 0 100%;
+  min-width: 0;
+  order: 5;
+  gap: 12px;
   text-align: end;
   font-size: 0.72rem;
   line-height: 1.3;
@@ -426,12 +446,41 @@ watch(
   color: #fff;
 }
 .daily-cover .catalog-search-form {
-  flex-basis: 16rem;
-  max-width: 370px;
+  flex-basis: 15rem;
+  max-width: none;
   color: var(--color-base-content);
 }
+.daily-cover :deep(.catalog-search-input) {
+  background: rgb(20 25 35 / 56%);
+  border-color: #ffffff6b;
+  backdrop-filter: blur(16px);
+}
+.daily-cover :deep(.catalog-search-input :is(input, button)) {
+  color: #fff;
+}
+.daily-credit span {
+  overflow-wrap: anywhere;
+}
+.daily-credit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 34px;
+  padding-inline: 6px;
+  font-weight: 650;
+  color: inherit;
+  text-decoration: none;
+}
+.daily-credit a:hover,
+.daily-credit a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .daily-cover .catalog-heading-actions .btn-ghost {
-  background: rgb(11 10 36 / 52%);
+  background: rgb(24 30 39 / 64%);
+  border: 1px solid #ffffff55;
+  backdrop-filter: blur(14px);
   color: white;
 }
 .daily-cover .catalog-heading-actions .btn-ghost:hover {
@@ -521,7 +570,7 @@ watch(
 @media (width < 700px) {
   .catalog-page .page-heading.daily-cover {
     min-height: 182px;
-    padding: 18px 14px 34px;
+    padding: 28px 14px 6px;
     gap: 10px;
     align-content: flex-end;
     margin-bottom: 20px;
@@ -538,8 +587,14 @@ watch(
     flex: 1 1 max-content;
   }
   .daily-credit {
-    inset: auto 14px 10px;
+    justify-content: space-between;
+    text-align: start;
+    gap: 6px;
     font-size: 0.65rem;
+  }
+  .daily-credit a {
+    padding: 0;
+    min-height: 32px;
   }
   .daily-cover .catalog-search-form {
     max-width: none;

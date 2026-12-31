@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { accentColor, resolvedTheme } from '../../lib/preferences';
+import { accentColor, graphite, resolvedTheme } from '../../lib/preferences';
 import gameBackground from '../../assets/game/sekai-background.png';
 import { glassWallpaper } from './wallpaper';
 
 const wallpaper = computed(() =>
   resolvedTheme.value === 'game'
     ? gameBackground
-    : glassWallpaper(resolvedTheme.value, accentColor.value),
+    : glassWallpaper(resolvedTheme.value, accentColor.value, graphite.value),
 );
 </script>
 

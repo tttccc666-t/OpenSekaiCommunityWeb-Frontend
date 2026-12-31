@@ -40,11 +40,14 @@ export function filterChips(filter: CatalogFilter, preview = false) {
       active.push({ key: 'level_type', label: filter.level_type.toUpperCase() });
     active.push({
       key: 'difficulty_mode',
-      label: tr(
-        filter.difficulty_mode === 'estimate' ? '估计难度 {0}–{1}' : '定数 {0}–{1}',
-        filter.level_min,
-        filter.level_max === MAX_CHART_LEVEL ? '∞' : filter.level_max,
-      ),
+      label:
+        filter.difficulty_mode === 'level' && filter.level_min === filter.level_max
+          ? `${tr('定数')} ${filter.level_min}`
+          : tr(
+              filter.difficulty_mode === 'estimate' ? '估计难度 {0}–{1}' : '定数 {0}–{1}',
+              filter.level_min,
+              filter.level_max === MAX_CHART_LEVEL ? '∞' : filter.level_max,
+            ),
     });
     if (filter.difficulty_mode === 'level' && filter.level_plus)
       active.push({ key: 'level_plus', label: tr('仅半级（+）') });

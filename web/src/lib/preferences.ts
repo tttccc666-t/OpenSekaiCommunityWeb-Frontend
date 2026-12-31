@@ -95,6 +95,7 @@ export const theme = ref<Theme>(
     'system',
   ),
 );
+export const graphite = ref(boolean(initial.graphite, false));
 export const accentColor = ref(parseAccent(initial.accentColor));
 export const resolvedTheme = ref<Exclude<Theme, 'system'>>('light');
 export const skipFiller = ref(
@@ -179,7 +180,8 @@ function apply() {
   const selected = theme.value === 'system' ? (system?.matches ? 'dark' : 'light') : theme.value;
   if (lastPalette !== undefined && resolvedTheme.value !== selected) syncThemePaint();
   resolvedTheme.value = selected;
-  const palette = selected + surfaceStyle.value + accentColor.value;
+  const muted = selected === 'dark' && graphite.value;
+  const palette = selected + surfaceStyle.value + accentColor.value + muted;
   if (palette !== lastPalette) {
     const style = document.documentElement.style;
     const tokens = accentTokens(accentColor.value, selected !== 'light');
@@ -187,7 +189,8 @@ function apply() {
       if (value) style.setProperty(key, value);
       else style.removeProperty(key);
     }
-    const edges = surfaceStyle.value === 'glass' ? glassEdges(selected, accentColor.value) : null;
+    const edges =
+      surfaceStyle.value === 'glass' ? glassEdges(selected, accentColor.value, muted) : null;
     if (edges) {
       style.setProperty('--glass-edge-top', edges.top);
       style.setProperty('--glass-edge-bottom', edges.bottom);
@@ -199,12 +202,13 @@ function apply() {
     if (browserTint)
       browserTint.content =
         edges?.top ||
-        accentColor.value ||
+        (muted ? '#101216' : accentColor.value) ||
         (selected === 'light' ? '#6b4fc8' : selected === 'game' ? '#302d4b' : '#100f1c');
     lastPalette = palette;
   }
   const appearance = {
     theme: `ojsk-${selected}`,
+    darkTone: muted ? 'graphite' : 'classic',
     surface: surfaceStyle.value,
     glassQuality: glassQuality.value,
     motion: motion.value,
@@ -241,6 +245,7 @@ function persist(): void {
   if (Object.keys(legacyCookieWriteFailure).length) cookiesSaved = false;
   const value = JSON.stringify({
     theme: theme.value,
+    graphite: graphite.value,
     accentColor: accentColor.value,
     skipFiller: skipFiller.value,
     surfaceStyle: surfaceStyle.value,
@@ -300,6 +305,7 @@ let resetting = false;
 export function resetPreferences(): void {
   resetting = true;
   theme.value = 'system';
+  graphite.value = false;
   accentColor.value = '';
   skipFiller.value = true;
   surfaceStyle.value = 'standard';
@@ -321,6 +327,7 @@ export function resetPreferences(): void {
 watch(
   [
     theme,
+    graphite,
     accentColor,
     skipFiller,
     surfaceStyle,

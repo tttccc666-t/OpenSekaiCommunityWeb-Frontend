@@ -56,7 +56,7 @@ function channels(hex: string) {
 
 // Solid endpoints for the wallpaper and the browser chrome. Never use the
 // raw user accent as the status bar: it can even be white in dark mode.
-export function glassEdges(theme: 'light' | 'dark' | 'game', accent: string) {
+export function glassEdges(theme: 'light' | 'dark' | 'game', accent: string, graphite = false) {
   if (theme === 'game') return { top: '#373451', bottom: '#302D4B' };
   const tint = parseAccent(accent);
   function blend(base: string) {
@@ -76,7 +76,9 @@ export function glassEdges(theme: 'light' | 'dark' | 'game', accent: string) {
   }
   return theme === 'light'
     ? { top: blend('#F0F2F9'), bottom: blend('#EEF1F7') }
-    : { top: blend('#1D1F26'), bottom: blend('#181920') };
+    : graphite
+      ? { top: blend('#13161B'), bottom: blend('#0F1115') }
+      : { top: blend('#1D1F26'), bottom: blend('#181920') };
 }
 
 function luminance(rgb: number[]) {

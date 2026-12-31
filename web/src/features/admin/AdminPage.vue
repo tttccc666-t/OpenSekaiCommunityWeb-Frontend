@@ -193,9 +193,8 @@ onMounted(async () => {
     <header class="page-heading">
       <div>
         <h1>{{ tr('管理后台') }}</h1>
-        <p class="admin-muted">{{ tr('审核与社区管理。') }}</p>
       </div>
-      <div v-if="canAccess" class="admin-action-wrap">
+      <nav v-if="canAccess" class="admin-action-wrap" :aria-label="tr('管理后台')">
         <UiLink :to="showUsage ? '/admin' : '/admin?tab=usage'" class="btn btn-outline">
           <AppIcon :name="showUsage ? 'chevron-left' : 'performance'" />{{
             showUsage ? tr('返回管理后台') : tr('使用统计')
@@ -212,7 +211,7 @@ onMounted(async () => {
         ><UiLink to="/tickets?scope=all" class="btn btn-outline"
           ><AppIcon name="mail" />{{ tr('处理工单') }}<PendingDot :count="badges.tickets"
         /></UiLink>
-      </div>
+      </nav>
     </header>
     <div v-if="account.pending.value && !account.session.value" class="loading-row" role="status">
       {{ tr('正在检查管理权限…') }}
@@ -280,6 +279,7 @@ onMounted(async () => {
           </UiButton>
           <UiButton
             class="btn btn-outline admin-refresh"
+            layout-class="admin-refresh"
             type="button"
             :disabled="pending || busy"
             @click="load"

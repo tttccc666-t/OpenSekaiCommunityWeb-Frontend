@@ -120,10 +120,32 @@ html[data-theme='ojsk-dark'] {
   --field-fill: #ffffff0a;
   --field-line: #e5dfff42;
 }
+/* A tone of the existing dark theme, not a new theme ID. Custom accent
+   tokens set by preferences remain authoritative. */
+html[data-theme='ojsk-dark'][data-dark-tone='graphite'] {
+  --color-base-200: #101216;
+  --color-base-100: #191c22;
+  --color-base-300: #343943;
+  --color-base-content: #e1e4eb;
+  --color-neutral: #292e36;
+  --color-neutral-content: #d9dce4;
+  --ui-default-accent: #bda3ee;
+  --color-primary-content: #1e182a;
+  --color-secondary: #343042;
+  --color-secondary-content: #d5c8ed;
+  --surface-border: #c2cbdd23;
+  --surface-shadow: inset 0 1px #ffffff04, 0 6px 18px #00000012;
+  --field-fill: #ffffff09;
+  --field-line: #bcc5da3b;
+}
+html[data-dark-tone='graphite'][data-surface='standard'] .app-sidebar {
+  background: #16191f;
+}
 html[data-theme='ojsk-dark'][data-surface='standard'] body {
   isolation: isolate;
 }
-html[data-theme='ojsk-dark'][data-surface='standard'] body::before {
+html[data-theme='ojsk-dark']:not([data-dark-tone='graphite'])[data-surface='standard']
+  body::before {
   content: '';
   position: fixed;
   inset: 0;
@@ -428,7 +450,7 @@ select.select:not([multiple]) {
 }
 @media (min-width: 901px) {
   html[data-surface='standard'] .app-sidebar:not(.tablet-drawer) {
-    height: calc(100dvh - var(--preview-space, 0px));
+    height: 100dvh;
   }
 }
 @media (max-height: 800px) and (min-width: 901px) {
@@ -460,12 +482,12 @@ select.select:not([multiple]) {
 }
 html:has(.preview-dock) {
   --preview-height: 80px;
-  --preview-space: calc(var(--preview-height) + 2px + env(safe-area-inset-bottom));
+  --preview-space: calc(var(--preview-height) + 28px + env(safe-area-inset-bottom));
   scroll-padding-bottom: var(--preview-space);
 }
 @media (min-width: 1200px) and (min-height: 840px) {
   html:has(.preview-dock:not(.on-tablet)):not([data-theme='ojsk-game']) {
-    --preview-height: clamp(88px, 9.5vh, 100px);
+    --preview-height: clamp(80px, 8.5vh, 86px);
   }
 }
 @media (min-width: 1200px) {
@@ -756,6 +778,12 @@ html[data-surface='glass'][data-theme='ojsk-dark'] body {
   --card-glass: rgb(52 54 62 / 48%);
   --menu-glass: rgb(32 33 39 / 86%);
   --bar-glass: rgb(40 42 49 / 66%);
+}
+html[data-surface='glass'][data-theme='ojsk-dark'][data-dark-tone='graphite'] body {
+  --panel-glass: rgb(35 39 46 / 56%);
+  --card-glass: rgb(40 45 53 / 46%);
+  --menu-glass: rgb(24 27 34 / 87%);
+  --bar-glass: rgb(29 33 40 / 67%);
 }
 html[data-surface='glass'][data-theme='ojsk-game'] body {
   --panel-glass: rgb(27 23 51 / 54%);

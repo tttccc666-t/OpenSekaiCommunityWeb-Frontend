@@ -455,8 +455,7 @@ onBeforeUnmount(() => {
       :title="tr('试听设置')"
       @click="expanded = !expanded"
     >
-      <span>{{ formatAudioTime(current) }} / {{ formatAudioTime(duration) }}</span>
-      <AppIcon name="settings" :size="18" />
+      <AppIcon name="more" :size="21" />
     </button>
     <div class="audio-settings">
       <div class="detail-audio-volume">

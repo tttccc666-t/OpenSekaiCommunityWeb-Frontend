@@ -21,6 +21,7 @@ import { vGlassPanel } from '../glass/glassPanel';
 import { startTour } from '../tour/tour';
 import {
   theme,
+  graphite,
   skipFiller,
   surfaceStyle,
   glassQuality,
@@ -364,7 +365,7 @@ function reset() {
             </select>
           </label>
         </div>
-        <fieldset class="theme-options">
+        <fieldset class="theme-options" :class="{ graphite }">
           <legend>{{ tr('网站主题') }}</legend>
           <component
             :is="glass ? GlisseSurface : 'div'"
@@ -406,6 +407,27 @@ function reset() {
             </label>
           </component>
         </fieldset>
+        <label class="preference-row graphite-control" for="graphite">
+          <span>
+            <b>{{ tr('石墨深色') }}</b>
+            <small>{{ tr('深色时使用低亮灰黑配色，保留自选主题色。') }}</small>
+          </span>
+          <GlisseControl
+            v-if="glass"
+            id="graphite"
+            v-model="graphite"
+            kind="switch"
+            :label="tr('石墨深色')"
+          />
+          <input
+            v-else
+            id="graphite"
+            v-model="graphite"
+            class="toggle toggle-primary"
+            type="checkbox"
+            role="switch"
+          />
+        </label>
         <AccentPicker />
         <div class="preference-list">
           <label class="preference-row" for="surface-style"
@@ -1051,6 +1073,27 @@ function reset() {
 .preview-dark .mini-lines i,
 .preview-dark .mini-sidebar i {
   background: #5a526b;
+}
+.graphite .preview-dark .theme-miniature {
+  background: #101216;
+  border-color: #383e48;
+  color: #d2d5de;
+}
+.graphite .preview-dark :is(.mini-header, .mini-sidebar) {
+  background: #1b1f25;
+  border-color: #333942;
+}
+.graphite .preview-dark .mini-cover {
+  background: #373c46;
+}
+.graphite .preview-dark :is(.mini-lines, .mini-sidebar) i {
+  background: #575f6c;
+}
+.preference-row.graphite-control {
+  margin-block: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-control);
 }
 .preview-game .theme-miniature {
   background: #edf7f7;

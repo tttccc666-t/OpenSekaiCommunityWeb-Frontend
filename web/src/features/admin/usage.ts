@@ -21,9 +21,23 @@ interface Section {
   failed: number;
   off: number;
 }
-interface Usage {
+interface ToolDay extends Activity {
+  anonymous: number;
+}
+interface RepeatCounts {
+  repeatUsers?: number;
+  returningUsers?: number;
+}
+export interface ToolUsage extends ToolDay, RepeatCounts {
+  tool: ToolKey;
+  daily?: ToolDay[];
+}
+export interface Usage {
   summary: Totals &
-    Activity & {
+    Activity &
+    RepeatCounts & {
+      anonymous?: number;
+      multiToolUsers?: number;
       charts: number;
       clears: number;
       standardClears: number;
@@ -34,7 +48,7 @@ interface Usage {
   zones: Section[];
   daily: Array<Totals & Activity & { day: string }>;
   popular: Array<{ chartId: number; title: string; plays: number; players: number }>;
-  tools: Array<{ tool: ToolKey; uses: number; users: number; anonymous: number }>;
+  tools: ToolUsage[];
 }
 const object = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
@@ -51,6 +65,47 @@ const totals = (v: unknown): v is Totals & Activity & Record<string, unknown> =>
   v.plays >= v.players &&
   v.plays >= v.fc &&
   v.fc >= v.ap;
+const toolDay = (v: unknown): v is ToolDay =>
+  object(v) &&
+  count(v.uses) &&
+  count(v.users) &&
+  count(v.anonymous) &&
+  v.users + v.anonymous <= v.uses;
+function validPeople(row: ToolDay & RepeatCounts) {
+  return (
+    count(row.repeatUsers) &&
+    row.repeatUsers <= row.users &&
+    row.users + row.repeatUsers <= row.uses - row.anonymous &&
+    count(row.returningUsers) &&
+    row.returningUsers <= row.repeatUsers
+  );
+}
+// During rollout retain the old totals, but never manufacture historic per-tool
+// trends from a period total. A partial or inconsistent new series is invalid.
+function validBreakdown({ summary, tools, daily }: Usage) {
+  if (summary.repeatUsers === undefined && tools.every((t) => t.daily === undefined)) return true;
+  if (
+    !count(summary.anonymous) ||
+    !validPeople({ ...summary, anonymous: summary.anonymous }) ||
+    !count(summary.multiToolUsers) ||
+    summary.multiToolUsers > (summary.repeatUsers ?? 0) ||
+    tools.reduce((n, t) => n + t.anonymous, 0) !== summary.anonymous
+  )
+    return false;
+  if (
+    !tools.every(
+      (t) =>
+        validPeople(t) &&
+        Array.isArray(t.daily) &&
+        t.daily.length === daily.length &&
+        t.daily.every((d) => toolDay(d) && d.users <= t.users) &&
+        t.daily.reduce((n, d) => n + d.uses, 0) === t.uses &&
+        t.daily.reduce((n, d) => n + d.anonymous, 0) === t.anonymous,
+    )
+  )
+    return false;
+  return daily.every((d, i) => tools.reduce((n, t) => n + t.daily![i]!.uses, 0) === d.uses);
+}
 export function parseUsage(v: unknown, days: number): Usage {
   if (
     !object(v) ||
@@ -120,7 +175,8 @@ export function parseUsage(v: unknown, days: number): Usage {
         count(i.anonymous) &&
         i.users + i.anonymous <= i.uses,
     ) ||
-    v.tools.reduce((sum, t) => sum + t.uses, 0) !== v.summary.uses
+    v.tools.reduce((sum, t) => sum + t.uses, 0) !== v.summary.uses ||
+    !validBreakdown(v as unknown as Usage)
   )
     throw Error('Invalid aggregate');
   return v as unknown as Usage;

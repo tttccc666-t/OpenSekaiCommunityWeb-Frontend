@@ -5,6 +5,7 @@ import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
 import { vGlassPanel } from '../glass/glassPanel';
 import { readJson, RequestError } from '../../lib/http';
+import CreatorUsage from './CreatorUsage.vue';
 import { parseUsage } from './usage';
 import { zoneLabels } from '../catalog/types';
 
@@ -18,15 +19,6 @@ const ranges = computed(() => [
   { n: 7, label: tr('近 7 天') },
   { n: 30, label: tr('近 30 天') },
 ]);
-const tools = computed(() => ({
-  editor: tr('在线制谱'),
-  analysis: tr('谱面分析'),
-  timing: tr('自动踩音'),
-  'live-timing': tr('实录曲校准'),
-  'room-create': tr('创建房间'),
-  'room-join': tr('加入协作'),
-  export: tr('导出谱面'),
-}));
 const series = ref<'plays' | 'uses'>('plays');
 const seriesLabel = computed(() =>
   series.value === 'plays' ? tr('每日提交') : tr('工具使用次数'),
@@ -63,7 +55,7 @@ onMounted(() => void load(days.value));
 onBeforeUnmount(() => task?.abort());
 </script>
 <template>
-  <section class="usage" v-glass-panel :aria-busy="pending" aria-labelledby="usage-title">
+  <section class="usage" :aria-busy="pending" aria-labelledby="usage-title">
     <div class="usage-head">
       <div>
         <h2 id="usage-title">{{ tr('使用统计') }}</h2>
@@ -96,7 +88,8 @@ onBeforeUnmount(() => task?.abort());
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="pending && !data" role="status">{{ tr('正在加载…') }}</p>
     <template v-if="data">
-      <div class="usage-section">
+      <CreatorUsage :data="data" />
+      <div v-glass-panel class="usage-section">
         <h3>{{ tr('Sonolus 成绩') }}</h3>
         <dl class="metrics">
           <div>
@@ -145,7 +138,7 @@ onBeforeUnmount(() => task?.abort());
           }}
         </p>
       </div>
-      <div class="usage-section">
+      <div v-glass-panel class="usage-section">
         <div class="usage-head">
           <h3>{{ seriesLabel }}</h3>
           <div class="ranges">
@@ -178,7 +171,7 @@ onBeforeUnmount(() => task?.abort());
           </ul>
         </div>
       </div>
-      <div class="usage-section">
+      <div v-glass-panel class="usage-section">
         <h3>{{ tr('Sonolus 分区') }}</h3>
         <div class="areas">
           <section v-for="area in data.zones" :key="area.zone" :class="area.zone">
@@ -220,7 +213,7 @@ onBeforeUnmount(() => task?.abort());
         </div>
         <p>{{ tr('同步状态为当前快照，成绩按提交时的分区统计。不含私有试玩。') }}</p>
       </div>
-      <div class="usage-section">
+      <div v-glass-panel class="usage-section">
         <h3>{{ tr('社区动态') }}</h3>
         <dl class="submetrics">
           <div>
@@ -241,65 +234,31 @@ onBeforeUnmount(() => task?.abort());
           </div>
         </dl>
       </div>
-      <div class="usage-section usage-columns">
-        <div>
-          <h3>{{ tr('热门谱面') }}</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>{{ tr('谱面') }}</th>
-                <th>{{ tr('提交') }}</th>
-                <th>{{ tr('玩家') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="p in data.popular" :key="p.chartId">
-                <td>
-                  <RouterLink :to="'/chart?id=' + p.chartId">{{
-                    p.title || '#' + p.chartId
-                  }}</RouterLink>
-                </td>
-                <td>{{ p.plays }}</td>
-                <td>{{ p.players }}</td>
-              </tr>
-              <tr v-if="!data.popular.length">
-                <td colspan="3">{{ tr('暂无公开谱面的提交记录') }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div>
-          <h3>{{ tr('创作工具') }}</h3>
-          <p class="tool-summary">
-            {{ tr('工具使用次数') }} <b>{{ data.summary.uses }}</b> · {{ tr('登录人数') }}
-            <b>{{ data.summary.users }}</b>
-          </p>
-          <table>
-            <thead>
-              <tr>
-                <th>{{ tr('功能') }}</th>
-                <th>{{ tr('次数') }}</th>
-                <th>{{ tr('游客次数') }}</th>
-                <th>{{ tr('登录人数') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="t in data.tools" :key="t.tool">
-                <td>{{ tools[t.tool] }}</td>
-                <td>{{ t.uses }}</td>
-                <td>{{ t.anonymous }}</td>
-                <td>{{ t.users }}</td>
-              </tr>
-            </tbody>
-          </table>
-          <p>
-            {{
-              tr(
-                '次数含游客；登录人数按账号去重。在线制谱按文档首次修改计，协作不重复统计重连。仅计浏览器成功上报的操作。',
-              )
-            }}
-          </p>
-        </div>
+      <div v-glass-panel class="usage-section popular-tools">
+        <h3>{{ tr('热门谱面') }}</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>{{ tr('谱面') }}</th>
+              <th>{{ tr('提交') }}</th>
+              <th>{{ tr('玩家') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in data.popular" :key="p.chartId">
+              <td>
+                <RouterLink :to="'/chart?id=' + p.chartId">{{
+                  p.title || '#' + p.chartId
+                }}</RouterLink>
+              </td>
+              <td>{{ p.plays }}</td>
+              <td>{{ p.players }}</td>
+            </tr>
+            <tr v-if="!data.popular.length">
+              <td colspan="3">{{ tr('暂无公开谱面的提交记录') }}</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </template>
   </section>
@@ -308,13 +267,15 @@ onBeforeUnmount(() => task?.abort());
 .usage {
   --rule: color-mix(in srgb, var(--color-base-content) 15%, transparent);
   --subtle: color-mix(in srgb, var(--color-base-content) 74%, transparent);
-  background: var(--color-base-100);
-  border: 1px solid var(--rule);
-  border-radius: 1rem;
-  padding: clamp(1rem, 2.4vw, 1.75rem);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 1.5vw, 22px);
   font-variant-numeric: tabular-nums;
   min-width: 0;
   container: usage / inline-size;
+}
+.usage > * {
+  grid-column: 1/-1;
 }
 .usage-head,
 .usage-controls,
@@ -328,7 +289,7 @@ onBeforeUnmount(() => task?.abort());
   justify-content: space-between;
 }
 .usage h2 {
-  font-size: 1.45rem;
+  font-size: clamp(1.4rem, 2.45cqi, 1.8rem);
   font-weight: 750;
 }
 .usage p {
@@ -358,9 +319,13 @@ onBeforeUnmount(() => task?.abort());
   font-weight: 650;
 }
 .usage-section {
-  border-top: 1px solid var(--rule);
-  padding-top: 1rem;
-  margin-top: 1.1rem;
+  background: var(--color-base-100);
+  border: 1px solid var(--rule);
+  box-shadow: var(--surface-shadow);
+  border-radius: var(--radius-panel);
+  padding: clamp(14px, 2cqi, 26px);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .usage h3 {
   font-size: 1.1rem;
@@ -456,8 +421,7 @@ onBeforeUnmount(() => task?.abort());
   margin-left: auto;
 }
 .areas h4 b,
-.pipeline dd,
-.tool-summary b {
+.pipeline dd {
   color: var(--color-base-content);
 }
 .area-numbers {
@@ -540,10 +504,23 @@ onBeforeUnmount(() => task?.abort());
   color: var(--subtle);
   font-size: 0.73rem;
 }
-.usage-columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2rem;
+@container usage (min-width:1000px) {
+  .usage > .usage-section:has(.metrics):not(.creator-tools),
+  .usage > .usage-section:has(.trend) {
+    grid-column: span 1;
+  }
+  .usage-section:not(.creator-tools) .metrics dd {
+    font-size: 1.55rem;
+  }
+  .usage-section:not(.creator-tools) .metrics > div {
+    padding-inline: 8%;
+  }
+  .usage-section:not(.creator-tools) .metrics > div:first-child {
+    padding-inline-start: 0;
+  }
+  .usage-section:has(.trend) li {
+    min-width: 3rem;
+  }
 }
 .usage table {
   width: 100%;
@@ -575,10 +552,6 @@ onBeforeUnmount(() => task?.abort());
 @container usage (max-width:760px) {
   .areas {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .usage-columns {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
   }
 }
 @container usage (max-width:510px) {
