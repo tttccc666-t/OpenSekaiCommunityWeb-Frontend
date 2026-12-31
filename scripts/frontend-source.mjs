@@ -33,6 +33,7 @@ const FONT = 'web/src/assets/fonts/NotoSansCJKsc-VF.woff2';
 const OFL = 'web/src/assets/fonts/OFL.txt';
 const GAME_BACKGROUND = 'web/src/assets/game/sekai-background.png';
 const EVENT_BANNER = 'web/src/assets/events/vinyl.webp';
+const FESTIVE_ART = ['lanterns', 'spark'].map((name) => 'web/src/assets/events/' + name + '.webp');
 const TICKET_GUIDE = 'web/src/assets/ticket-guide.jpg';
 const RECORD_SLEEVE = 'web/src/assets/record-sleeve.webp';
 const TIMING = 'web/src/features/tools/engine/';
@@ -209,6 +210,7 @@ export function allowedFrontendInput(name) {
     name === TIMING + 'NOTICE.txt' ||
     name === GAME_BACKGROUND ||
     name === EVENT_BANNER ||
+    FESTIVE_ART.includes(name) ||
     name === TICKET_GUIDE ||
     name === RECORD_SLEEVE ||
     EDITOR_ASSETS.has(name) ||
@@ -378,6 +380,9 @@ function validateFrontendInputs(records) {
     FONT,
     OFL,
     GAME_BACKGROUND,
+    ...FESTIVE_ART.filter((path) =>
+      peer('web/src/features/festival/festival.css')?.includes(path.split('/').at(-1)),
+    ),
     ...(byName.has('web/src/features/community/EventBanner.vue') ? [EVENT_BANNER] : []),
     ...(peer('web/src/features/tickets/TicketsPage.vue')?.includes('ticket-guide.jpg')
       ? [TICKET_GUIDE]

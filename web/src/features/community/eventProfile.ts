@@ -1,3 +1,4 @@
+import { eventFontUrl, isEventFont } from './eventDesign';
 import { tr } from '../../i18n';
 import type { EventDesign } from './eventDesign';
 import { safeWebUrl } from './urls';
@@ -84,6 +85,7 @@ export type EventProfile = {
   titleImageUrl: string;
   rulesMarkdown?: string;
   campaign?: EventDesign;
+  fontUrl?: string;
   titlePlacement?: TitlePlacement;
   titleSlots?: TitleSlot[];
 };
@@ -103,6 +105,11 @@ export function isEventProfile(value: unknown, concealed = false): value is Even
   const p = value as Record<string, unknown>;
   return (
     eventMode(p.mode) &&
+    (p.fontUrl === undefined ||
+      (!concealed &&
+        eventFontUrl(p.fontUrl) &&
+        isEventFont((p.campaign as EventDesign | undefined)?.font))) &&
+    (!(p.campaign as EventDesign | undefined)?.font || !!p.fontUrl) &&
     (p.teaserBannerUrl === undefined ||
       p.teaserBannerUrl === '' ||
       eventImage(p.teaserBannerUrl)) &&

@@ -28,6 +28,7 @@ import { useChartView } from './useChartView';
 import { preferredTitles } from '../../lib/preferences';
 
 const LatestScoreDiff = defineAsyncComponent(() => import('../chart-history/LatestScoreDiff.vue'));
+const SimilarCharts = defineAsyncComponent(() => import('../rating/SimilarCharts.vue'));
 const previewSession = usePreview();
 function seekAnalysis(seconds: number) {
   const current = resource.result.value;
@@ -170,7 +171,6 @@ watch(
         <div v-glass-panel class="chart-stage">
           <div v-glass-panel class="chart-confirmation">
             <PublishedRating
-              discover
               :chart-id="chart.id"
               :revision="detail.revision"
               :level="chart.playLevel + (chart.isPlus ? 0.5 : 0)"
@@ -257,6 +257,7 @@ watch(
             />
           </section>
         </div>
+        <SimilarCharts class="chart-matches" :chart-id="chart.id" :revision="detail.revision" />
         <aside v-glass-panel class="chart-detail-content" :aria-label="tr('谱面信息')">
           <section
             v-if="detail.description || detail.collaborationLabel || chart.tags.length"
@@ -377,12 +378,13 @@ watch(
 .record-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(290px, 29%, 370px);
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   gap: var(--record-gap);
   margin-top: clamp(24px, 2.8cqi, 38px);
   align-items: start;
 }
 .chart-stage,
+.chart-matches,
 .chart-detail-content {
   min-width: 0;
   border-radius: clamp(16px, 1.6cqi, 22px);
@@ -391,7 +393,7 @@ watch(
   box-shadow: var(--surface-shadow);
 }
 .chart-detail-content {
-  grid-area: 1/2/3/3;
+  grid-area: 1 / 2 / -1 / 3;
   overflow-wrap: anywhere;
 }
 .chart-detail-content

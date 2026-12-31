@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watchEffect } from 'vue';
+import { useRoute } from 'vue-router';
+import { claimGreeting, festivalAt } from '../../lib/festival';
+import { celebrate, festival } from '../../lib/preferences';
+import { tourOpen } from '../tour/tour';
+import './festival.css';
+
+const Greeting = defineAsyncComponent(() => import('./Greeting.vue'));
+const props = defineProps<{ navigationOpen: boolean }>();
+const route = useRoute();
+const today = ref(festivalAt());
+const visible = ref(false);
+const display = ref(false);
+let midnight: ReturnType<typeof setTimeout>;
+function sync() {
+  clearTimeout(midnight);
+  visible.value = !document.hidden;
+  today.value = festivalAt();
+  midnight = setTimeout(sync, Math.max(50, today.value.next - Date.now() + 40));
+}
+onMounted(() => {
+  sync();
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pageshow', sync);
+});
+onBeforeUnmount(() => {
+  clearTimeout(midnight);
+  document.removeEventListener('visibilitychange', sync);
+  window.removeEventListener('pageshow', sync);
+  festival.value = '';
+});
+const excluded = new Set(['/tools', '/preview', '/event', '/login']);
+watchEffect(() => {
+  festival.value = celebrate.value && !excluded.has(route.path) ? today.value.kind : '';
+});
+const eligible = computed(() =>
+  festival.value && route.path === '/' && !props.navigationOpen && !tourOpen.value
+    ? today.value.day
+    : '',
+);
+watchEffect((cleanup) => {
+  const day = eligible.value;
+  if (!day) {
+    display.value = false;
+    return;
+  }
+  if (!visible.value) return;
+  const controller = new AbortController();
+  // Let route transitions, focus restoration and the first-run tour finish first.
+  const timer = setTimeout(async () => {
+    if (document.hidden || eligible.value !== day) return;
+    const claimed = await claimGreeting(day, controller.signal);
+    if (claimed && !controller.signal.aborted) display.value = true;
+  }, 650);
+  cleanup(() => {
+    controller.abort();
+    clearTimeout(timer);
+  });
+});
+</script>
+<template>
+  <Greeting v-if="display && eligible" @close="display = false" />
+</template>

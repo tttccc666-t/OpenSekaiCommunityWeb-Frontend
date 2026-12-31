@@ -1,6 +1,6 @@
 import { tr } from '../../i18n';
 import { parseCampaignCss } from '../community/campaignCss';
-import { isEventDesign, type EventDesign } from '../community/eventDesign';
+import { eventFontRef, isEventDesign, type EventDesign } from '../community/eventDesign';
 import { reactive, ref, onScopeDispose, watch } from 'vue';
 import { requestJson, RequestError } from '../../lib/http';
 import {
@@ -13,13 +13,14 @@ import {
 } from '../community/eventProfile';
 import type { EventItem } from './contract';
 
-type MediaKind = 'banner' | 'title' | 'audio' | 'cover' | 'teaser';
+type MediaKind = 'banner' | 'title' | 'audio' | 'cover' | 'teaser' | 'font';
 function artwork(kind: MediaKind, reference = '', url = '') {
   return {
     kind,
     label: {
       banner: tr('活动头图'),
       teaser: tr('预告头图'),
+      font: tr('自定义字体'),
       title: tr('标题图片'),
       audio: tr('指定音频'),
       cover: tr('曲目封面'),
@@ -36,6 +37,7 @@ export function clearArt(art: Artwork) {
   Object.assign(art, artwork(art.kind));
 }
 export function validRef(value: unknown, kind: MediaKind): boolean {
+  if (kind === 'font') return value === '' || eventFontRef(value);
   if (kind === 'teaser') return validRef(value, 'banner');
   if (kind === 'audio' || kind === 'cover') {
     const ext = kind === 'audio' ? 'mp3|ogg|wav' : 'jpg|png';
@@ -66,7 +68,12 @@ export function stageArt(art: Artwork, file: File) {
   // Some browsers leave WebP MIME empty. The server still checks the actual bytes.
   const knownImage = ['image/png', 'image/webp', 'image/jpeg'].includes(file.type);
   const unknownType = !file.type || file.type === 'application/octet-stream';
-  if (art.kind === 'audio') {
+  if (art.kind === 'font') {
+    if (!/\.(woff2?|ttf|otf)$/i.test(file.name) || file.size < 12 || file.size > 12582912) {
+      art.error = tr('请选择 12 MiB 内的 WOFF2、WOFF、TTF 或 OTF 字体。');
+      return;
+    }
+  } else if (art.kind === 'audio') {
     if (!/\.(wav|mp3|ogg)$/i.test(file.name) || !file.size || file.size > 33554432) {
       art.error = tr('请选择 32 MiB 内的 MP3、OGG 或 WAV 音频。');
       return;
@@ -103,6 +110,12 @@ export function selectedTracks(draft: EventDraft) {
 }
 function eventDraft(item?: EventItem) {
   const p = item?.profile;
+  // Keep the attachment independent of regenerated designs and model payloads.
+  const campaign: EventDesign | undefined = isEventDesign(p?.campaign)
+    ? JSON.parse(JSON.stringify(p.campaign))
+    : undefined;
+  const font = campaign?.font;
+  if (campaign) delete campaign.font;
   const tracks = new Map<string, TrackDraft>();
   for (const row of p?.tracks ?? []) {
     tracks.set(row.title, {
@@ -128,9 +141,9 @@ function eventDraft(item?: EventItem) {
     theme: p?.theme ?? '',
     songs: p?.songs.join('\n') ?? '',
     rulesMarkdown: p?.rulesMarkdown ?? '',
-    campaign: (isEventDesign(p?.campaign) ? JSON.parse(JSON.stringify(p.campaign)) : undefined) as
-      | EventDesign
-      | undefined,
+    campaign,
+    font: artwork('font', font?.reference, p?.fontUrl),
+    fontScope: font?.scope ?? 'title',
     titlePlacement: p?.titlePlacement ? { ...p.titlePlacement } : undefined,
     titleSlots: (p?.titleSlots?.slice() ?? ['hero']) as TitleSlot[],
     hadLayout: !!(p?.campaign || p?.titlePlacement || p?.titleSlots),
@@ -142,7 +155,7 @@ function eventDraft(item?: EventItem) {
 export type EventDraft = ReturnType<typeof eventDraft>;
 async function upload(art: Artwork, csrf: string, signal: AbortSignal) {
   const file = art.file;
-  if (!file) return;
+  if (!file || (art.kind === 'font' && art.reference)) return;
   if (!crypto.subtle) throw Error(tr('图片上传需要 HTTPS 安全环境。'));
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
   if (signal.aborted) return;
@@ -168,6 +181,11 @@ async function upload(art: Artwork, csrf: string, signal: AbortSignal) {
     !data.reference.startsWith('event:')
   )
     throw new Error(tr('图片上传响应异常，请重试。'));
+  if (art.kind === 'font') {
+    // Keep the local preview until save/reset, never use the signed upload URL in CSS.
+    art.reference = data.reference;
+    return;
+  }
   clearArt(art);
   art.reference = data.reference;
   art.url = data.url;
@@ -204,6 +222,7 @@ export function useEventDraft() {
     clearArt(settings.banner);
     clearArt(settings.teaser);
     clearArt(settings.logo);
+    clearArt(settings.font);
     for (const row of settings.tracks.values()) {
       clearArt(row.audio);
       clearArt(row.cover);
@@ -234,6 +253,10 @@ export function useEventDraft() {
     return campaign || placement || titleSlots
       ? JSON.stringify({
           ...campaign,
+          font:
+            campaign && settings.font.reference
+              ? { scope: settings.fontScope, reference: settings.font.reference }
+              : undefined,
           ...(omitCss && { css: undefined }),
           titlePlacement: placement,
           titleSlots,
@@ -266,6 +289,7 @@ export function useEventDraft() {
     const images = [
       settings.banner,
       settings.logo,
+      ...(settings.campaign ? [settings.font] : []),
       ...(settings.mode !== 'open' && settings.policy.revealAt ? [settings.teaser] : []),
       ...selectedTracks(settings).flatMap((t) => [t.audio, t.cover]),
     ];

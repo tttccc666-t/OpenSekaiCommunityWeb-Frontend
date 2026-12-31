@@ -19,7 +19,7 @@ import UiButton from '../../components/UiButton.vue';
 import CampaignStory from '../community/CampaignStory.vue';
 import EventBanner from '../community/EventBanner.vue';
 
-const props = defineProps<AssistantContext & { target: Target }>();
+const props = defineProps<AssistantContext & { target: Target; customFont?: string }>();
 const active = defineModel<ReviewTarget | undefined>('active');
 const reviewer = defineModel<ReviewTarget | undefined>('reviewer');
 const open = computed({
@@ -30,10 +30,18 @@ const open = computed({
 });
 const orb = ref<InstanceType<typeof AiOrb>>();
 const noticeId = useId();
-const isArt = props.target === 'art';
+const isTeaser = props.target === 'teaser';
+const isArt = props.target === 'art' || isTeaser;
 const kind = ref<Task>(props.target === 'art' ? 'banner' : props.target);
 const task = computed(() => tasks[kind.value]);
-const briefs = reactive({ banner: '', title: '', summary: '', campaign: '', stylesheet: '' });
+const briefs = reactive({
+  teaser: '',
+  banner: '',
+  title: '',
+  summary: '',
+  campaign: '',
+  stylesheet: '',
+});
 const blocked = computed(
   () => props.locked || (!!reviewer.value && reviewer.value !== props.target),
 );
@@ -41,6 +49,9 @@ const showOriginal = ref(false);
 const labels = {
   get summary() {
     return tr('Gemini · 活动简介');
+  },
+  get teaser() {
+    return tr('Nano Banana · 预告头图');
   },
   get art() {
     return tr('Nano Banana · 活动头图和标题图');
@@ -101,7 +112,16 @@ watch(
   invalidate,
 );
 // Don't replace a newer manual edit with a proposal from an earlier draft.
-if (isArt) watch([() => props.draft.banner.url, () => props.draft.logo.url], invalidate);
+if (isTeaser)
+  watch(
+    [
+      () => props.draft.teaser.url,
+      () => props.draft.policy.teaserTitle,
+      () => props.draft.policy.revealAt,
+    ],
+    invalidate,
+  );
+else if (isArt) watch([() => props.draft.banner.url, () => props.draft.logo.url], invalidate);
 if (props.target === 'campaign')
   watch(
     () => props.draft.campaign,
@@ -164,7 +184,8 @@ function accept() {
     if (next.kind === 'stylesheet' && props.draft.campaign)
       props.draft.campaign.css = next.design.css;
     else props.draft.campaign = next.design;
-  } else stageArt(next.kind === 'banner' ? props.draft.banner : props.draft.logo, next.file);
+  } else if (next.kind === 'teaser') stageArt(props.draft.teaser, next.file);
+  else stageArt(next.kind === 'banner' ? props.draft.banner : props.draft.logo, next.file);
   reset();
   orb.value?.collapse();
   status.value = tr('已应用到草稿，保存后发布。');
@@ -191,15 +212,22 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
   <AiOrb
     ref="orb"
     v-model:open="open"
-    :placement="target === 'art' ? 'image' : target === 'summary' ? 'text' : 'row'"
+    :placement="isArt ? 'image' : target === 'summary' ? 'text' : 'row'"
     :label="labels[target]"
     :disabled="blocked"
     :ready="!!proposal"
     :pending="!!pending"
     :failed="!!problem"
   >
+    <EventBanner
+      v-if="isTeaser"
+      compact
+      preview
+      :campaign-title="draft.policy.teaserTitle"
+      :banner-url="artwork?.url ?? draft.teaser.url"
+    />
     <CampaignStory
-      v-if="isArt && draft.campaign && previewTitle"
+      v-else-if="isArt && draft.campaign && previewTitle"
       class="artwork-stage"
       :design="draft.campaign"
       :title="title"
@@ -233,7 +261,7 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
             ><AppIcon name="sparkles" :size="19" />{{ isArt ? 'Nano Banana' : 'Gemini' }}</strong
           >
           <div
-            v-if="isArt && !selected"
+            v-if="target === 'art' && !selected"
             class="art-modes"
             role="group"
             :aria-label="tr('生成图片类型')"
@@ -262,6 +290,7 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
               {{ tr('只改 CSS') }}
             </button>
           </div>
+          <span v-else-if="isTeaser">{{ tr('预告头图') }}</span>
           <span v-else-if="kind === 'stylesheet'">{{ tr('宣传页样式表') }}</span>
           <span v-else>{{
             kind === 'campaign'
@@ -307,6 +336,8 @@ function choose(next: 'banner' | 'title' | 'campaign' | 'stylesheet') {
             >
               <CampaignStory
                 :design="proposal.design"
+                :custom-font="customFont"
+                :font-scope="draft.fontScope"
                 :title="title"
                 :starts-at="startsAt"
                 :ends-at="endsAt"

@@ -39,6 +39,17 @@ export const tasks = {
       return tr('描述想要的配色、排版或手机样式');
     },
   },
+  teaser: {
+    get generate() {
+      return tr('生成预告头图');
+    },
+    get apply() {
+      return tr('使用预告头图');
+    },
+    get prompt() {
+      return tr('只描述预告氛围，不要写入未公布的曲名或主题');
+    },
+  },
   banner: {
     get generate() {
       return tr('生成头图');
@@ -63,7 +74,7 @@ export const tasks = {
   },
 } as const;
 export type Task = keyof typeof tasks;
-export type Target = 'summary' | 'art' | 'campaign';
+export type Target = 'summary' | 'art' | 'teaser' | 'campaign';
 export type ReviewTarget = Target | 'patch';
 export type AssistantContext = {
   draft: EventDraft;
@@ -77,7 +88,7 @@ export type AssistantContext = {
 export type Proposal =
   | { kind: 'summary'; text: string }
   | { kind: 'campaign' | 'stylesheet'; design: EventDesign; warning: string }
-  | { kind: 'banner' | 'title'; file: File; url: string; warning: string };
+  | { kind: 'banner' | 'title' | 'teaser'; file: File; url: string; warning: string };
 
 // Older image models render the requested white lettering on a green matte.
 // Require a green background around the edges before touching the foreground.
@@ -104,7 +115,7 @@ export function unmatte(pixels: Uint8ClampedArray, width: number, height: number
   return true;
 }
 async function imageDraft(
-  kind: 'banner' | 'title',
+  kind: 'banner' | 'title' | 'teaser',
   response: Record<string, unknown>,
   signal: AbortSignal,
 ): Promise<Proposal> {
@@ -171,10 +182,15 @@ export async function generate(
   signal: AbortSignal,
 ): Promise<Proposal> {
   if (!csrf) throw new Error(tr('请重新登录管理员账号。'));
+  if (kind === 'teaser') {
+    title = draft.policy.teaserTitle.trim() || tr('活动预告');
+    summary = '';
+  }
   if (!title.trim()) throw new Error(tr('请先填写活动标题。'));
-  if (draft.mode === 'theme' && !draft.theme.trim())
+  if (kind !== 'teaser' && draft.mode === 'theme' && !draft.theme.trim())
     throw new Error(tr('请填写创作主题，方便设计活动。'));
-  if (draft.mode === 'limited' && !draft.songs.trim()) throw new Error(tr('请先填写指定曲目。'));
+  if (kind !== 'teaser' && draft.mode === 'limited' && !draft.songs.trim())
+    throw new Error(tr('请先填写指定曲目。'));
   if (kind === 'stylesheet' && !draft.campaign) throw new Error(tr('请先创建活动宣传页。'));
   const data = await postJson<Record<string, unknown>>(
     '/web-api/content-admin.php',
@@ -185,9 +201,9 @@ export async function generate(
       csrf,
       requestId: requestKey(),
       title,
-      mode: draft.mode,
-      theme: draft.mode === 'theme' ? draft.theme : '',
-      songs: draft.mode === 'limited' ? draft.songs : '',
+      mode: kind === 'teaser' ? 'open' : draft.mode,
+      theme: kind !== 'teaser' && draft.mode === 'theme' ? draft.theme : '',
+      songs: kind !== 'teaser' && draft.mode === 'limited' ? draft.songs : '',
       summary,
       brief,
     },
@@ -217,7 +233,7 @@ export async function generate(
     )
       return { kind, text: data.text };
     const warning = typeof data.warning === 'string' ? data.warning : '';
-    if (kind === 'campaign' && isEventDesign(data.design))
+    if (kind === 'campaign' && isEventDesign(data.design) && !data.design.font)
       return { kind, design: data.design, warning };
     if (
       kind === 'stylesheet' &&
@@ -226,7 +242,8 @@ export async function generate(
       parseCampaignCss(data.css).count
     )
       return { kind, design: { ...draft.campaign, css: data.css }, warning };
-    if (kind === 'title' || kind === 'banner') return imageDraft(kind, data, signal);
+    if (kind === 'title' || kind === 'banner' || kind === 'teaser')
+      return imageDraft(kind, data, signal);
   }
   throw new Error(tr('生成内容不完整，原稿已保留。'));
 }

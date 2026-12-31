@@ -7,6 +7,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
 import {
+  festival,
   getSavedCatalogQuery,
   rememberFilters,
   saveCatalogQuery,
@@ -27,7 +28,14 @@ import { useDailyArt } from './useDailyArt';
 import SmartSearch from './SmartSearch.vue';
 import type { FilterKey } from './filterChips';
 
+import { festivalAt } from '../../lib/festival';
+
 const route = useRoute();
+const greetingYear = computed(() => {
+  if (!festival.value) return '';
+  const { day } = festivalAt();
+  return Number(day.slice(0, 4)) + Number(day.endsWith('-12-31'));
+});
 const { artwork, cardUrl, artworkFailed, imageError } = useDailyArt();
 const router = useRouter();
 const { session } = useAccount();
@@ -129,7 +137,10 @@ watch(
 
 <template>
   <div class="catalog-page">
-    <header class="page-heading" :class="{ 'daily-cover': !artworkFailed }">
+    <header
+      class="page-heading"
+      :class="{ 'daily-cover': !artworkFailed || festival, 'holiday-cover': festival }"
+    >
       <template v-if="!artworkFailed">
         <img
           v-if="artwork"
@@ -141,6 +152,10 @@ watch(
           @error="imageError"
         />
       </template>
+      <div v-if="festival" class="plaza-wish">
+        <span>{{ greetingYear }}</span>
+        {{ tr('新年快乐') }}
+      </div>
       <h1>{{ tr('谱面广场') }}</h1>
       <CatalogSearch
         v-model="filter.q"

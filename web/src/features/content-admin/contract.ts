@@ -159,6 +159,7 @@ export function parseContentPage(
             !validRef(item.profile.titleImageRef, 'title') ||
             !text(item.profile.rulesMarkdown, 12000) ||
             !isEventProfile(item.profile) ||
+            (item.profile.fontUrl && !item.profile.campaign?.font?.reference) ||
             item.profile.tracks?.some(
               (row) =>
                 ('audioUrl' in row &&

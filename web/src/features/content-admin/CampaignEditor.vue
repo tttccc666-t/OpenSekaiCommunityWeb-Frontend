@@ -18,6 +18,8 @@ import {
   type PageStyle,
 } from '../community/eventDesign';
 import type { AssistantContext, ReviewTarget } from './eventGeneration';
+import { chooseArt, clearArt } from './eventDraft';
+import { useEventFont } from '../community/useEventFont';
 import EventAssistant from './EventAssistant.vue';
 import CampaignPatch from './CampaignPatch.vue';
 import CampaignCssEditor from './CampaignCssEditor.vue';
@@ -25,6 +27,10 @@ const props = defineProps<AssistantContext>();
 const active = defineModel<ReviewTarget | undefined>('active');
 const reviewer = defineModel<ReviewTarget | undefined>('reviewer');
 const design = computed(() => props.draft.campaign);
+const fontPicker = ref<HTMLInputElement>();
+const { family: customFont, failed: fontFailed } = useEventFont(() =>
+  design.value ? props.draft.font.file || props.draft.font.url : undefined,
+);
 const removed = ref<EventDesign>();
 const pagePreview = ref(false);
 const previewPhone = ref(false);
@@ -131,6 +137,7 @@ const section = (i: number) => design.value!.sections[i - 1]!;
       v-model:active="active"
       v-model:reviewer="reviewer"
       target="campaign"
+      :custom-font="customFont"
     >
       <div class="design-bar">
         <h3>{{ tr('活动宣传页') }}</h3>
@@ -149,6 +156,64 @@ const section = (i: number) => design.value!.sections[i - 1]!;
       }}
     </p>
     <template v-if="design">
+      <section class="font-editor">
+        <div class="design-bar">
+          <strong>{{ tr('自定义字体') }}</strong>
+          <input
+            type="file"
+            ref="fontPicker"
+            hidden
+            accept=".woff2,.woff,.ttf,.otf"
+            :disabled="locked"
+            @change="chooseArt(draft.font, $event.currentTarget as HTMLInputElement)"
+          />
+          <UiButton
+            type="button"
+            class="btn btn-outline btn-sm"
+            :disabled="locked"
+            @click="fontPicker?.click()"
+          >
+            <AppIcon name="upload" :size="16" /> {{ draft.font.url ? tr('替换') : tr('上传字体') }}
+          </UiButton>
+          <UiButton
+            type="button"
+            class="btn btn-ghost btn-sm"
+            v-if="draft.font.url"
+            :disabled="locked"
+            @click="clearArt(draft.font)"
+          >
+            {{ tr('移除') }}
+          </UiButton>
+        </div>
+        <small class="content-muted"
+          >WOFF2 / WOFF / TTF / OTF · ≤ 12 MiB · {{ tr('请使用有网页嵌入授权的字体。') }}</small
+        >
+        <p v-if="draft.font.error || fontFailed" class="content-error" role="alert">
+          {{ draft.font.error || tr('字体无法预览，已回退到默认字体。') }}
+        </p>
+        <template v-if="draft.font.url">
+          <div class="font-controls">
+            <label
+              >{{ tr('应用范围') }}
+              <UiSelect
+                v-model="draft.fontScope"
+                :label="tr('应用范围')"
+                :disabled="locked"
+                :options="{ title: tr('仅标题与宣传语'), page: tr('整个活动页') }"
+              />
+            </label>
+            <div>
+              <small class="content-muted">{{ draft.font.file?.name || tr('已保存至云端') }}</small>
+              <p class="font-example" :style="{ fontFamily: customFont }">
+                {{ title || tr('活动标题') }} · Aa 123
+              </p>
+            </div>
+          </div>
+          <small class="content-muted"
+            >CSS · <code>font-family: var(--event-font), sans-serif;</code></small
+          >
+        </template>
+      </section>
       <label
         >{{ tr('首屏宣传语')
         }}<UiField
@@ -397,6 +462,8 @@ const section = (i: number) => design.value!.sections[i - 1]!;
             :editable-title="!picking"
             @move-title="draft.titlePlacement = $event"
             :design="previewDesign"
+            :custom-font="customFont"
+            :font-scope="draft.fontScope"
             :title="title"
             :starts-at="startsAt"
             :ends-at="endsAt"
@@ -451,6 +518,31 @@ const section = (i: number) => design.value!.sections[i - 1]!;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+.font-editor {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.font-editor .design-bar strong {
+  margin-inline-end: auto;
+}
+.font-controls {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+}
+.font-example {
+  font-size: 1.35rem;
+  line-height: 1.4;
+}
+@container designer (min-width:510px) {
+  .font-controls {
+    grid-template-columns: minmax(155px, 2fr) minmax(0, 3fr);
+  }
 }
 .design-bar h3 {
   font-size: 1.125rem;

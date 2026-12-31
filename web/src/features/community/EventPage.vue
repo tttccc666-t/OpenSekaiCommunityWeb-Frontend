@@ -12,6 +12,7 @@ import CommunityState from './CommunityState.vue';
 import SafeMarkdown from './SafeMarkdown.vue';
 import ContentTranslation from '../assistant/ContentTranslation.vue';
 import EventParticipation from '../event-actions/EventParticipation.vue';
+import { useEventFont } from './useEventFont';
 import CampaignStory from './CampaignStory.vue';
 import { isEventDesign, legible } from './eventDesign';
 import EventTitleMark from './EventTitleMark.vue';
@@ -31,6 +32,9 @@ const design = computed(() => {
   const d = event.value?.profile?.campaign;
   return isEventDesign(d) ? d : undefined;
 });
+const { family: customFont } = useEventFont(() =>
+  design.value?.font ? event.value?.profile?.fontUrl : undefined,
+);
 // Continue dark chapter palettes through the working controls. Light posters
 // resolve into the night surface so the fixed metadata stays readable.
 const eventPalette = computed(() => {
@@ -254,12 +258,18 @@ watch(
     <article
       v-if="event"
       class="event-special"
-      :class="{ designed: !!design }"
-      :style="eventPalette"
+      :class="{
+        designed: !!design,
+        'event-font-page': customFont && design?.font?.scope === 'page',
+        'event-font-title': customFont && design?.font?.scope === 'title',
+      }"
+      :style="[eventPalette, { '--event-font': customFont }]"
     >
       <CampaignStory
         v-if="design"
         :design="design"
+        :custom-font="customFont"
+        :font-scope="design.font?.scope"
         :title-slots="titleSlots"
         :title="event.title"
         :starts-at="event.startsAt"
@@ -511,6 +521,10 @@ watch(
 </template>
 
 <style scoped>
+.event-font-page,
+.event-font-title :deep(:is(h1, h2, h3, h4)) {
+  font-family: var(--event-font), system-ui, sans-serif;
+}
 .event-status {
   padding: calc(84px + env(safe-area-inset-top)) 16px 0;
 }

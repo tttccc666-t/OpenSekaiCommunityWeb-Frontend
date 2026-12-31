@@ -9,7 +9,6 @@ import EventAssistant from './EventAssistant.vue';
 import CampaignEditor from './CampaignEditor.vue';
 import type { AssistantContext, ReviewTarget } from './eventGeneration';
 import EventPolicyFields from './EventPolicyFields.vue';
-import EventBanner from '../community/EventBanner.vue';
 import { surfaceStyle } from '../../lib/preferences';
 import GlisseControl from '../glass/GlisseControl.vue';
 import UiField from '../../components/UiField.vue';
@@ -292,11 +291,11 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
           <small class="content-muted">{{
             tr('公布前使用预告头图，留空显示默认图。公布后自动切换到活动头图。')
           }}</small>
-          <EventBanner
-            compact
-            preview
-            :campaign-title="draft.policy.teaserTitle"
-            :banner-url="art.url"
+          <EventAssistant
+            v-bind="props"
+            v-model:active="active"
+            v-model:reviewer="reviewer"
+            target="teaser"
           />
         </template>
       </template>

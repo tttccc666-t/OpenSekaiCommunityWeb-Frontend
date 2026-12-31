@@ -1,5 +1,6 @@
 import { ref, watch } from 'vue';
 import { accentTokens, glassEdges, parseAccent } from './accent';
+import type { Festival } from './festival';
 
 export type Theme = 'system' | 'light' | 'dark' | 'game';
 export type SurfaceStyle = 'standard' | 'glass';
@@ -96,6 +97,9 @@ export const theme = ref<Theme>(
   ),
 );
 export const graphite = ref(boolean(initial.graphite, false));
+export const celebrate = ref(boolean(initial.celebrate, true));
+// The presentation is transient, never write a seasonal accent over user choices.
+export const festival = ref<Festival>('');
 export const accentColor = ref(parseAccent(initial.accentColor));
 export const resolvedTheme = ref<Exclude<Theme, 'system'>>('light');
 export const skipFiller = ref(
@@ -181,16 +185,18 @@ function apply() {
   if (lastPalette !== undefined && resolvedTheme.value !== selected) syncThemePaint();
   resolvedTheme.value = selected;
   const muted = selected === 'dark' && graphite.value;
-  const palette = selected + surfaceStyle.value + accentColor.value + muted;
+  const palette = selected + surfaceStyle.value + accentColor.value + muted + festival.value;
   if (palette !== lastPalette) {
     const style = document.documentElement.style;
-    const tokens = accentTokens(accentColor.value, selected !== 'light');
+    const tokens = accentTokens(festival.value ? '' : accentColor.value, selected !== 'light');
     for (const [key, value] of Object.entries(tokens)) {
       if (value) style.setProperty(key, value);
       else style.removeProperty(key);
     }
     const edges =
-      surfaceStyle.value === 'glass' ? glassEdges(selected, accentColor.value, muted) : null;
+      surfaceStyle.value === 'glass'
+        ? glassEdges(selected, accentColor.value, muted, !!festival.value)
+        : null;
     if (edges) {
       style.setProperty('--glass-edge-top', edges.top);
       style.setProperty('--glass-edge-bottom', edges.bottom);
@@ -202,13 +208,20 @@ function apply() {
     if (browserTint)
       browserTint.content =
         edges?.top ||
-        (muted ? '#101216' : accentColor.value) ||
+        (festival.value
+          ? selected === 'light'
+            ? '#fff5ec'
+            : '#160c11'
+          : muted
+            ? '#101216'
+            : accentColor.value) ||
         (selected === 'light' ? '#6b4fc8' : selected === 'game' ? '#302d4b' : '#100f1c');
     lastPalette = palette;
   }
   const appearance = {
     theme: `ojsk-${selected}`,
     darkTone: muted ? 'graphite' : 'classic',
+    festival: festival.value,
     surface: surfaceStyle.value,
     glassQuality: glassQuality.value,
     motion: motion.value,
@@ -246,6 +259,7 @@ function persist(): void {
   const value = JSON.stringify({
     theme: theme.value,
     graphite: graphite.value,
+    celebrate: celebrate.value,
     accentColor: accentColor.value,
     skipFiller: skipFiller.value,
     surfaceStyle: surfaceStyle.value,
@@ -306,6 +320,7 @@ export function resetPreferences(): void {
   resetting = true;
   theme.value = 'system';
   graphite.value = false;
+  celebrate.value = true;
   accentColor.value = '';
   skipFiller.value = true;
   surfaceStyle.value = 'standard';
@@ -328,6 +343,7 @@ watch(
   [
     theme,
     graphite,
+    celebrate,
     accentColor,
     skipFiller,
     surfaceStyle,
@@ -349,6 +365,7 @@ watch(
   },
   { flush: 'sync' },
 );
+watch(festival, apply, { flush: 'sync' });
 apply();
 system?.addEventListener('change', apply);
 // Verify persistence before saying that preferences have been saved.

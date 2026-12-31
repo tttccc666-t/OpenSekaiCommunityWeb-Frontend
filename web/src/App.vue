@@ -8,6 +8,7 @@ import AppIcon from './components/AppIcon.vue';
 import PublicAvatar from './components/PublicAvatar.vue';
 import SelectMenu from './components/SelectMenu.vue';
 import WelcomeTour from './features/tour/WelcomeTour.vue';
+import FestivalLayer from './features/festival/FestivalLayer.vue';
 import { active, more, navigationGroups, tabletQuery } from './lib/navigation';
 import TabletRail from './components/TabletRail.vue';
 import { surfaceStyle, theme } from './lib/preferences';
@@ -339,6 +340,7 @@ const groups = computed(() =>
   <SelectMenu />
   <GameTapEffect v-if="!campaign && theme === 'game'" />
   <WelcomeTour v-if="!campaign" />
+  <FestivalLayer :navigation-open="opened" />
 </template>
 <style>
 html:has(.event-site) {

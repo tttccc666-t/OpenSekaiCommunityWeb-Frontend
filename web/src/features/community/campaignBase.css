@@ -350,3 +350,9 @@ button {
     }
   }
 }
+
+/* The variable is set by the host after the browser validates the attached font. */
+.poster.font-page :is(.hero, .section, .campaign-dates),
+.poster.font-title :is(.wordmark, .tagline, .heading) {
+  font-family: var(--event-font), var(--font);
+}

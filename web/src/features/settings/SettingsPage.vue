@@ -22,6 +22,7 @@ import { startTour } from '../tour/tour';
 import {
   theme,
   graphite,
+  celebrate,
   skipFiller,
   surfaceStyle,
   glassQuality,
@@ -423,6 +424,27 @@ function reset() {
             v-else
             id="graphite"
             v-model="graphite"
+            class="toggle toggle-primary"
+            type="checkbox"
+            role="switch"
+          />
+        </label>
+        <label class="preference-row graphite-control" for="celebrate">
+          <span>
+            <b>{{ tr('新年主题') }}</b>
+            <small>{{ tr('元旦、春节自动换色，每天首次进入谱面广场时送上拜年彩蛋。') }}</small>
+          </span>
+          <GlisseControl
+            v-if="glass"
+            id="celebrate"
+            v-model="celebrate"
+            kind="switch"
+            :label="tr('新年主题')"
+          />
+          <input
+            v-else
+            id="celebrate"
+            v-model="celebrate"
             class="toggle toggle-primary"
             type="checkbox"
             role="switch"

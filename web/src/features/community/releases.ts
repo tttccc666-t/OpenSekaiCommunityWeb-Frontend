@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 
-export const releaseId = '2026-12-31-feel';
+export const releaseId = '2026-12-31-new-year';
 const key = 'ojsk.updates.seen';
 function seen() {
   try {

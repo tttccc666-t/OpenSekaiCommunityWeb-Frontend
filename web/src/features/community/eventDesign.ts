@@ -15,7 +15,28 @@ export interface CampaignSection {
   paddingBlock: number;
   style: PageStyle;
 }
+export type EventFont = { scope: 'title' | 'page'; reference?: string };
+export function eventFontRef(v: unknown): v is string {
+  return (
+    typeof v === 'string' && /^event:[1-9][0-9]{0,15}\/font-[a-f0-9]{32}\.(woff2?|ttf|otf)$/.test(v)
+  );
+}
+export function eventFontUrl(v: unknown): v is string {
+  return (
+    typeof v === 'string' &&
+    /^\/web-api\/chart-media\.php\?event=[1-9][0-9]{0,15}&kind=font&v=[a-f0-9]{24}$/.test(v)
+  );
+}
+export function isEventFont(v: unknown): v is EventFont {
+  return (
+    object(v) &&
+    (v.scope === 'title' || v.scope === 'page') &&
+    Object.keys(v).every((k) => k === 'scope' || k === 'reference') &&
+    (!Object.hasOwn(v, 'reference') || eventFontRef(v.reference))
+  );
+}
 export interface EventDesign {
+  font?: EventFont;
   css?: string;
   tagline: string;
   hero: PageStyle;
@@ -50,7 +71,9 @@ function validStyle(v: unknown) {
 export function isEventDesign(v: unknown): v is EventDesign {
   return (
     object(v) &&
-    Object.keys(v).length === (Object.hasOwn(v, 'css') ? 9 : 8) &&
+    Object.keys(v).length ===
+      8 + Number(Object.hasOwn(v, 'css')) + Number(Object.hasOwn(v, 'font')) &&
+    (!Object.hasOwn(v, 'font') || isEventFont(v.font)) &&
     (!Object.hasOwn(v, 'css') || (typeof v.css === 'string' && !parseCampaignCss(v.css).error)) &&
     text(v.tagline, 50) &&
     color(v.accentColor) &&

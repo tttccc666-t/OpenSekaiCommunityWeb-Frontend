@@ -16,6 +16,8 @@ import { legible, pageStyle, type EventDesign } from './eventDesign';
 import { dateText } from './query';
 const props = defineProps<{
   design: EventDesign;
+  customFont?: string;
+  fontScope?: 'title' | 'page';
   title: string;
   bannerUrl?: string;
   titleImageUrl?: string;
@@ -99,6 +101,7 @@ function scrollStory() {
     ref="poster"
     class="campaign"
     :style="{
+      '--event-font': customFont,
       '--accent': design.accentColor,
       '--cta-text': legible(design.accentColor, '#07142a'),
       '--corner': design.borderRadius + 'px',
@@ -108,7 +111,14 @@ function scrollStory() {
     }"
   >
     <Teleport v-if="root" :to="root">
-      <div class="poster" :class="[design.motion, { preview, 'hero-only': heroOnly }]">
+      <div
+        class="poster"
+        :class="[
+          design.motion,
+          customFont && 'font-' + (fontScope ?? 'title'),
+          { preview, 'hero-only': heroOnly },
+        ]"
+      >
         <header class="campaign-stage hero" :style="pageStyle(design.hero)">
           <div class="campaign-art">
             <img
