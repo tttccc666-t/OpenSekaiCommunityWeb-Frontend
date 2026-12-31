@@ -9,6 +9,7 @@ defineProps<{
   action: string;
   hint: string;
   disabled?: boolean;
+  required?: boolean;
   limit: number;
   describedBy?: string;
 }>();
@@ -124,7 +125,8 @@ watch(message, resize, { flush: 'post' });
           rows="1"
           :maxlength="limit"
           :placeholder="hint"
-          :aria-label="action + tr('的补充要求（可选）')"
+          :aria-label="required ? hint : action + tr('的补充要求（可选）')"
+          :aria-required="required || undefined"
           :disabled="disabled"
           @focus="schedule"
           @blur="schedule"
@@ -133,7 +135,7 @@ watch(message, resize, { flush: 'post' });
           type="button"
           @pointerdown="docked && $event.preventDefault()"
           class="composer-run"
-          :disabled="disabled"
+          :disabled="disabled || (required && !message.trim())"
           :aria-label="action"
           :aria-describedby="describedBy"
           :title="action"

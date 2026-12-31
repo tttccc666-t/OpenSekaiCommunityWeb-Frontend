@@ -7,6 +7,7 @@ import {
   tasks,
   type AssistantContext,
   type Target,
+  type ReviewTarget,
   type Proposal,
   type Task,
 } from './eventGeneration';
@@ -19,8 +20,8 @@ import CampaignStory from '../community/CampaignStory.vue';
 import EventBanner from '../community/EventBanner.vue';
 
 const props = defineProps<AssistantContext & { target: Target }>();
-const active = defineModel<Target | undefined>('active');
-const reviewer = defineModel<Target | undefined>('reviewer');
+const active = defineModel<ReviewTarget | undefined>('active');
+const reviewer = defineModel<ReviewTarget | undefined>('reviewer');
 const open = computed({
   get: () => active.value === props.target,
   set: (v: boolean) => {

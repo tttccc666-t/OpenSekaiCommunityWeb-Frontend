@@ -37,6 +37,8 @@ export const iconPaths: Record<string, string> = {
   volume: 'M11 4 6 8H3v8h3l5 4V4Z M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14',
   waveform: 'M2 10v4 M6 6v12 M10 3v18 M14 8v8 M18 5v14 M22 10v4',
   'volume-off': 'M11 4 6 8H3v8h3l5 4V4Z m5 5 6 6 M16 15l6-6',
+  translate:
+    'M2 5h12 M8 2v3 M11.5 5c-1 5-4.4 9.1-9 11.5 M4.5 8c1.1 2.6 3.3 5.1 6.3 6.8 M12 21l5-12 5 12 M13.8 17h6.4',
   sparkles: 'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z M20 2v4 M18 4h4',
   grid: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   music:

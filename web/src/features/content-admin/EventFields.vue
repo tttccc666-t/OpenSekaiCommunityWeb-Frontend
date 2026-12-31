@@ -7,8 +7,9 @@ import { chapterSlots, modeLabels, type TitleSlot } from '../community/eventProf
 import TitlePlacementEditor from './TitlePlacementEditor.vue';
 import EventAssistant from './EventAssistant.vue';
 import CampaignEditor from './CampaignEditor.vue';
-import type { AssistantContext, Target } from './eventGeneration';
+import type { AssistantContext, ReviewTarget } from './eventGeneration';
 import EventPolicyFields from './EventPolicyFields.vue';
+import EventBanner from '../community/EventBanner.vue';
 import { surfaceStyle } from '../../lib/preferences';
 import GlisseControl from '../glass/GlisseControl.vue';
 import UiField from '../../components/UiField.vue';
@@ -17,8 +18,8 @@ import SafeMarkdown from '../community/SafeMarkdown.vue';
 const props = defineProps<AssistantContext>();
 const emit = defineEmits<{ 'update:summary': [value: string]; reviewing: [value: boolean] }>();
 const preview = ref(false);
-const active = ref<Target>();
-const reviewer = ref<Target>();
+const active = ref<ReviewTarget>();
+const reviewer = ref<ReviewTarget>();
 const summaryId = useId();
 const titleTargets = computed<{ id: TitleSlot; label: string }[]>(() => [
   {
@@ -245,46 +246,61 @@ function updateUrl(art: EventDraft['banner'], event: Event) {
       v-if="draft.logo.url && draft.titleSlots.includes('hero')"
       v-model="draft.titlePlacement"
     />
-    <template v-for="art in [props.draft.banner, props.draft.logo]" :key="art.kind">
-      <div class="image-slot">
-        <label v-if="!art.file && !art.reference.startsWith('event:')"
-          >{{ art.label }}
-          <input
-            type="url"
-            class="input"
-            :value="art.reference"
-            maxlength="2048"
-            :placeholder="tr('https://… 或选择图片')"
-            @input="updateUrl(art, $event)"
-          />
-        </label>
-        <div v-else class="image-ready">
-          <b>{{ art.label }}</b
-          ><span>{{ art.file?.name || tr('已保存至云端') }}</span>
+    <template v-for="art in [draft.banner, draft.logo, draft.teaser]" :key="art.kind">
+      <template v-if="art.kind === 'teaser'">
+        <slot />
+        <EventPolicyFields :draft="draft" :locked="locked" :ends-at="endsAt" />
+      </template>
+      <template v-if="art.kind !== 'teaser' || (draft.mode !== 'open' && draft.policy.revealAt)">
+        <div class="image-slot">
+          <label v-if="!art.file && !art.reference.startsWith('event:')"
+            >{{ art.label }}
+            <input
+              type="url"
+              class="input"
+              :value="art.reference"
+              maxlength="2048"
+              :placeholder="tr('https://… 或选择图片')"
+              @input="updateUrl(art, $event)"
+            />
+          </label>
+          <div v-else class="image-ready">
+            <b>{{ art.label }}</b
+            ><span>{{ art.file?.name || tr('已保存至云端') }}</span>
+          </div>
+          <label class="pick-file">
+            <AppIcon name="upload" :size="16" />{{ art.url ? tr('替换') : tr('选图') }}
+            <input
+              type="file"
+              class="sr-only"
+              :aria-label="tr('选择') + art.label"
+              accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+              @change="select(art, $event)"
+            />
+          </label>
+          <button
+            v-if="art.url"
+            type="button"
+            :aria-label="tr('移除') + art.label"
+            @click="clearArt(art)"
+          >
+            <AppIcon name="close" :size="18" />
+          </button>
         </div>
-        <label class="pick-file">
-          <AppIcon name="upload" :size="16" />{{ art.url ? tr('替换') : tr('选图') }}
-          <input
-            type="file"
-            class="sr-only"
-            :aria-label="tr('选择') + art.label"
-            accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
-            @change="select(art, $event)"
+        <p v-if="art.error" class="content-error" role="alert">{{ art.error }}</p>
+        <template v-if="art.kind === 'teaser'">
+          <small class="content-muted">{{
+            tr('公布前使用预告头图，留空显示默认图。公布后自动切换到活动头图。')
+          }}</small>
+          <EventBanner
+            compact
+            preview
+            :campaign-title="draft.policy.teaserTitle"
+            :banner-url="art.url"
           />
-        </label>
-        <button
-          v-if="art.url"
-          type="button"
-          :aria-label="tr('移除') + art.label"
-          @click="clearArt(art)"
-        >
-          <AppIcon name="close" :size="18" />
-        </button>
-      </div>
-      <p v-if="art.error" class="content-error" role="alert">{{ art.error }}</p>
+        </template>
+      </template>
     </template>
-    <slot />
-    <EventPolicyFields :draft="draft" :locked="locked" :ends-at="endsAt" />
     <CampaignEditor v-bind="props" v-model:active="active" v-model:reviewer="reviewer" />
     <label
       >{{ tr('活动规则（可选）') }}

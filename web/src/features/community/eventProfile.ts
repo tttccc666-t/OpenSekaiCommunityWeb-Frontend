@@ -80,6 +80,7 @@ export type EventProfile = {
   songs: string[];
   tracks?: EventTrack[];
   bannerUrl: string;
+  teaserBannerUrl?: string;
   titleImageUrl: string;
   rulesMarkdown?: string;
   campaign?: EventDesign;
@@ -102,6 +103,9 @@ export function isEventProfile(value: unknown, concealed = false): value is Even
   const p = value as Record<string, unknown>;
   return (
     eventMode(p.mode) &&
+    (p.teaserBannerUrl === undefined ||
+      p.teaserBannerUrl === '' ||
+      eventImage(p.teaserBannerUrl)) &&
     (!concealed ||
       (p.theme === '' &&
         p.bannerUrl === '' &&

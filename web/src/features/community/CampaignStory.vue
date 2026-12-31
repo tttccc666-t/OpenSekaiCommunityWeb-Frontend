@@ -27,6 +27,7 @@ const props = defineProps<{
   endsAt: string;
   action?: string;
   preview?: boolean;
+  picking?: boolean;
 }>();
 defineEmits<{ activate: []; moveTitle: [value: TitlePlacement] }>();
 const logoError = ref(false);
@@ -147,7 +148,7 @@ function scrollStory() {
               v-if="action"
               class="campaign-join join"
               type="button"
-              :disabled="preview"
+              :disabled="preview && !picking"
               @click="$emit('activate')"
             >
               {{ action }}<AppIcon name="right" :size="24" />

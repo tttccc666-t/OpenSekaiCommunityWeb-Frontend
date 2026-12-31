@@ -130,9 +130,12 @@ export const previewSpeed = ref(
 import { ratingTraits } from '../features/rating/traits';
 const queryOptions: Record<string, readonly string[]> = {
   zone: ['all', 'quality', 'beginner', 'abstract'],
-  sort: ['new', 'hot', 'level_asc', 'level_desc'],
+  sort: ['new', 'hot', 'level_asc', 'level_desc', 'rating'],
   difficulty_mode: ['none', 'type', 'level', 'estimate'],
   trait: ratingTraits,
+  exclude_trait: ratingTraits,
+  level_type: ['easy', 'normal', 'hard', 'expert', 'master', 'append'],
+  level_plus: ['1'],
   difficulty: ['easy', 'normal', 'hard', 'expert', 'master', 'append'],
 };
 

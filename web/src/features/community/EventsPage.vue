@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { watch } from 'vue';
 import { tr } from '../../i18n';
 
 import { vGlassPanel } from '../glass/glassPanel';
 
 import EventBanner from './EventBanner.vue';
+import { eventInstant } from './eventPolicy';
 import { modeLabels, type EventMode } from './eventProfile';
 import AppIcon from '../../components/AppIcon.vue';
 import ArtistPagination from '../artists/ArtistPagination.vue';
@@ -12,6 +14,33 @@ import CommunityState from './CommunityState.vue';
 import { dateText, phaseLabel } from './query';
 import { useCommunityList } from './useCommunityList';
 const { filter, content, page, pages, refresh, apply, go } = useCommunityList('events');
+
+// One timer per list, derived from server time. Never expose unreleased artwork
+// locally: at the boundary, ask the server for a new public projection.
+watch(content.result, (result, _, cleanup) => {
+  let delay = Infinity;
+  for (const item of result?.items ?? []) {
+    if (!item.concealed || !item.serverTime || !item.policy?.revealAt) continue;
+    const left = eventInstant(item.policy.revealAt) - item.serverTime * 1000;
+    if (left > 0) delay = Math.min(delay, left);
+  }
+  if (!Number.isFinite(delay)) return;
+  const due = Date.now() + delay;
+  let timer: number | undefined;
+  function schedule() {
+    window.clearTimeout(timer);
+    if (document.hidden || content.pending.value) return;
+    const remaining = due - Date.now();
+    if (remaining <= 0) void refresh();
+    else timer = window.setTimeout(schedule, Math.min(remaining, 2147483647));
+  }
+  schedule();
+  document.addEventListener('visibilitychange', schedule);
+  cleanup(() => {
+    window.clearTimeout(timer);
+    document.removeEventListener('visibilitychange', schedule);
+  });
+});
 function chooseMode(mode?: EventMode) {
   filter.value = { ...filter.value, mode };
   apply();
@@ -62,7 +91,7 @@ function chooseMode(mode?: EventMode) {
           >
             <EventBanner
               compact
-              :banner-url="item.profile?.bannerUrl"
+              :banner-url="item.concealed ? item.profile?.teaserBannerUrl : item.profile?.bannerUrl"
               :title-image-url="item.profile?.titleImageUrl"
             />
           </RouterLink>

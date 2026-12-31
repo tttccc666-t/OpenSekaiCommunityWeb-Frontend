@@ -22,10 +22,28 @@ import { defaultFilter, type CatalogFilter } from './types';
 import { parseFilter, filterQuery, pageFromQuery } from './query';
 import { initialCatalogQuery, mergeCatalogQuery, rememberedCatalogQuery } from './preferenceQuery';
 import { useCatalog } from './useCatalog';
+import { useAccount } from '../account/useAccount';
+import SmartSearch from './SmartSearch.vue';
+import type { FilterKey } from './filterChips';
 
 const route = useRoute();
 const artworkFailed = ref(false);
 const router = useRouter();
+const { session } = useAccount();
+const member = computed(() => session.value?.user?.id);
+const smart = ref(false);
+const smartButton = ref<HTMLButtonElement>();
+watch([member, () => route.fullPath], () => (smart.value = false));
+function closeSmart() {
+  smart.value = false;
+  smartButton.value?.focus({ preventScroll: true });
+}
+function applySmart(next: CatalogFilter) {
+  smart.value = false;
+  filter.value = next;
+  navigate(next);
+  void nextTick(() => document.getElementById('catalog-title')?.focus());
+}
 const initialQuery = initialCatalogQuery(
   route.query,
   rememberFilters.value,
@@ -74,7 +92,7 @@ function go(target: number) {
   if (Number.isInteger(target) && target >= 1 && target <= totalPages.value)
     navigate(applied.value, target);
 }
-function removeFilter(key: 'q' | 'zone' | 'difficulty_mode' | 'sort' | 'trait') {
+function removeFilter(key: FilterKey) {
   navigate({ ...applied.value, [key]: defaultFilter[key] });
 }
 let restoreOnEntry = initialQuery !== route.query;
@@ -131,6 +149,17 @@ watch(
         @submit="apply"
       />
       <div class="catalog-heading-actions">
+        <button
+          v-if="member"
+          ref="smartButton"
+          class="smart-trigger"
+          type="button"
+          :aria-expanded="smart"
+          :aria-controls="smart ? 'smart-search' : undefined"
+          @click="smart = !smart"
+        >
+          <AppIcon name="sparkles" :size="18" /> {{ tr('智能搜谱') }}
+        </button>
         <UiLink
           class="btn btn-ghost"
           href="/web-api/feed.php"
@@ -143,17 +172,20 @@ watch(
         >
       </div>
     </header>
+    <SmartSearch v-if="member && smart" :seed="filter.q" @close="closeSmart" @apply="applySmart" />
     <RecommendationShelf :applied="applied" />
     <section class="catalog" aria-labelledby="catalog-title">
       <div class="catalog-topline">
         <div class="section-heading">
-          <h2 id="catalog-title">
+          <h2 id="catalog-title" tabindex="-1">
             <AppIcon name="grid" />{{
               applied.sort === 'new'
                 ? tr('最新谱面')
                 : applied.sort === 'hot'
                   ? tr('热门谱面')
-                  : tr('按定数排序')
+                  : applied.sort === 'rating'
+                    ? tr('评分优先')
+                    : tr('按定数排序')
             }}
           </h2>
           <span v-if="catalog.result.value" class="result-count"
@@ -275,6 +307,43 @@ watch(
 }
 .catalog-heading-actions .btn {
   border-radius: 10px;
+}
+.catalog-heading-actions {
+  flex-wrap: wrap;
+}
+.smart-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--color-primary);
+  background: var(--color-secondary);
+  border: 1px solid transparent;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.daily-cover .smart-trigger {
+  color: white;
+  background: rgb(11 10 36 / 58%);
+  border-color: #ffffff4d;
+}
+.smart-trigger:hover,
+.smart-trigger[aria-expanded='true'] {
+  border-color: currentColor;
+}
+#catalog-title {
+  scroll-margin-top: 100px;
+}
+@media (width<700px) {
+  .smart-trigger {
+    min-height: 38px;
+    padding: 0 9px;
+    font-size: 0.825rem;
+  }
 }
 @media (min-width: 1200px) {
   .catalog-page .page-heading h1 {

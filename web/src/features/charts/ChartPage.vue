@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ContentTranslation from '../assistant/ContentTranslation.vue';
 import { tr } from '../../i18n';
 
 import { vGlassPanel } from '../glass/glassPanel';
@@ -261,11 +262,19 @@ watch(
             class="chart-detail-description"
             aria-labelledby="chart-description-title"
           >
-            <h2 id="chart-description-title"><AppIcon name="music" />{{ tr('谱面介绍') }}</h2>
-            <p v-if="detail.collaborationLabel" class="chart-collaboration-label">
-              {{ detail.collaborationLabel }}
-            </p>
-            <p v-if="description" class="chart-description-text">{{ description }}</p>
+            <ContentTranslation :id="chart.id" resource="chart" :source="detail.description">
+              <template #heading
+                ><h2 id="chart-description-title">
+                  <AppIcon name="music" />{{ tr('谱面介绍') }}
+                </h2> </template
+              ><template #before
+                ><p v-if="detail.collaborationLabel" class="chart-collaboration-label">
+                  {{ detail.collaborationLabel }}
+                </p></template
+              >
+
+              <p v-if="description" class="chart-description-text">{{ description }}</p>
+            </ContentTranslation>
             <div v-if="chart.tags.length" class="chart-detail-tags">
               <RouterLink
                 v-for="tag in chart.tags"

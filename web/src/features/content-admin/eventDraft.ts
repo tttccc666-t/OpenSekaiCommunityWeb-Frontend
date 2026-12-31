@@ -13,12 +13,13 @@ import {
 } from '../community/eventProfile';
 import type { EventItem } from './contract';
 
-type MediaKind = 'banner' | 'title' | 'audio' | 'cover';
+type MediaKind = 'banner' | 'title' | 'audio' | 'cover' | 'teaser';
 function artwork(kind: MediaKind, reference = '', url = '') {
   return {
     kind,
     label: {
       banner: tr('活动头图'),
+      teaser: tr('预告头图'),
       title: tr('标题图片'),
       audio: tr('指定音频'),
       cover: tr('曲目封面'),
@@ -34,7 +35,8 @@ export function clearArt(art: Artwork) {
   if (art.file && art.url.startsWith('blob:')) URL.revokeObjectURL(art.url);
   Object.assign(art, artwork(art.kind));
 }
-export function validRef(value: unknown, kind: MediaKind) {
+export function validRef(value: unknown, kind: MediaKind): boolean {
+  if (kind === 'teaser') return validRef(value, 'banner');
   if (kind === 'audio' || kind === 'cover') {
     const ext = kind === 'audio' ? 'mp3|ogg|wav' : 'jpg|png';
     return (
@@ -113,6 +115,8 @@ function eventDraft(item?: EventItem) {
     tracks,
     hadTracks: !!p?.tracks?.length,
     hadPolicy: !!item?.policy,
+    hadTeaser: !!p?.teaserBannerRef,
+    teaser: artwork('teaser', p?.teaserBannerRef ?? p?.teaserBannerUrl, p?.teaserBannerUrl),
     policy: {
       revealAt: item?.policy?.revealAt.replace(' ', 'T') ?? '',
       teaserTitle: item?.policy?.teaserTitle ?? '',
@@ -143,7 +147,7 @@ async function upload(art: Artwork, csrf: string, signal: AbortSignal) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
   if (signal.aborted) return;
   const data = await requestJson<{ reference: string; url: string }>(
-    '/web-api/profile.php?event_media=' + art.kind,
+    '/web-api/profile.php?event_media=' + (art.kind === 'teaser' ? 'banner' : art.kind),
     {
       method: 'POST',
       body: file,
@@ -198,6 +202,7 @@ export function useEventDraft() {
     controller?.abort();
     controller = undefined;
     clearArt(settings.banner);
+    clearArt(settings.teaser);
     clearArt(settings.logo);
     for (const row of settings.tracks.values()) {
       clearArt(row.audio);
@@ -261,6 +266,7 @@ export function useEventDraft() {
     const images = [
       settings.banner,
       settings.logo,
+      ...(settings.mode !== 'open' && settings.policy.revealAt ? [settings.teaser] : []),
       ...selectedTracks(settings).flatMap((t) => [t.audio, t.cover]),
     ];
     if (images.some((art) => !validRef(art.reference, art.kind))) {
@@ -318,6 +324,9 @@ export function useEventDraft() {
             ...s.policy,
             revealAt: s.mode === 'open' ? '' : s.policy.revealAt,
             teaserTitle: s.mode === 'open' || !s.policy.revealAt ? '' : s.policy.teaserTitle.trim(),
+            ...(s.mode !== 'open' && s.policy.revealAt && (s.hadTeaser || s.teaser.reference)
+              ? { teaserBannerUrl: s.teaser.reference }
+              : {}),
             entryLimit: Number(s.policy.entryLimit),
           }
         : {}),

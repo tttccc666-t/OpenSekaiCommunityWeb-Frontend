@@ -187,7 +187,8 @@ const router = createRouter({
       document.getElementById('event-content')
     )
       return { el: '#event-content', top: 10 };
-    if (to.hash === '#catalog-search') return { el: '#catalog-search', top: 100 };
+    if (to.hash === '#catalog-search' && document.getElementById('catalog-search'))
+      return { el: '#catalog-search', top: 100 };
     if (/^#[a-z][\w-]*$/i.test(to.hash) && document.getElementById(to.hash.slice(1)))
       return { el: to.hash, top: 96 };
     return saved ?? (to.path !== from.path ? { top: 0 } : undefined);

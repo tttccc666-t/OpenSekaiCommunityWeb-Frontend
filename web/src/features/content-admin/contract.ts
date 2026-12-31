@@ -44,6 +44,7 @@ export type EventItem = BaseItem & {
   policy?: EventPolicy;
   profile?: EventProfile & {
     bannerRef: string;
+    teaserBannerRef?: string;
     titleImageRef: string;
     tracks?: (EventTrack & { audioRef?: string; coverRef?: string })[];
   };
@@ -153,6 +154,8 @@ export function parseContentPage(
         (item.profile !== undefined &&
           (!object(item.profile) ||
             !validRef(item.profile.bannerRef, 'banner') ||
+            (item.profile.teaserBannerRef !== undefined &&
+              !validRef(item.profile.teaserBannerRef, 'banner')) ||
             !validRef(item.profile.titleImageRef, 'title') ||
             !text(item.profile.rulesMarkdown, 12000) ||
             !isEventProfile(item.profile) ||

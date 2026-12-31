@@ -60,10 +60,13 @@ export interface CatalogPage {
 }
 export interface CatalogFilter {
   q: string;
-  sort: 'new' | 'hot' | 'level_asc' | 'level_desc';
+  sort: 'new' | 'hot' | 'level_asc' | 'level_desc' | 'rating';
   zone: Zone | 'all';
   difficulty_mode: 'none' | 'type' | 'level' | 'estimate';
   trait: string;
+  exclude_trait: string;
+  level_type: Difficulty | '';
+  level_plus: boolean;
   difficulty: Difficulty;
   level_min: number;
   level_max: number;
@@ -74,6 +77,9 @@ export const defaultFilter: CatalogFilter = {
   zone: 'all',
   difficulty_mode: 'none',
   trait: '',
+  exclude_trait: '',
+  level_type: '',
+  level_plus: false,
   difficulty: 'expert',
   level_min: 1,
   level_max: 40,

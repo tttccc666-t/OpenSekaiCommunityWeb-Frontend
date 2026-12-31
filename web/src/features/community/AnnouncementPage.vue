@@ -7,6 +7,7 @@ import { useRoute } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
 import CommunityState from './CommunityState.vue';
 import SafeMarkdown from './SafeMarkdown.vue';
+import ContentTranslation from '../assistant/ContentTranslation.vue';
 import { dateText, detailId } from './query';
 import { useCommunity } from './useCommunity';
 const route = useRoute();
@@ -33,18 +34,28 @@ watch(() => route.query.id, refresh, { immediate: true });
     @retry="refresh"
   >
     <article v-if="announcement" v-glass-panel class="community-panel announcement-detail">
-      <header class="community-detail-heading">
-        <h1>{{ announcement.title }}</h1>
-        <div class="community-meta">
-          <span>{{ announcement.author.username }}</span
-          ><time :datetime="announcement.createdAt.replace(' ', 'T')"
-            >{{ tr('发布于') }} {{ dateText(announcement.createdAt, true) }}</time
-          ><span v-if="announcement.updatedAt && announcement.updatedAt !== announcement.createdAt"
-            >{{ tr('更新于') }} {{ dateText(announcement.updatedAt, true) }}</span
-          >
-        </div>
-      </header>
-      <SafeMarkdown :source="announcement.bodyMarkdown" />
+      <ContentTranslation
+        :id="announcement.id"
+        resource="announcement"
+        :source="announcement.bodyMarkdown"
+      >
+        <template #heading
+          ><header class="community-detail-heading">
+            <h1>{{ announcement.title }}</h1>
+            <div class="community-meta">
+              <span>{{ announcement.author.username }}</span
+              ><time :datetime="announcement.createdAt.replace(' ', 'T')"
+                >{{ tr('发布于') }} {{ dateText(announcement.createdAt, true) }}</time
+              ><span
+                v-if="announcement.updatedAt && announcement.updatedAt !== announcement.createdAt"
+                >{{ tr('更新于') }} {{ dateText(announcement.updatedAt, true) }}</span
+              >
+            </div>
+          </header></template
+        >
+
+        <SafeMarkdown :source="announcement.bodyMarkdown" />
+      </ContentTranslation>
     </article>
   </CommunityState>
 </template>

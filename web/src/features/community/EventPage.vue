@@ -10,6 +10,7 @@ import ArtistPagination from '../artists/ArtistPagination.vue';
 import ChartCard from '../catalog/ChartCard.vue';
 import CommunityState from './CommunityState.vue';
 import SafeMarkdown from './SafeMarkdown.vue';
+import ContentTranslation from '../assistant/ContentTranslation.vue';
 import EventParticipation from '../event-actions/EventParticipation.vue';
 import CampaignStory from './CampaignStory.vue';
 import { isEventDesign, legible } from './eventDesign';
@@ -272,7 +273,7 @@ watch(
       <EventBanner
         v-else
         :campaign-title="event.title"
-        :banner-url="event.profile?.bannerUrl"
+        :banner-url="event.concealed ? event.profile?.teaserBannerUrl : event.profile?.bannerUrl"
         :title-image-url="titleSlots.includes('hero') ? event.profile?.titleImageUrl : undefined"
         :title-placement="event.profile?.titlePlacement"
       />
@@ -293,25 +294,38 @@ watch(
           >
             {{ action.text }} <AppIcon name="right" :size="20" />
           </UiButton>
-          <div class="event-facts">
-            <span class="phase" :class="'phase-' + (event.concealed ? 'upcoming' : event.phase)">{{
-              event.concealed ? tr('待公布') : phaseLabel[event.phase]
-            }}</span>
-            <span
-              ><AppIcon :name="mode === 'limited' ? 'music' : 'trophy'" :size="18" />{{
-                modeLabels[mode]
-              }}</span
+          <ContentTranslation
+            :id="event.id"
+            resource="event-summary"
+            :source="event.concealed ? '' : event.summary"
+          >
+            <template #heading
+              ><div class="event-facts">
+                <span
+                  class="phase"
+                  :class="'phase-' + (event.concealed ? 'upcoming' : event.phase)"
+                  >{{ event.concealed ? tr('待公布') : phaseLabel[event.phase] }}</span
+                >
+                <span
+                  ><AppIcon :name="mode === 'limited' ? 'music' : 'trophy'" :size="18" />{{
+                    modeLabels[mode]
+                  }}</span
+                >
+                <span :title="tr('北京时间')"
+                  ><AppIcon name="calendar" :size="18" />{{ dateText(event.startsAt, true) }} —
+                  {{ dateText(event.endsAt, true) }}</span
+                >
+                <span v-if="!sealed && !event.concealed"
+                  ><AppIcon name="users" :size="18" />{{ event.entryCount }}
+                  {{ tr('个公开参赛谱面') }}</span
+                >
+              </div></template
             >
-            <span :title="tr('北京时间')"
-              ><AppIcon name="calendar" :size="18" />{{ dateText(event.startsAt, true) }} —
-              {{ dateText(event.endsAt, true) }}</span
-            >
-            <span v-if="!sealed && !event.concealed"
-              ><AppIcon name="users" :size="18" />{{ event.entryCount }}
-              {{ tr('个公开参赛谱面') }}</span
-            >
-          </div>
-          <p v-if="event.summary" class="event-description">{{ event.summary }}</p>
+
+            <p v-if="event.summary && !event.concealed" class="event-description">
+              {{ event.summary }}
+            </p>
+          </ContentTranslation>
         </header>
         <EventSchedule :event="event" @refresh="refresh" />
         <p class="event-description" v-if="event.concealed">
@@ -373,12 +387,21 @@ watch(
             </form>
           </div>
           <section v-if="active === 'rules'" v-glass-panel class="community-panel event-text">
-            <h2>{{ tr('活动规则') }}</h2>
-            <SafeMarkdown
-              v-if="event.profile?.rulesMarkdown"
-              :source="event.profile.rulesMarkdown"
-            />
-            <p v-else>{{ tr('主办方暂未补充规则，参加前请阅读活动简介。') }}</p>
+            <ContentTranslation
+              :id="event.id"
+              resource="event-rules"
+              :source="event.profile?.rulesMarkdown || ''"
+            >
+              <template #heading
+                ><h2>{{ tr('活动规则') }}</h2></template
+              >
+
+              <SafeMarkdown
+                v-if="event.profile?.rulesMarkdown"
+                :source="event.profile.rulesMarkdown"
+              />
+              <p v-else>{{ tr('主办方暂未补充规则，参加前请阅读活动简介。') }}</p>
+            </ContentTranslation>
             <h3>{{ tr('报名须知') }}</h3>
             <p>
               {{
@@ -639,6 +662,10 @@ watch(
 }
 .phase-upcoming {
   color: #fee6a9;
+}
+.event-overview :deep(.translation-error),
+.event-overview :deep(.translation-result) {
+  grid-column: 1/-1;
 }
 .event-description {
   grid-column: 1/-1;

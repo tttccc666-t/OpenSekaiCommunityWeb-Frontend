@@ -4,17 +4,18 @@ import { tr } from '../../i18n';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
+import { filterChips, type FilterKey } from './filterChips';
 import CatalogAdvancedForm from './CatalogAdvancedForm.vue';
 import GlisseControl from '../glass/GlisseControl.vue';
 import GlisseSurface from '../glass/GlisseSurface.vue';
 import { surfaceStyle } from '../../lib/preferences';
-import { defaultFilter, MAX_CHART_LEVEL, zoneLabels, type CatalogFilter } from './types';
+import { defaultFilter, MAX_CHART_LEVEL, type CatalogFilter } from './types';
 
 const model = defineModel<CatalogFilter>({ required: true });
 const props = defineProps<{ applied: CatalogFilter }>();
 const emit = defineEmits<{
   submit: [];
-  remove: [key: 'q' | 'zone' | 'difficulty_mode' | 'sort' | 'trait'];
+  remove: [key: FilterKey];
   reset: [];
 }>();
 const dialog = ref<HTMLDialogElement>();
@@ -49,47 +50,9 @@ watch(
   },
   { flush: 'sync' },
 );
-const sortLabels: Record<CatalogFilter['sort'], string> = {
-  get new() {
-    return tr('最新发布');
-  },
-  get hot() {
-    return tr('热度优先');
-  },
-  get level_asc() {
-    return tr('定数从低到高');
-  },
-  get level_desc() {
-    return tr('定数从高到低');
-  },
-};
-const chips = computed(() => {
-  const active: { key: 'q' | 'zone' | 'difficulty_mode' | 'sort' | 'trait'; label: string }[] = [];
-  if (props.applied.q) active.push({ key: 'q', label: tr('搜索：{0}', props.applied.q) });
-  if (props.applied.zone !== 'all')
-    active.push({ key: 'zone', label: zoneLabels[props.applied.zone] });
-  if (props.applied.difficulty_mode === 'type')
-    active.push({ key: 'difficulty_mode', label: props.applied.difficulty.toUpperCase() });
-  if (props.applied.trait)
-    active.push({ key: 'trait', label: tr('配置：{0}', tr(props.applied.trait)) });
-  if (props.applied.difficulty_mode === 'level' || props.applied.difficulty_mode === 'estimate')
-    active.push({
-      key: 'difficulty_mode',
-      label: tr(
-        props.applied.difficulty_mode === 'estimate' ? '估计难度 {0}–{1}' : '定数 {0}–{1}',
-        props.applied.level_min,
-        props.applied.level_max,
-      ),
-    });
-  if (props.applied.sort !== 'new')
-    active.push({ key: 'sort', label: sortLabels[props.applied.sort] });
-  return active;
-});
+const chips = computed(() => filterChips(props.applied));
 const advancedCount = computed(
-  () =>
-    Number(props.applied.difficulty_mode !== 'none') +
-    Number(props.applied.sort !== 'new') +
-    Number(!!props.applied.trait),
+  () => chips.value.filter(({ key }) => key !== 'q' && key !== 'zone').length,
 );
 function openDialog(event: MouseEvent) {
   opener = event.target instanceof Element ? event.target.closest<HTMLElement>('button') : null;
@@ -108,6 +71,10 @@ async function restoreFocus() {
   if (!unmounting && opener?.isConnected) opener.focus({ preventScroll: true });
 }
 function applyAdvanced() {
+  if (advanced.value.trait && advanced.value.trait === advanced.value.exclude_trait) {
+    validation.value = tr('不能同时选择和排除同一配置。');
+    return;
+  }
   if (
     (advanced.value.difficulty_mode === 'level' || advanced.value.difficulty_mode === 'estimate') &&
     (!Number.isInteger(advanced.value.level_min) ||

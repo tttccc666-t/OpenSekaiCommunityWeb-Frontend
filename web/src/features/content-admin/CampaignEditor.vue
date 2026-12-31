@@ -17,17 +17,28 @@ import {
   type EventDesign,
   type PageStyle,
 } from '../community/eventDesign';
-import type { AssistantContext, Target } from './eventGeneration';
+import type { AssistantContext, ReviewTarget } from './eventGeneration';
 import EventAssistant from './EventAssistant.vue';
+import CampaignPatch from './CampaignPatch.vue';
 import CampaignCssEditor from './CampaignCssEditor.vue';
 const props = defineProps<AssistantContext>();
-const active = defineModel<Target | undefined>('active');
-const reviewer = defineModel<Target | undefined>('reviewer');
+const active = defineModel<ReviewTarget | undefined>('active');
+const reviewer = defineModel<ReviewTarget | undefined>('reviewer');
 const design = computed(() => props.draft.campaign);
 const removed = ref<EventDesign>();
 const pagePreview = ref(false);
 const previewPhone = ref(false);
 const baseline = ref(false);
+const patcher = ref<InstanceType<typeof CampaignPatch>>();
+const sample = ref<HTMLElement>();
+const candidate = ref<string>();
+const picking = computed(() => active.value === 'patch');
+watch(picking, (v) => {
+  if (v) baseline.value = false;
+});
+watch(pagePreview, (show) => {
+  if (!show && picking.value) active.value = undefined;
+});
 watch(
   () => design.value?.css,
   () => {
@@ -35,7 +46,11 @@ watch(
   },
 );
 const previewDesign = computed(() =>
-  design.value && baseline.value ? { ...design.value, css: undefined } : design.value,
+  design.value && picking.value && candidate.value
+    ? { ...design.value, css: candidate.value }
+    : design.value && baseline.value
+      ? { ...design.value, css: undefined }
+      : design.value,
 );
 function verse(style: PageStyle): CampaignSection {
   return { layout: 'verse', heading: '', body: '', style: { ...style }, paddingBlock: 68 };
@@ -332,6 +347,7 @@ const section = (i: number) => design.value!.sections[i - 1]!;
         <UiButton
           type="button"
           class="btn btn-outline"
+          :disabled="reviewer === 'patch'"
           :aria-expanded="pagePreview"
           @click="pagePreview = !pagePreview"
           ><AppIcon name="eye" :size="16" />{{
@@ -345,15 +361,31 @@ const section = (i: number) => design.value!.sections[i - 1]!;
             tr('模拟手机宽度')
           }}</label
         >
-        <label v-if="design?.css" class="narrow">
+        <label v-if="design?.css && !picking" class="narrow">
           <UiCheckbox class="checkbox" v-model="baseline" :label="tr('对照基础样式')" />{{
             tr('对照基础样式')
           }}
         </label>
       </div>
+      <CampaignPatch
+        v-if="design && pagePreview"
+        ref="patcher"
+        v-bind="props"
+        :sample="sample"
+        v-model:active="active"
+        v-model:reviewer="reviewer"
+        v-model:candidate="candidate"
+        v-model:phone="previewPhone"
+      />
       <div class="studio">
         <CampaignCssEditor v-if="design" v-model="design.css" />
-        <div v-if="pagePreview" class="sample" :class="{ phone: previewPhone }">
+        <div
+          v-if="pagePreview"
+          ref="sample"
+          @click.capture="patcher?.pick($event)"
+          class="sample"
+          :class="{ phone: previewPhone, picking }"
+        >
           <CampaignStory
             v-if="previewDesign"
             :title-slots="draft.titleSlots"
@@ -361,7 +393,8 @@ const section = (i: number) => design.value!.sections[i - 1]!;
             :banner-url="draft.banner.url"
             :title-image-url="draft.logo.url"
             :title-placement="draft.titlePlacement"
-            editable-title
+            :picking="picking"
+            :editable-title="!picking"
             @move-title="draft.titlePlacement = $event"
             :design="previewDesign"
             :title="title"
@@ -498,6 +531,10 @@ const section = (i: number) => design.value!.sections[i - 1]!;
 }
 .sample.phone {
   max-width: 390px;
+}
+.designer .studio .sample.picking {
+  max-height: min(58dvh, 640px);
+  overflow-y: auto;
 }
 .designer .narrow {
   display: flex;

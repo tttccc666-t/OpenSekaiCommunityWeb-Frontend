@@ -64,6 +64,7 @@ export const tasks = {
 } as const;
 export type Task = keyof typeof tasks;
 export type Target = 'summary' | 'art' | 'campaign';
+export type ReviewTarget = Target | 'patch';
 export type AssistantContext = {
   draft: EventDraft;
   csrf?: string;
