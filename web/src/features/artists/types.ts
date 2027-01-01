@@ -1,3 +1,4 @@
+import type { Medal } from '../achievements/shelf';
 import type { CatalogPage } from '../catalog/types';
 
 export interface PublicArtist {
@@ -8,6 +9,7 @@ export interface PublicArtist {
   avatarUrl: string;
   bannerUrl: string;
   bio: string;
+  achievements?: Medal[];
   verificationType: string;
   verificationDescription: string;
   chartCount: number;

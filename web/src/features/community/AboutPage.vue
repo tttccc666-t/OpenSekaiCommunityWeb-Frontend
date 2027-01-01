@@ -165,16 +165,25 @@ const resources = [
       <div>
         <p class="webmaster-label">{{ tr('站长') }}</p>
         <h2 id="webmaster-title">Fsun_God</h2>
-        <p class="webmaster-description">{{ tr('在哔哩哔哩找到站长。') }}</p>
       </div>
-      <UiLink
-        class="btn btn-outline webmaster-link"
-        href="https://space.bilibili.com/3546658117781564"
-        target="_blank"
-        rel="noopener noreferrer"
-        referrerpolicy="no-referrer"
-        >{{ tr('哔哩哔哩主页') }}<AppIcon name="external" :size="16"
-      /></UiLink>
+      <div class="webmaster-links">
+        <UiLink
+          class="btn btn-outline webmaster-link"
+          href="https://space.bilibili.com/3546658117781564"
+          target="_blank"
+          rel="noopener noreferrer"
+          referrerpolicy="no-referrer"
+          >{{ tr('哔哩哔哩主页') }}<AppIcon name="external" :size="16"
+        /></UiLink>
+        <UiLink
+          class="btn btn-outline webmaster-link"
+          href="https://xn--i2r.cc/"
+          target="_blank"
+          rel="noopener noreferrer"
+          referrerpolicy="no-referrer"
+          >{{ tr('博客页') }} · 喵.cc<AppIcon name="external" :size="16"
+        /></UiLink>
+      </div>
     </aside>
   </div>
   <section aria-labelledby="resources-heading">
@@ -343,13 +352,14 @@ const resources = [
   font-size: 1.5rem;
   overflow-wrap: anywhere;
 }
-.webmaster-description {
-  margin: 8px 0 0;
-  font-size: 0.8125rem;
-  color: color-mix(in srgb, var(--color-base-content) 72%, transparent);
+.webmaster-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  max-width: 100%;
 }
 .webmaster-link {
-  margin-top: auto;
   max-width: 100%;
   white-space: normal;
 }
@@ -415,7 +425,7 @@ const resources = [
     align-items: center;
     gap: 16px;
   }
-  .webmaster-link {
+  .webmaster-links {
     grid-column: 1 / -1;
     width: fit-content;
     margin-top: 0;

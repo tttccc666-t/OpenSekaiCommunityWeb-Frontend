@@ -1,0 +1,21 @@
+[data-medal='blue'] {
+  --medal-color: #2076c9;
+}
+[data-medal='violet'] {
+  --medal-color: #914dca;
+}
+[data-medal='amber'] {
+  --medal-color: #ed9200;
+}
+[data-medal='coral'] {
+  --medal-color: #db4f6a;
+}
+[data-medal='teal'] {
+  --medal-color: #0b9282;
+}
+[data-medal='locked'] {
+  --medal-color: var(--text-muted);
+}
+[data-medal] {
+  --medal-tint: color-mix(in srgb, var(--medal-color) 11%, var(--color-base-100));
+}

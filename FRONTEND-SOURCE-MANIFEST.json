@@ -205,8 +205,8 @@
     },
     {
       "path": "web/src/features/account/AccountPage.vue",
-      "bytes": 8983,
-      "sha256": "e9c746f0cc3403af2903ab2a61e79a83732297672115da41e81f555ddddb3392"
+      "bytes": 9110,
+      "sha256": "b198dea99c9157f733f1bbe780240c3508da5b8049012a0ae68a421727bd8dd6"
     },
     {
       "path": "web/src/features/account/LoginPage.vue",
@@ -247,6 +247,26 @@
       "path": "web/src/features/account/useAccount.ts",
       "bytes": 9403,
       "sha256": "a0c07cb0eda27685b9a5e7833a2c57ea8f272661c9ed1d7b87acf821e672d710"
+    },
+    {
+      "path": "web/src/features/achievements/AchievementShelf.vue",
+      "bytes": 15093,
+      "sha256": "567f1aaf75e2d1b21775e99239bbc7971316bb6061dceb72ebe4b47915c3d4ea"
+    },
+    {
+      "path": "web/src/features/achievements/AchievementTicket.vue",
+      "bytes": 2725,
+      "sha256": "e20def28f2a64ba82bb35de44150379f2fc43afdf05755d86c79c75c97fc86b0"
+    },
+    {
+      "path": "web/src/features/achievements/medals.css",
+      "bytes": 416,
+      "sha256": "69943119ed52ea28b64a550333e7d321ee39b9e7446175b8ce944590c97c33c0"
+    },
+    {
+      "path": "web/src/features/achievements/shelf.ts",
+      "bytes": 3744,
+      "sha256": "eb758eb93a0d9b7870b71e125eaeacb4fefc3ba128bf335d2f55a1ea3fd41575"
     },
     {
       "path": "web/src/features/admin/AdminPage.vue",
@@ -380,8 +400,8 @@
     },
     {
       "path": "web/src/features/artists/ArtistPage.vue",
-      "bytes": 14687,
-      "sha256": "9d9ec7098da80ee2099fdb49e9ea9b63943cb35c073821e0a33c92c6b01ce2e9"
+      "bytes": 15317,
+      "sha256": "b1fe160717f53761967f68c2a7e28195aa18132485ca0acef8a45e9a7e070cfe"
     },
     {
       "path": "web/src/features/artists/ArtistPagination.vue",
@@ -400,8 +420,8 @@
     },
     {
       "path": "web/src/features/artists/contract.ts",
-      "bytes": 2445,
-      "sha256": "484e4ecf13ad4c7a0fe908913333d6a6f5c814ad03212a8c397eb7d40d30ce1f"
+      "bytes": 2565,
+      "sha256": "dcd6d5ab54fbde055300d70523e3aeaf88d61fbeb62f46c970174c170464630b"
     },
     {
       "path": "web/src/features/artists/query.ts",
@@ -410,8 +430,8 @@
     },
     {
       "path": "web/src/features/artists/types.ts",
-      "bytes": 799,
-      "sha256": "04d5410e31b3f0b49e9c8ecf03b987501521c888958f6177f97c9b319061455c"
+      "bytes": 877,
+      "sha256": "adf99dc5ecfe3a786d95a98868acc4c864e4feef017c6390dc5d7d61d1192e66"
     },
     {
       "path": "web/src/features/artists/useArtists.ts",
@@ -800,8 +820,8 @@
     },
     {
       "path": "web/src/features/community/AboutPage.vue",
-      "bytes": 11267,
-      "sha256": "d26dcc2bbdcd7c540a7e69873684b49b068fed2c84602ff8697f9a914cf0cc7c"
+      "bytes": 11492,
+      "sha256": "50d5b085120cdddb1a605f4afa7e9b2876893f389e72ca5353d288941e7d81ea"
     },
     {
       "path": "web/src/features/community/AboutTabs.vue",
@@ -3110,78 +3130,78 @@
     },
     {
       "path": "web/src/i18n/locales/de.ts",
-      "bytes": 95510,
-      "sha256": "a7d5a1c618d245027d99280d87289fb6cdb8c0baf372bb7df46c82d3671a5a44"
+      "bytes": 96830,
+      "sha256": "619c27a3467fed2d938fa47da731e718aa79823fa131c4b0b260b3603967ebfb"
     },
     {
       "path": "web/src/i18n/locales/el.ts",
-      "bytes": 165681,
-      "sha256": "9391d8f2c7fc431439d013ea9c2eee376cf81c4ee1ac86f3cdbc51895dfc50ce"
+      "bytes": 167828,
+      "sha256": "37efe179ed33bd8a7517731082b490c0de5cc91a8750c34532cb557f14457168"
     },
     {
       "path": "web/src/i18n/locales/en.ts",
-      "bytes": 76118,
-      "sha256": "a10ed9d1d1789b743972995938a6910fec3d60135612606d0b08e76fdc890086"
+      "bytes": 77298,
+      "sha256": "cdb53bfac7fad538a21fdaafb9316199fcabf18486f949ebc1906bd835cb1fb1"
     },
     {
       "path": "web/src/i18n/locales/es.ts",
-      "bytes": 93419,
-      "sha256": "078e8ebcabbd8b81f6f4c6fc425cd42459915fcb0a917cc58951401a56a77ebb"
+      "bytes": 94687,
+      "sha256": "6a1dc71baedb62aec2f2dc63ee058a5fc7741510a5b6b3560478402372e24e94"
     },
     {
       "path": "web/src/i18n/locales/fr.ts",
-      "bytes": 95466,
-      "sha256": "cbe20a333867b5644b76bbbafcdf19f2922ecaf037d5550117d13bce9d84687f"
+      "bytes": 96855,
+      "sha256": "c1d6a007bd9859b31b31336b4d09e58588c695a3ef3b779e6f2ec2aff1da32e3"
     },
     {
       "path": "web/src/i18n/locales/id.ts",
-      "bytes": 83290,
-      "sha256": "7d4296d68d17b7c746c9356b4489474e3053b1bc488cbe3eb6753984572475f9"
+      "bytes": 84518,
+      "sha256": "204a0b734b306c784427c051d7f096d526eb353c08cca43a1d9d5cf1fa70f68d"
     },
     {
       "path": "web/src/i18n/locales/it.ts",
-      "bytes": 89520,
-      "sha256": "e9dec4a73deb4dd323e2206437ca57caa943736506bb71d2116d7c11fe9b3f7a"
+      "bytes": 90769,
+      "sha256": "84094e027d34c0ae551c4885685b57c3ae992c94feaf394548c98502a2b56128"
     },
     {
       "path": "web/src/i18n/locales/ja.ts",
-      "bytes": 112206,
-      "sha256": "0756a4876f937e4aaa42831ce826cbe4c849006c764d203a03537ab635a9e33b"
+      "bytes": 113708,
+      "sha256": "a90e7c68342ee3f376291737850f71b8cfadbbd11136fbe96e07fcad7b4edbfa"
     },
     {
       "path": "web/src/i18n/locales/ko.ts",
-      "bytes": 99564,
-      "sha256": "34613cc66ed0e7051a3d167893160183ffc57e0c4642e0db1c2036de3a3a8a08"
+      "bytes": 101005,
+      "sha256": "ab7c12352c303c0d71d08d7886355c65859a352b79d99ac18a715b6cffa1ca3a"
     },
     {
       "path": "web/src/i18n/locales/pt.ts",
-      "bytes": 90051,
-      "sha256": "d33c6263847cf2de1e873aab51da22ebbb851c3861f21b030222a6696e64f3fc"
+      "bytes": 91338,
+      "sha256": "f1eb61fa1323144f5576e9151cef213ad7fffbc72b9a9cdc03deebebf20a2deb"
     },
     {
       "path": "web/src/i18n/locales/ru.ts",
-      "bytes": 152453,
-      "sha256": "23edd2b97eb44c048f0ccd8a39937c7241fc2780b2c78787f77901b74263e233"
+      "bytes": 154547,
+      "sha256": "eebec83b758eb8b86a572480d8f81fd5bd1ceec41943622927da11b9069b06c2"
     },
     {
       "path": "web/src/i18n/locales/tr.ts",
-      "bytes": 89804,
-      "sha256": "8e0c1e316e3918fae4777e4a8b8c158ced1748fd305ed402a5e29ceeb69f2e4a"
+      "bytes": 91119,
+      "sha256": "4f3a558f7bbb82cb4550598caad3eab0075a7303aebfa149a5ef9c2bf0287153"
     },
     {
       "path": "web/src/i18n/locales/vi.ts",
-      "bytes": 102039,
-      "sha256": "a78b2b730be1bfa7ef1f90cce46a7d99104c5773ba71bbbcf21b622808a3f162"
+      "bytes": 103554,
+      "sha256": "99f6bd725e8939cb1a508768905042a6e5023b72bab08813dae82ec26e565ca4"
     },
     {
       "path": "web/src/i18n/locales/zhs.ts",
-      "bytes": 76868,
-      "sha256": "5b0a9273bb11f0762b65348769ac353d2bb617d913fd32ed3e0f8bcc261151d9"
+      "bytes": 78053,
+      "sha256": "3f89954877a2262665f325d1c0752a822691a1f0353f7f34a4af38c5c223f10e"
     },
     {
       "path": "web/src/i18n/locales/zht.ts",
-      "bytes": 77334,
-      "sha256": "374512fd25540569e6219ca4eb7a89aaee444b6d618ec88a05fb951513c43960"
+      "bytes": 78510,
+      "sha256": "03621677894f613a1c140641fc5309dc67177b88a8533c140d791f61ec99fa13"
     },
     {
       "path": "web/src/lib/accent.ts",

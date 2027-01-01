@@ -12,6 +12,7 @@ import AppIcon from '../../components/AppIcon.vue';
 import PageArtwork from '../../components/PageArtwork.vue';
 import PublicAvatar from '../../components/PublicAvatar.vue';
 import { useAccount } from './useAccount';
+import AchievementShelf from '../achievements/AchievementShelf.vue';
 import LostBadge from '../catalog/LostBadge.vue';
 import SonolusAccount from '../sonolus/SonolusAccount.vue';
 import { mailboxProblem } from './emailFlow';
@@ -80,7 +81,7 @@ onBeforeUnmount(() => owner.abort());
       <div class="account-identity-copy">
         <h2>{{ user.username }} <PlayerRating :rating="playerRating" /></h2>
         <p class="account-muted">{{ user.email }}</p>
-        <LostBadge :viewer="user.id" />
+        <AchievementShelf v-if="session" :key="user.id" :viewer="user.id" :csrf="session.csrf" />
       </div>
       <span class="account-status-pill"><AppIcon name="check" :size="15" />{{ tr('已登录') }}</span>
     </section>

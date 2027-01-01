@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { banDate } from '../account/staff';
+import AchievementTicket from '../achievements/AchievementTicket.vue';
 import PlayerRating from '../../components/PlayerRating.vue';
 import { tr } from '../../i18n';
 
@@ -159,7 +160,18 @@ watch(
             >
           </div>
         </aside>
-        <p class="artist-profile-bio">{{ artist.bio || tr('这位谱师还没有填写简介。') }}</p>
+        <div>
+          <p class="artist-profile-bio">{{ artist.bio || tr('这位谱师还没有填写简介。') }}</p>
+          <ul
+            v-if="!artist.ban && artist.achievements?.length"
+            class="artist-achievements"
+            :aria-label="tr('成就')"
+          >
+            <li v-for="code in artist.achievements" :key="code">
+              <AchievementTicket :code="code" compact />
+            </li>
+          </ul>
+        </div>
         <div class="artist-profile-bottom">
           <dl class="artist-profile-stats">
             <div>
@@ -303,6 +315,19 @@ watch(
   font-size: 0.75rem;
   color: color-mix(in srgb, var(--color-base-content) 65%, transparent);
   overflow-wrap: anywhere;
+}
+.artist-achievements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+.artist-achievements li {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
 }
 .artist-profile-bio {
   margin: 24px 0;

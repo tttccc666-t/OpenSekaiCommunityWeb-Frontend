@@ -1,3 +1,4 @@
+import { isShowcase } from '../achievements/shelf';
 import { tr } from '../../i18n';
 import { validPlayerRating } from '../sonolus/scores';
 import { parseCatalogPage } from '../catalog/contract';
@@ -18,6 +19,7 @@ export function parsePublicArtist(value: unknown): PublicArtist {
     !object(value) ||
     !integer(value.id, 1) ||
     !integer(value.chartCount) ||
+    ('achievements' in value && !isShowcase(value.achievements)) ||
     ('playerRating' in value && !validPlayerRating(value.playerRating)) ||
     ('ban' in value &&
       (!object(value.ban) ||
