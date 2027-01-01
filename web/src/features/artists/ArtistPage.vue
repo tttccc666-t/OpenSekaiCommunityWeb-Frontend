@@ -287,7 +287,7 @@ watch(
 .artist-profile-identity {
   display: flex;
   align-items: start;
-  gap: 22px;
+  gap: 24px;
   min-width: 0;
 }
 .artist-profile-name {
@@ -305,7 +305,7 @@ watch(
   overflow-wrap: anywhere;
 }
 .artist-profile-bio {
-  margin: 22px 0;
+  margin: 24px 0;
   max-width: 850px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -315,14 +315,14 @@ watch(
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   flex-wrap: wrap;
   border-top: 1px solid var(--color-base-300);
   padding-top: 20px;
 }
 .artist-profile-stats {
   display: flex;
-  gap: 34px;
+  gap: 32px;
   margin: 0;
 }
 .artist-profile-stats > div {
@@ -337,7 +337,7 @@ watch(
 .artist-profile-stats dd {
   margin: 0;
   font-size: 1.375rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
@@ -345,8 +345,8 @@ watch(
   display: flex;
   align-items: end;
   flex-wrap: wrap;
-  gap: 12px;
-  margin: 20px 0 24px;
+  gap: 16px;
+  margin: 16px 0 24px;
 }
 @media (max-width: 560px) {
   .artist-profile-banner + .artist-back {

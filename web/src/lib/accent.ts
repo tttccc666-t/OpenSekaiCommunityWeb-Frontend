@@ -65,8 +65,8 @@ export function glassEdges(
   if (theme === 'game') return { top: '#373451', bottom: '#302D4B' };
   if (festive)
     return theme === 'light'
-      ? { top: '#FFF5EC', bottom: '#FBEEE7' }
-      : { top: '#241017', bottom: '#160C11' };
+      ? { top: '#F6F6F6', bottom: '#EEEEEE' }
+      : { top: '#202020', bottom: '#191919' };
   const tint = parseAccent(accent);
   function blend(base: string) {
     if (!tint) return base;
@@ -84,10 +84,10 @@ export function glassEdges(
     );
   }
   return theme === 'light'
-    ? { top: blend('#F0F2F9'), bottom: blend('#EEF1F7') }
+    ? { top: blend('#F3F3F3'), bottom: blend('#EEEEEE') }
     : graphite
-      ? { top: blend('#13161B'), bottom: blend('#0F1115') }
-      : { top: blend('#1D1F26'), bottom: blend('#181920') };
+      ? { top: blend('#141414'), bottom: blend('#101010') }
+      : { top: blend('#202020'), bottom: blend('#191919') };
 }
 
 function luminance(rgb: number[]) {

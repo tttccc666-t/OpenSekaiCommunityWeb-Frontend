@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { recordUsage } from '../../../lib/toolUsage';
+import { recordUsage, type BatchKey } from '../../../lib/toolUsage';
 import { locale, tr } from '../../../i18n';
 
 import './editor.css';
@@ -860,7 +860,7 @@ function showBatch(tab?: Tab, at = position.value, event?: Automation) {
           : 'pattern'),
   };
 }
-function applyBatch(result: NotePlan | ReturnType<typeof asEditorChart>) {
+function applyBatch(result: NotePlan | ReturnType<typeof asEditorChart>, action: BatchKey) {
   if (!batch.value || chart.value !== batch.value.chart || (editing.value && locked.value)) return;
   if ('selected' in result) {
     const next = result.selected.map((n) => n.id);
@@ -870,6 +870,7 @@ function applyBatch(result: NotePlan | ReturnType<typeof asEditorChart>) {
     stamp.value = stampFor('select');
     preview.value = false;
   } else if (!properties(result)) return;
+  void recordUsage(action);
   batch.value = undefined;
 }
 function reshape(index?: number) {
@@ -883,10 +884,13 @@ function reshape(index?: number) {
           : [];
     if (!output.length) return;
     const drop = new Set(ids.value);
-    edit(
-      [...chart.value.notes.filter((n) => !drop.has(n.id)), ...output],
-      output.map((n) => n.id),
-    );
+    if (
+      edit(
+        [...chart.value.notes.filter((n) => !drop.has(n.id)), ...output],
+        output.map((n) => n.id),
+      )
+    )
+      void recordUsage(index === undefined ? 'join' : 'split');
   } catch (e) {
     report(e);
   }
@@ -1061,7 +1065,7 @@ function download(format: Format) {
   try {
     const filename = title.value.replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
     save(serialize(chart.value, format), filename + '.' + format);
-    void recordUsage('export');
+    void recordUsage(`export-${format}`);
     if (format === 'pjsk.json') saved.value = chart.value;
     exportOpen.value = false;
     report(tr('已生成') + ' ' + filename + '.' + format + tr('，音频需单独保留。'));

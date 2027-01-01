@@ -12,7 +12,7 @@ watch(
   resolvedTheme,
   () => {
     const style = getComputedStyle(document.documentElement);
-    defaultColor.value = parseAccent(style.getPropertyValue('--ui-default-accent')) || '#B694FF';
+    defaultColor.value = parseAccent(style.getPropertyValue('--ui-default-accent')) || '#BEABF7';
   },
   { immediate: true },
 );

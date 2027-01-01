@@ -169,7 +169,7 @@ const recommendationStatus = computed(() =>
 </template>
 <style scoped>
 .recommendations {
-  margin: 0 0 clamp(26px, 2.5vw, 40px);
+  margin: 0 0 32px;
   container: records / inline-size;
 }
 .recommend-heading,
@@ -181,25 +181,24 @@ const recommendationStatus = computed(() =>
   align-items: center;
 }
 .recommend-heading {
-  gap: 12px;
+  gap: 8px;
   margin-bottom: 16px;
   flex-wrap: wrap;
 }
 .recommend-heading h2 {
   margin: 0 auto 0 0;
-  font-size: clamp(1.28rem, 2vw, 1.625rem);
+  font-size: 1.375rem;
   letter-spacing: -0.025em;
   line-height: 1.35;
-  font-weight: 700;
-  gap: 10px;
+  font-weight: 600;
+  gap: 16px;
   overflow-wrap: anywhere;
 }
 .recommend-heading h2 .app-icon {
-  color: var(--color-primary);
-  stroke-width: 2.3;
+  color: currentColor;
 }
 .recommend-actions {
-  gap: 14px;
+  gap: 16px;
   font-size: 0.9375rem;
   margin-inline-start: auto;
   max-width: 100%;
@@ -214,14 +213,14 @@ const recommendationStatus = computed(() =>
   max-width: 100%;
   text-overflow: ellipsis;
   padding: 0 12px;
-  background: var(--color-base-100);
+  background: transparent;
   color: var(--color-base-content);
-  border: 1px solid var(--surface-border);
+  border: none;
   border-radius: 9px;
   cursor: pointer;
 }
 .redraw {
-  gap: 7px;
+  gap: 8px;
   min-height: 40px;
   padding: 0 4px;
   cursor: pointer;
@@ -249,7 +248,7 @@ const recommendationStatus = computed(() =>
   gap: 5px;
 }
 .recommend-grid {
-  --gap: clamp(12px, 1.25vw, 20px);
+  --gap: var(--catalog-gap, 16px);
   display: grid;
   gap: var(--gap);
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -271,21 +270,20 @@ const recommendationStatus = computed(() =>
 }
 @container records (width < 760px) {
   .recommend-grid {
-    --visible: 3.2;
+    --visible: 3;
   }
 }
 @container records (width < 540px) {
   .recommend-grid {
-    --gap: 10px;
-    --visible: 2.17;
+    --visible: 2;
   }
   .recommend-heading {
-    gap: 4px;
-    margin-bottom: 6px;
+    gap: 8px;
+    margin-bottom: 8px;
   }
   .recommend-heading h2 {
     gap: 8px;
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
   }
   .recommend-heading h2 .app-icon {
     width: 20px;
@@ -314,10 +312,12 @@ const recommendationStatus = computed(() =>
     background-color: transparent;
   }
 }
-@container records (width < 340px) {
-  .recommend-grid {
-    --visible: 2;
+@media (max-width: 560px) {
+  .recommendations {
+    margin-bottom: 16px;
   }
+}
+@container records (width < 340px) {
   .recommend-heading h2 .app-icon {
     display: none;
   }

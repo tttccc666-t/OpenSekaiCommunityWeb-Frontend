@@ -96,13 +96,9 @@ const { result: sponsorList, pending: sponsorsPending, error: sponsorsError } = 
 .sponsor-introduction {
   display: flex;
   align-items: center;
-  gap: 30px;
-  margin-bottom: 38px;
-  background: linear-gradient(
-    115deg,
-    color-mix(in srgb, var(--color-primary) 9%, var(--color-base-100)),
-    var(--color-base-100)
-  );
+  gap: 32px;
+  margin-bottom: 32px;
+  background: var(--color-base-100);
 }
 .sponsor-introduction > div {
   flex: 1;

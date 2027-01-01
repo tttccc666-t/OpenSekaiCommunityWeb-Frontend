@@ -357,7 +357,7 @@ watch(
   color: color-mix(in srgb, var(--color-base-content) 92%, transparent);
   font-size: 0.875rem;
   font-weight: 650;
-  margin: -12px 0 clamp(12px, 1.5vw, 22px);
+  margin: -8px 0 16px;
 }
 .chart-detail-back a {
   display: inline-flex;
@@ -371,22 +371,22 @@ watch(
 .record {
   container: record / inline-size;
   --record-muted: color-mix(in srgb, var(--color-base-content) 72%, transparent);
-  --record-gap: clamp(14px, 1.5vw, 22px);
-  --record-inset: clamp(14px, 1.6cqi, 22px);
+  --record-gap: 16px;
+  --record-inset: 24px;
 }
 .record-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(290px, 29%, 370px);
   grid-template-rows: auto auto 1fr;
   gap: var(--record-gap);
-  margin-top: clamp(24px, 2.8cqi, 38px);
+  margin-top: 32px;
   align-items: start;
 }
 .chart-stage,
 .chart-matches,
 .chart-detail-content {
   min-width: 0;
-  border-radius: clamp(16px, 1.6cqi, 22px);
+  border-radius: var(--radius-panel);
   background: var(--color-base-100);
   padding: var(--record-inset);
   box-shadow: var(--surface-shadow);
@@ -398,15 +398,15 @@ watch(
 .chart-detail-content
   > :is(section, p, div):not([data-panel-material])
   + :is(section, p, div):not([data-panel-material]) {
-  margin-top: 20px;
-  padding-top: 18px;
+  margin-top: 16px;
+  padding-top: 16px;
   border-top: 1px solid var(--surface-border);
 }
 .record h2 {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   font-size: clamp(1.05rem, 1.5cqi, 1.24rem);
   line-height: 1.4;
 }
@@ -499,7 +499,7 @@ watch(
   max-height: 600px;
   margin-top: 14px;
   border-radius: 10px;
-  background: #15151c;
+  background: #141414;
 }
 .chart-media-unavailable,
 .chart-error-actions {
@@ -512,6 +512,10 @@ watch(
   margin-bottom: 0;
 }
 @container record (max-width:860px) {
+  .record-layout {
+    --record-inset: 16px;
+    margin-top: 24px;
+  }
   .record-layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;

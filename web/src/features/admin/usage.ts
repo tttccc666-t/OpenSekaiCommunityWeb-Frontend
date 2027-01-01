@@ -1,3 +1,4 @@
+import { validInsights, type CreatorInsights } from './creatorInsights';
 import { toolKeys, type ToolKey } from '../../lib/toolUsage';
 
 interface Totals {
@@ -33,6 +34,7 @@ export interface ToolUsage extends ToolDay, RepeatCounts {
   daily?: ToolDay[];
 }
 export interface Usage {
+  creator?: CreatorInsights;
   summary: Totals &
     Activity &
     RepeatCounts & {
@@ -176,7 +178,8 @@ export function parseUsage(v: unknown, days: number): Usage {
         i.users + i.anonymous <= i.uses,
     ) ||
     v.tools.reduce((sum, t) => sum + t.uses, 0) !== v.summary.uses ||
-    !validBreakdown(v as unknown as Usage)
+    !validBreakdown(v as unknown as Usage) ||
+    (v.creator !== undefined && !validInsights(v.creator, days, v.daily[0]?.day, v.summary.users))
   )
     throw Error('Invalid aggregate');
   return v as unknown as Usage;

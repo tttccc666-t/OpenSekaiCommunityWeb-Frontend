@@ -140,19 +140,6 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
   overflow: hidden;
   background: var(--color-base-300);
   color: var(--color-primary);
-  box-shadow:
-    0 2px 3px #0e173326,
-    0 10px 21px -7px #13184047;
-}
-.chart-cover::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 1px #ffffff66,
-    inset 0 2px 1px #ffffff42;
-  pointer-events: none;
 }
 .chart-cover :deep(img) {
   position: absolute;
@@ -168,42 +155,25 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
   }
 }
 .difficulty-marker {
-  --badge: #dfacff;
   position: absolute;
-  top: 9px;
-  left: 9px;
-  max-width: calc(100% - 18px);
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: #100f1de8;
-  color: color-mix(in srgb, var(--badge) 80%, white);
-  border: 1px solid color-mix(in srgb, var(--badge) 55%, transparent);
-  font-weight: 700;
-  font-size: clamp(0.6875rem, 0.93vw, 0.84rem);
-  padding: 3px 7px;
-  line-height: 1.4;
+  background: rgb(15 15 15 / 81%);
+  color: white;
+  font-weight: 600;
+  font-size: 0.75rem;
+  padding: 4px 8px;
+  line-height: 1.35;
   border-radius: 6px;
-}
-.easy {
-  --badge: #7cebb8;
-}
-.normal {
-  --badge: #83d5ff;
-}
-.hard {
-  --badge: #ffda83;
-}
-.expert {
-  --badge: #ff9196;
-}
-.append {
-  --badge: #f2bcff;
 }
 .record-control {
   position: absolute;
-  right: 9px;
-  bottom: 9px;
+  right: 8px;
+  bottom: 8px;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -214,11 +184,11 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
   width: 40px;
   height: 40px;
   cursor: pointer;
-  border: 1.5px solid #ffffffec;
+  border: none;
   border-radius: 50%;
   background: #fcfcfff0;
-  color: #181932;
-  box-shadow: 0 2px 8px #08081538;
+  color: #181818;
+  box-shadow: 0 1px 4px #0002;
   transition:
     background-color 0.16s,
     transform 0.16s;
@@ -248,10 +218,10 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
 }
 .chart-title {
   display: block;
-  margin: 12px 2px 5px;
+  margin: 8px 0 4px;
   line-height: 1.35;
-  font-weight: 700;
-  font-size: clamp(1rem, 1.3vw, 1.24rem);
+  font-weight: 600;
+  font-size: 1rem;
   letter-spacing: -0.02em;
 }
 .credit,
@@ -263,9 +233,8 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
   min-width: 0;
 }
 .credit {
-  padding: 0 2px;
-  font-size: clamp(0.9rem, 1.1vw, 1rem);
-  color: color-mix(in srgb, var(--color-base-content) 78%, transparent);
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 .author :deep(.public-avatar) {
   flex: none;
@@ -278,8 +247,7 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
 }
 .zone {
   flex: none;
-  padding-left: 8px;
-  border-left: 1px solid var(--surface-border);
+  margin-inline-start: auto;
   font-size: 0.8125rem;
   line-height: 1.2;
 }
@@ -294,7 +262,7 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
 }
 @media (width < 700px) {
   .chart-title {
-    margin: 8px 2px 4px;
+    margin: 8px 0 4px;
   }
   .difficulty-marker {
     top: 7px;
@@ -309,8 +277,11 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
     bottom: 5px;
   }
   .record-play {
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
+  }
+  .chart-title {
+    font-size: 0.9375rem;
   }
   .credit,
   .author {
@@ -318,7 +289,7 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
     font-size: 0.78rem;
   }
   .zone {
-    padding-left: 5px;
+    margin-inline-start: auto;
     font-size: 0.6875rem;
   }
 }

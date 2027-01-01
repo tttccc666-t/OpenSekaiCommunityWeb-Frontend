@@ -17,6 +17,7 @@ import CoauthorPicker from '../../chart-workspace/CoauthorPicker.vue';
 import type { WorkspaceUser } from '../../chart-workspace/contract';
 import { useRouter } from 'vue-router';
 import TurnstileChallenge from '../../account/TurnstileChallenge.vue';
+import { recordUsage } from '../../../lib/toolUsage';
 import { buildPackage, save } from '../downloads';
 import { silenceAtStart } from '../engine/timing';
 import {
@@ -397,6 +398,7 @@ async function prepare(download: boolean) {
     signal.throwIfAborted();
     if (download) {
       save(result.file, result.file.name);
+      void recordUsage('export-zip');
       message.value = tr('已导出 ZIP ·') + ' ' + (result.file.size / 1048576).toFixed(2) + ' MB';
     } else {
       packet.value = result;

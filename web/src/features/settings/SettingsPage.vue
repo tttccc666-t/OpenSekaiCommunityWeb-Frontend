@@ -318,7 +318,6 @@ function reset() {
           <span class="section-symbol"><AppIcon name="sun" :size="25" /></span>
           <div>
             <h2 id="appearance-title">{{ tr('外观') }}</h2>
-            <p>{{ tr('熟悉的社区，喜欢的模样。') }}</p>
           </div>
         </header>
         <div class="language-preference">
@@ -795,23 +794,22 @@ function reset() {
 <style scoped>
 .settings-page {
   max-width: 1076px;
-  margin: 20px auto 64px;
+  margin: 0 auto 64px;
   color: var(--color-base-content);
   min-width: 0;
-  --settings-muted: color-mix(in srgb, var(--color-base-content) 72%, transparent);
-  --settings-line: color-mix(in srgb, var(--color-base-content) 18%, transparent);
+  --settings-muted: var(--text-muted);
+  --settings-line: var(--surface-border);
 }
 .settings-heading {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 26px;
+  gap: 16px;
+  margin-bottom: 24px;
 }
 .settings-heading h1 {
-  font-size: clamp(1.5rem, 4vw, 2.125rem);
-  font-weight: 750;
-  margin: 6px auto 6px 0;
+  font-size: clamp(1.5rem, 4vw, 1.875rem);
+  margin: 0 auto 0 0;
 }
 .settings-section-heading p,
 .preference-row small,
@@ -822,8 +820,8 @@ function reset() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  border-radius: 999px;
+  gap: 8px;
+  border-radius: var(--radius-control);
   min-height: 42px;
   padding: 6px 18px;
   color: var(--color-primary);
@@ -870,8 +868,8 @@ function reset() {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  min-height: 46px;
+  gap: 8px;
+  min-height: 44px;
   flex: 1;
   padding: 8px;
   font-size: 1rem;
@@ -892,22 +890,20 @@ function reset() {
   background: var(--color-secondary);
 }
 .settings-nav a[aria-current='location'] {
-  background: color-mix(in srgb, var(--color-primary) 24%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
   font-weight: 600;
 }
 .settings-content {
   display: grid;
-  gap: 20px;
+  gap: 24px;
   max-width: none;
   padding-top: 0;
 }
 .settings-section {
   scroll-margin-top: 28px;
   background: var(--color-base-100);
-  border: 1px solid var(--settings-line);
-  border-radius: 16px;
-  padding: 24px 26px 16px;
+  border-radius: var(--radius-panel);
+  padding: 24px 24px 16px;
   min-width: 0;
   box-shadow: var(--surface-shadow);
 }
@@ -915,22 +911,18 @@ function reset() {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 .section-symbol {
   display: grid;
   place-items: center;
-  width: 50px;
-  height: 50px;
-  color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 15%, transparent);
-  border-radius: 50%;
+  color: var(--settings-muted);
   flex-shrink: 0;
 }
 .settings-section-heading h2 {
   margin: 0;
   font-size: 1.375rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
 }
 .settings-section-heading p {
@@ -940,7 +932,7 @@ function reset() {
 .theme-options {
   border: 0;
   padding: 0;
-  margin: 0 0 22px;
+  margin: 0 0 24px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
@@ -969,7 +961,7 @@ function reset() {
 }
 .theme-option.chosen {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2px var(--color-primary);
+  box-shadow: inset 0 0 0 1px var(--color-primary);
 }
 .theme-card.glisse-surface-host
   :deep(:is(.glisse-surface-root, .lg-glass, [data-glisse-vue-slot])) {
@@ -1003,10 +995,10 @@ function reset() {
   display: block;
   height: 98px;
   overflow: hidden;
-  border: 1px solid #e7e7ef;
+  border: 1px solid #e5e5e5;
   border-radius: 7px;
-  background: #f7f7fb;
-  color: #7560c8;
+  background: #f6f6f6;
+  color: #6552b3;
 }
 .mini-header {
   display: flex;
@@ -1015,13 +1007,13 @@ function reset() {
   height: 18px;
   padding-inline: 6px;
   background: #fff;
-  border-bottom: 1px solid #ecebf2;
+  border-bottom: 1px solid #eaeaea;
 }
 .mini-header i {
   width: 3px;
   height: 3px;
   border-radius: 50%;
-  background: #d9d6e8;
+  background: #d4d4d4;
 }
 .mini-layout {
   display: flex;
@@ -1038,11 +1030,11 @@ function reset() {
 .mini-sidebar i {
   display: block;
   height: 3px;
-  background: #eae6f5;
+  background: #ececec;
   border-radius: 3px;
 }
 .mini-sidebar i:first-child {
-  background: #baa9eb;
+  background: #bcaaf2;
 }
 .mini-content {
   padding: 9px 7px;
@@ -1057,7 +1049,7 @@ function reset() {
   width: 31px;
   height: 38px;
   border-radius: 5px;
-  background: #e6dff7;
+  background: #e5e5e5;
   flex-shrink: 0;
 }
 .mini-lines {
@@ -1067,7 +1059,7 @@ function reset() {
 }
 .mini-lines i {
   height: 3px;
-  background: #d5d0e5;
+  background: #d0d0d0;
   border-radius: 3px;
 }
 .mini-lines i:nth-child(2) {
@@ -1075,45 +1067,45 @@ function reset() {
 }
 .mini-lines i:last-child {
   width: 44%;
-  background: #c5b4eb;
+  background: #b9b9b9;
 }
 .preview-system .theme-miniature {
-  background: linear-gradient(90deg, #f7f7fb 50%, #242332 50%);
+  background: linear-gradient(90deg, #f6f6f6 50%, #101010 50%);
 }
 .preview-system .mini-header {
-  background: linear-gradient(90deg, #fff 50%, #32303f 50%);
+  background: linear-gradient(90deg, #fff 50%, #191919 50%);
 }
 .preview-dark .theme-miniature {
-  background: #22212e;
-  border-color: #454153;
-  color: #c8b8f5;
+  background: #101010;
+  border-color: #333333;
+  color: #beabf7;
 }
 .preview-dark .mini-header,
 .preview-dark .mini-sidebar {
-  background: #302c3e;
-  border-color: #454153;
+  background: #191919;
+  border-color: #333333;
 }
 .preview-dark .mini-cover {
-  background: #4b405f;
+  background: #303030;
 }
 .preview-dark .mini-lines i,
 .preview-dark .mini-sidebar i {
-  background: #5a526b;
+  background: #555555;
 }
 .graphite .preview-dark .theme-miniature {
-  background: #101216;
-  border-color: #383e48;
-  color: #d2d5de;
+  background: #0a0a0a;
+  border-color: #282828;
+  color: #d2d2d2;
 }
 .graphite .preview-dark :is(.mini-header, .mini-sidebar) {
-  background: #1b1f25;
-  border-color: #333942;
+  background: #151515;
+  border-color: #242424;
 }
 .graphite .preview-dark .mini-cover {
-  background: #373c46;
+  background: #292929;
 }
 .graphite .preview-dark :is(.mini-lines, .mini-sidebar) i {
-  background: #575f6c;
+  background: #4b4b4b;
 }
 .preference-row.graphite-control {
   margin-block: 12px;

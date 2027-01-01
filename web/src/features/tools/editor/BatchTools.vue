@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { tr } from '../../../i18n';
 import Icon from './EditorIcon.vue';
 import BatchPreview from './BatchPreview.vue';
+import type { BatchKey } from '../../../lib/toolUsage';
 import type { EditorChart, Note } from './model';
 import {
   arrange,
@@ -30,7 +31,10 @@ const props = defineProps<{
   stale: boolean;
   event?: Automation;
 }>();
-const emit = defineEmits<{ close: []; apply: [result: NotePlan | EditorChart] }>();
+const emit = defineEmits<{
+  close: [];
+  apply: [result: NotePlan | EditorChart, action: BatchKey];
+}>();
 const dialog = ref<HTMLDialogElement>();
 onMounted(() => dialog.value?.showModal());
 const tabs = [
@@ -153,9 +157,16 @@ const ready = computed(() => {
 });
 function apply() {
   if (!ready.value) return;
-  const { ramp, plan } = preview.value;
-  if (plan) emit('apply', plan);
-  else if (ramp) emit('apply', ramp.chart);
+  const { ramp: automation, plan } = preview.value;
+  if (plan) {
+    const mode =
+      tab.value === 'hold'
+        ? holdMode.value
+        : tab.value === 'pattern'
+          ? pattern.value.mode
+          : tidy.value.mode;
+    emit('apply', plan, mode);
+  } else if (automation) emit('apply', automation.chart, ramp.value.kind);
 }
 </script>
 <template>

@@ -210,12 +210,12 @@ function apply() {
         edges?.top ||
         (festival.value
           ? selected === 'light'
-            ? '#fff5ec'
-            : '#160c11'
+            ? '#f6f6f6'
+            : '#101010'
           : muted
-            ? '#101216'
+            ? '#0a0a0a'
             : accentColor.value) ||
-        (selected === 'light' ? '#6b4fc8' : selected === 'game' ? '#302d4b' : '#100f1c');
+        (selected === 'light' ? '#f6f6f6' : selected === 'game' ? '#302d4b' : '#101010');
     lastPalette = palette;
   }
   const appearance = {

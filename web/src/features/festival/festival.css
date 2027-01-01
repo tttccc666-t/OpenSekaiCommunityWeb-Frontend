@@ -2,65 +2,19 @@
 html[data-festival]:not([data-festival=''])[data-theme] {
   --ui-glass-accent: #a52c36;
 }
-html[data-festival]:not([data-festival=''])[data-theme='ojsk-dark'] {
-  --color-base-100: #241319;
-  --color-base-200: #150a10;
-  --color-base-300: #4a2a30;
-  --color-base-content: #f8edea;
-  --color-neutral: #3c232a;
-  --color-neutral-content: #fff1ed;
+html[data-festival]:not([data-festival='']):is([data-theme='ojsk-dark'], [data-theme='ojsk-game']) {
   --ui-default-accent: #ffda9c;
   --color-primary: #ffda9c;
   --color-primary-content: #331512;
-  --color-secondary: #482630;
+  --color-secondary: #392f23;
   --color-secondary-content: #ffdebe;
-  --surface-border: #ffd2af25;
-  --field-fill: #fff1eb0a;
-  --field-line: #ffdec440;
 }
 html[data-festival]:not([data-festival=''])[data-theme='ojsk-light'] {
-  --color-base-100: #fffefb;
-  --color-base-200: #fff5ec;
-  --color-base-300: #eddad0;
-  --color-base-content: #362125;
   --color-primary: #a12532;
   --ui-default-accent: #a12532;
   --color-primary-content: #fff;
-  --color-secondary: #f8e4d8;
+  --color-secondary: #f8e8e9;
   --color-secondary-content: #832432;
-  --surface-border: #a34a2626;
-  --surface-shadow: 0 5px 24px #73240f0c;
-}
-html[data-festival]:not([data-festival=''])[data-theme='ojsk-game'] {
-  --color-primary: #ffda9c;
-  --color-primary-content: #341422;
-}
-html[data-festival]:not([data-festival=''])[data-theme='ojsk-dark'][data-surface='standard']
-  body::before {
-  background: radial-gradient(ellipse at 84% 0%, #6b182419, transparent 70%);
-}
-html[data-festival]:not([data-festival=''])[data-theme='ojsk-dark'][data-surface='standard']
-  .app-sidebar {
-  background: #1e0c12;
-}
-html[data-festival]:not([data-festival=''])[data-theme='ojsk-dark'][data-surface='glass'] body {
-  --panel-glass: rgb(62 28 36 / 52%);
-}
-html[data-festival]:not([data-festival=''])[data-theme='ojsk-dark']
-  .app-sidebar
-  :is(a, button)
-  .app-icon {
-  color: #ffdfb7;
-}
-html[data-festival]:not([data-festival=''])[data-theme='ojsk-dark']
-  .app-sidebar
-  .navigation-link:is(.active, [aria-current='page']) {
-  background: #75273063;
-  box-shadow: inset 0 1px #ffddb614;
-  color: #fff3eb;
-}
-html[data-festival]:not([data-festival=''])[data-theme='ojsk-dark'] .app-sidebar .app-icon {
-  color: #ffda9c;
 }
 html[data-festival]:not([data-festival='']) .app-sidebar .brand b {
   position: relative;
@@ -81,7 +35,7 @@ html[data-festival]:not([data-festival='']) .record .disc {
     0 5px 8px -4px #080a2452;
 }
 .catalog-page header.page-heading.daily-cover.holiday-cover {
-  --side-gap: clamp(18px, 1.9vw, 34px);
+  --side-gap: 24px;
   padding-top: clamp(114px, 9.5vw, 160px);
   background: linear-gradient(115deg, #4b0b16, #9b242d 60%, #762533);
 }
@@ -91,14 +45,18 @@ html[data-festival]:not([data-festival='']) .record .disc {
     linear-gradient(0deg, #1e0619ed, #210b1933 54%, transparent 85%);
 }
 .catalog-page .page-heading.holiday-cover::after {
-  box-shadow: inset 0 0 0 1px #ffc58075;
+  position: absolute;
+  content: '';
+  pointer-events: none;
+  inset: 0;
+  border-radius: inherit;
   background: url('../../assets/events/lanterns.webp') right top / min(34%, 28vh, 236px) auto
     no-repeat;
   z-index: -1;
 }
 .plaza-wish {
   position: absolute;
-  top: clamp(16px, 1.4vw, 26px);
+  top: 16px;
   left: var(--side-gap);
   display: flex;
   align-items: center;
@@ -134,11 +92,11 @@ html[data-festival]:not([data-festival='']) .record .disc {
 }
 @media (width < 700px) {
   .catalog-page header.page-heading.daily-cover.holiday-cover {
-    --side-gap: 14px;
-    padding-top: 77px;
+    --side-gap: 16px;
+    padding-top: 80px;
   }
   .plaza-wish {
-    top: 12px;
+    top: 16px;
     font-size: 0.875rem;
     gap: 8px;
     max-width: 61%;

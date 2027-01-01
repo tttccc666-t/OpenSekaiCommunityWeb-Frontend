@@ -322,10 +322,11 @@ watch(
 <style scoped>
 .catalog-page {
   min-width: 0;
+  container: plaza / inline-size;
 }
 .catalog-page .page-heading {
-  gap: clamp(16px, 4vw, 76px);
-  margin-bottom: clamp(20px, 2.25vw, 36px);
+  gap: 16px;
+  margin-bottom: 24px;
 }
 .catalog-heading-actions .btn {
   border-radius: 10px;
@@ -336,14 +337,14 @@ watch(
 .catalog-page .daily-cover .catalog-heading-actions {
   min-width: 0;
   max-width: 100%;
-  gap: clamp(6px, 1vw, 14px);
+  gap: 8px;
 }
 .smart-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 46px;
+  gap: 8px;
+  min-height: 44px;
   padding: 0 16px;
   color: var(--color-primary);
   background: var(--color-secondary);
@@ -355,9 +356,8 @@ watch(
 }
 .daily-cover .smart-trigger {
   color: white;
-  background: rgb(24 30 39 / 64%);
-  border-color: #ffffff67;
-  box-shadow: inset 0 1px 0 #ffffff18;
+  background: rgb(20 20 20 / 60%);
+  border-color: #ffffff40;
   backdrop-filter: blur(14px);
 }
 .smart-trigger:hover,
@@ -369,25 +369,21 @@ watch(
 }
 @media (width<700px) {
   .smart-trigger {
-    min-height: 38px;
-    padding: 0 9px;
+    min-height: 44px;
+    padding: 0 8px;
     font-size: 0.825rem;
   }
 }
 @media (min-width: 1200px) {
   .catalog-page .page-heading h1 {
-    font-size: clamp(2rem, 2.55vw, 2.5rem);
+    font-size: clamp(1.875rem, 2.3vw, 2.125rem);
   }
   .catalog-heading-actions .btn {
-    font-size: 1rem;
-    min-height: 48px;
-  }
-  .catalog-heading-actions .app-icon {
-    width: 23px;
-    height: 23px;
+    font-size: 0.9375rem;
+    min-height: 44px;
   }
   .catalog-heading-actions .btn-primary {
-    padding-inline: 20px;
+    padding-inline: 16px;
   }
 }
 .catalog-heading-actions .btn-ghost {
@@ -398,25 +394,14 @@ watch(
   position: relative;
   flex-wrap: wrap;
   isolation: isolate;
-  border-radius: clamp(16px, 1.6vw, 24px);
-  min-height: clamp(194px, 15vw, 270px);
-  padding: clamp(42px, 5vw, 78px) clamp(18px, 1.9vw, 34px) 6px;
-  gap: 16px;
+  border-radius: 16px;
+  min-height: clamp(216px, 20cqi, 240px);
+  padding: 64px 24px 16px;
+  gap: 8px 16px;
   justify-content: flex-start;
   align-content: flex-end;
-  background: #252440;
-  box-shadow:
-    0 2px 3px #14193a14,
-    0 14px 32px -15px #12163747;
+  background: #222;
   color: #fff;
-}
-.daily-cover::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px #ffffff3d;
-  pointer-events: none;
 }
 .daily-card,
 .daily-cover::before {
@@ -434,40 +419,39 @@ watch(
 }
 .daily-cover::before {
   content: '';
-  background:
-    linear-gradient(90deg, rgb(8 12 22 / 57%), rgb(12 16 26 / 12%) 42%, transparent 74%),
-    linear-gradient(0deg, rgb(7 11 20 / 83%), rgb(9 12 22 / 25%) 43%, transparent 85%);
+  background: linear-gradient(to top, rgb(0 0 0 / 86%), rgb(0 0 0 / 55%) 20%, transparent 67%);
   z-index: -1;
 }
 .daily-cover h1 {
   flex: 0 1 auto;
-  margin-right: clamp(0px, 1vw, 18px);
-  text-shadow: 0 2px 14px rgb(10 9 30 / 38%);
+  margin-right: 8px;
+  text-shadow: 0 1px 6px #0006;
   overflow-wrap: anywhere;
 }
 .daily-credit {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex: 1 0 100%;
+  flex: 1 0 auto;
+  max-width: 100%;
   min-width: 0;
   order: 5;
-  gap: 12px;
+  gap: 16px;
   text-align: end;
   font-size: 0.72rem;
   line-height: 1.3;
   font-weight: 500;
-  text-shadow: 0 1px 4px #11142e;
+  text-shadow: 0 1px 4px #0009;
   color: #fff;
 }
 .daily-cover .catalog-search-form {
-  flex-basis: 15rem;
+  flex: 1 0 15rem;
   max-width: none;
   color: var(--color-base-content);
 }
 .daily-cover :deep(.catalog-search-input) {
-  background: rgb(20 25 35 / 56%);
-  border-color: #ffffff6b;
+  background: rgb(20 20 20 / 60%);
+  border-color: #ffffff40;
   backdrop-filter: blur(16px);
 }
 .daily-cover :deep(.catalog-search-input :is(input, button)) {
@@ -479,10 +463,10 @@ watch(
 .daily-credit a {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex: none;
-  min-height: 34px;
-  padding-inline: 6px;
+  min-height: 40px;
+  padding: 0;
   font-weight: 650;
   color: inherit;
   text-decoration: none;
@@ -493,39 +477,39 @@ watch(
   text-underline-offset: 4px;
 }
 .daily-cover .catalog-heading-actions .btn-ghost {
-  background: rgb(24 30 39 / 64%);
-  border: 1px solid #ffffff55;
+  background: rgb(20 20 20 / 60%);
+  border: 1px solid #ffffff40;
   backdrop-filter: blur(14px);
   color: white;
 }
 .daily-cover .catalog-heading-actions .btn-ghost:hover {
-  background: rgb(11 10 36 / 80%);
+  background: #161616;
 }
 .catalog-topline {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px 22px;
+  gap: 8px 24px;
   margin-bottom: 16px;
 }
 .catalog-topline .section-heading {
   margin: 0;
   justify-content: flex-start;
-  gap: 6px 14px;
+  gap: 8px 16px;
 }
 .catalog-page .section-heading h2 {
-  font-size: clamp(1.25rem, 1.8vw, 1.55rem);
+  font-size: 1.375rem;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 16px;
 }
 .section-heading h2 .app-icon {
-  color: var(--color-primary);
+  color: currentColor;
 }
 .catalog-page .chart-grid {
   display: grid;
-  gap: var(--catalog-gap, 20px);
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px var(--catalog-gap, 16px);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .catalog-results[aria-busy='true'] .chart-grid {
   opacity: 0.72;
@@ -558,20 +542,20 @@ watch(
   font-size: calc(12px * var(--ui-font-scale, 1));
   overflow-wrap: anywhere;
 }
-.tablet-layout .catalog-page {
-  container: plaza / inline-size;
+@container plaza (width < 960px) {
+  .catalog-page .chart-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 .tablet-layout .result-count {
   font-size: 0.9375rem;
 }
 @media (min-height: 960px) {
   html:not([data-density='compact']) .tablet-layout .catalog-page {
-    padding-top: 14px;
-    --tablet-cover-ratio: 1.45;
-    --card-subtitle-gap: 18px;
+    padding-top: 8px;
   }
 }
-@container plaza (width < 840px) {
+@container plaza (width < 760px) {
   .catalog-page .chart-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -584,28 +568,24 @@ watch(
 }
 @media (width < 700px) {
   .catalog-page .page-heading.daily-cover {
-    min-height: 182px;
-    padding: 28px 14px 6px;
-    gap: 10px;
+    min-height: 296px;
+    padding: 80px 16px 8px;
+    gap: 8px;
     align-content: flex-end;
-    margin-bottom: 20px;
+    margin-bottom: 16px;
   }
   .daily-cover::before {
-    background: linear-gradient(
-      0deg,
-      rgb(12 11 38 / 87%),
-      rgb(16 15 42 / 30%) 46%,
-      transparent 84%
-    );
+    background: linear-gradient(to top, #0b0b0b 0%, #0b0b0be8 20%, #0b0b0b88 38%, transparent 72%);
   }
   .daily-cover h1 {
-    flex: 1 1 max-content;
+    flex: 1 1 100%;
   }
   .daily-credit {
     justify-content: space-between;
     text-align: start;
-    gap: 6px;
-    font-size: 0.65rem;
+    gap: 8px;
+    flex-basis: 100%;
+    font-size: 0.6875rem;
   }
   .daily-credit a {
     padding: 0;
@@ -615,36 +595,55 @@ watch(
     max-width: none;
   }
   .catalog-page .page-heading {
-    margin-bottom: 9px;
+    margin-bottom: 16px;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
   }
   .catalog-page .page-heading h1 {
     font-size: clamp(1.5rem, 7.3vw, 1.875rem);
   }
   .catalog-page .catalog-heading-actions {
-    margin-inline-start: auto;
-    gap: 6px;
+    width: 100%;
+    gap: 8px;
+    justify-content: space-between;
   }
   .catalog-page .catalog-heading-actions .btn-primary {
-    padding-inline: 10px;
-    gap: 5px;
+    padding-inline: 8px;
+    gap: 8px;
+    flex: 1;
+  }
+  .catalog-page .catalog-heading-actions :is(.smart-glass, .smart-trigger) {
+    flex: 1;
   }
   .catalog-page .catalog-heading-actions .btn-ghost {
-    width: 36px;
+    width: 44px;
   }
 
   .catalog-page .chart-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 16px;
+  }
+  .catalog-topline {
+    margin-bottom: 8px;
   }
   .catalog-page .section-heading {
-    width: 100%;
-    justify-content: space-between;
-    gap: 10px;
+    gap: 8px;
+  }
+  .catalog-page .section-heading h2 {
+    gap: 8px;
+    font-size: 1.125rem;
+  }
+  .catalog-page .result-count {
+    display: none;
   }
   .catalog-load-error {
     flex-wrap: wrap;
+  }
+}
+@media (max-width: 560px) {
+  html[data-surface='standard'] .catalog-page .page-heading.daily-cover {
+    margin-inline: -16px;
+    border-radius: 0;
   }
 }
 </style>

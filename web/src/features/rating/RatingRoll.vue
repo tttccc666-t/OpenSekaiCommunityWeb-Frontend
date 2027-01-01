@@ -227,11 +227,11 @@ defineExpose({ pause });
   top: var(--roll-top, 4.7rem);
   height: clamp(27rem, 78dvh, 49rem);
   min-width: 0;
-  background: linear-gradient(180deg, #1b1b2c, #10111d 56%, #19192b);
-  color: #f3f2ff;
+  background: #191919;
+  color: #f4f4f4;
   overflow: hidden;
   font-variant-numeric: tabular-nums;
-  border: 1px solid #474660;
+  border: 1px solid #ffffff16;
   border-radius: 1rem;
 }
 .score-head,
@@ -251,14 +251,14 @@ defineExpose({ pause });
 }
 .score-head small,
 .legend small {
-  color: #c3c4d9;
+  color: #c4c4c4;
   font-size: 0.72rem;
 }
 .ruler {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
   text-align: center;
-  color: #cecfe4;
+  color: #cecece;
   font-size: 0.65rem;
   gap: 0;
   padding: 0.45rem 8px 0.3rem 41px;

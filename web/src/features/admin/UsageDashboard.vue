@@ -5,6 +5,7 @@ import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
 import { vGlassPanel } from '../glass/glassPanel';
 import { readJson, RequestError } from '../../lib/http';
+import CreatorDetails from './CreatorDetails.vue';
 import CreatorUsage from './CreatorUsage.vue';
 import { parseUsage } from './usage';
 import { zoneLabels } from '../catalog/types';
@@ -56,7 +57,7 @@ onBeforeUnmount(() => task?.abort());
 </script>
 <template>
   <section class="usage" :aria-busy="pending" aria-labelledby="usage-title">
-    <div class="usage-head">
+    <div class="usage-head period-head">
       <div>
         <h2 id="usage-title">{{ tr('使用统计') }}</h2>
         <p>
@@ -89,6 +90,12 @@ onBeforeUnmount(() => task?.abort());
     <p v-if="pending && !data" role="status">{{ tr('正在加载…') }}</p>
     <template v-if="data">
       <CreatorUsage :data="data" />
+      <CreatorDetails
+        v-if="data.creator"
+        :details="data.creator"
+        :first="data.daily[0].day"
+        :end="data.daily[data.daily.length - 1].day"
+      />
       <div v-glass-panel class="usage-section">
         <h3>{{ tr('Sonolus 成绩') }}</h3>
         <dl class="metrics">
@@ -265,11 +272,11 @@ onBeforeUnmount(() => task?.abort());
 </template>
 <style scoped>
 .usage {
-  --rule: color-mix(in srgb, var(--color-base-content) 15%, transparent);
-  --subtle: color-mix(in srgb, var(--color-base-content) 74%, transparent);
+  --rule: var(--surface-border);
+  --subtle: var(--text-muted);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(14px, 1.5vw, 22px);
+  gap: 16px;
   font-variant-numeric: tabular-nums;
   min-width: 0;
   container: usage / inline-size;
@@ -282,7 +289,7 @@ onBeforeUnmount(() => task?.abort());
 .ranges {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .usage-head {
@@ -295,7 +302,7 @@ onBeforeUnmount(() => task?.abort());
 .usage p {
   font-size: 0.84rem;
   line-height: 1.65;
-  margin-top: 0.45rem;
+  margin-top: 4px;
   color: var(--subtle);
 }
 .usage p[role='alert'] {
@@ -303,15 +310,16 @@ onBeforeUnmount(() => task?.abort());
 }
 .ranges {
   gap: 0;
-  border-radius: 0.65rem;
-  box-shadow: inset 0 0 0 1px var(--rule);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  padding: 3px;
 }
 .ranges button {
-  min-height: 2.55rem;
+  min-height: 34px;
   cursor: pointer;
-  padding: 0.36rem 0.85rem;
+  padding: 4px 16px;
   font-size: 0.88rem;
-  border-radius: 0.6rem;
+  border-radius: 8px;
 }
 .ranges button[aria-pressed='true'] {
   background: var(--color-primary);
@@ -320,10 +328,9 @@ onBeforeUnmount(() => task?.abort());
 }
 .usage-section {
   background: var(--color-base-100);
-  border: 1px solid var(--rule);
   box-shadow: var(--surface-shadow);
   border-radius: var(--radius-panel);
-  padding: clamp(14px, 2cqi, 26px);
+  padding: 24px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -386,22 +393,10 @@ onBeforeUnmount(() => task?.abort());
   font-weight: 700;
 }
 .areas section {
-  --area-color: var(--color-primary);
-  padding: 0.85rem 1rem;
-  border-radius: 0.85rem;
-  border: 1px solid var(--rule);
-  background: linear-gradient(
-    120deg,
-    color-mix(in srgb, var(--area-color) 8%, transparent),
-    transparent
-  );
+  padding: 16px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-base-content) 4%, transparent);
   overflow-wrap: anywhere;
-}
-.areas .beginner {
-  --area-color: var(--color-info);
-}
-.areas .abstract {
-  --area-color: var(--color-warning);
 }
 .areas h4 {
   display: flex;
@@ -409,13 +404,6 @@ onBeforeUnmount(() => task?.abort());
   align-items: center;
   gap: 0.5rem;
   font-weight: 700;
-}
-.areas h4::before {
-  content: '';
-  width: 0.62rem;
-  height: 0.62rem;
-  border-radius: 50%;
-  background: var(--area-color);
 }
 .areas h4 span {
   margin-left: auto;
@@ -440,9 +428,6 @@ onBeforeUnmount(() => task?.abort());
 .pipeline .failed dd {
   color: var(--color-error);
   font-weight: 700;
-}
-.tool-trend .column > div {
-  background: var(--color-info);
 }
 .trend {
   overflow-x: auto;
@@ -482,15 +467,11 @@ onBeforeUnmount(() => task?.abort());
   justify-content: center;
 }
 .column > div {
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--color-primary), white 12%),
-    var(--color-primary)
-  );
+  background: var(--color-primary);
   position: relative;
-  width: 55%;
-  max-width: 4.5rem;
-  border-radius: 0.22rem 0.22rem 0 0;
+  width: 40%;
+  max-width: 24px;
+  border-radius: 4px 4px 0 0;
 }
 .column b {
   position: absolute;
@@ -569,8 +550,35 @@ onBeforeUnmount(() => task?.abort());
   .ranges button {
     padding-inline: 0.55rem;
   }
-  .usage-controls {
-    gap: 0.45rem;
+  .period-head > div:first-child {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .period-head > div:first-child p {
+    font-size: 0.75rem;
+    margin: 0;
+  }
+  .period-head h2 {
+    font-size: 1.25rem;
+  }
+  .period-head .usage-controls {
+    width: 100%;
+    gap: 8px;
+  }
+  .usage-controls .ranges {
+    flex: auto;
+  }
+  .usage-controls .ranges button {
+    flex: 1;
+    padding-inline: 6px;
+    min-height: 38px;
+  }
+  .usage-section {
+    padding: 16px;
   }
   .usage table,
   .usage th {

@@ -42,8 +42,8 @@ const titles = computed(() => preferredTitles(props.chart));
         :title="titles.primary"
         >{{ titles.primary }}</RouterLink
       >
-      <p class="chart-subtitle" :title="titles.secondary">
-        {{ titles.secondary || tr('自制谱面') }}
+      <p v-if="titles.secondary" class="chart-subtitle" :title="titles.secondary">
+        {{ titles.secondary }}
       </p>
       <RouterLink
         v-if="chart.eventGroup"
@@ -149,17 +149,21 @@ const titles = computed(() => preferredTitles(props.chart));
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--color-base-300);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   background: var(--color-base-100);
   box-shadow: var(--surface-shadow);
-  transition:
-    border-color 0.18s,
-    transform 0.18s;
 }
-.chart-card:hover {
-  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-base-300));
-  transform: translateY(-2px);
+html[data-surface='standard'] .chart-card:not([data-theme]) {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+html[data-surface='standard'] .chart-card:not([data-theme]) .chart-cover {
+  border-radius: 12px;
+  aspect-ratio: 1;
+}
+html[data-surface='standard'] .chart-card:not([data-theme]) .chart-body {
+  padding: 8px 0 0;
 }
 .chart-card .chart-cover {
   display: block;
@@ -198,52 +202,38 @@ const titles = computed(() => preferredTitles(props.chart));
   position: absolute;
   max-width: calc(100% - 16px);
   border-radius: 6px;
-  padding: 3px 7px;
-  font-weight: 700;
-  font-size: calc(10px * var(--ui-font-scale, 1));
-  line-height: 1.5;
+  padding: 4px 8px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 600;
+  background: rgb(15 15 15 / 81%);
+  color: white;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .zone-marker {
+  right: 8px;
   top: 8px;
-  left: 8px;
-  background: #d5f7e6;
-  color: #16634a;
-}
-.zone-marker.beginner {
-  background: #e9eaf3;
-  color: #4c526d;
-}
-.zone-marker.abstract {
-  background: #ede1ff;
-  color: #7045a0;
 }
 .difficulty-marker {
   left: 8px;
-  bottom: 8px;
-  color: white;
-  background: #8421a6;
-  white-space: nowrap;
+  top: 8px;
 }
-.difficulty-marker.easy {
-  background: #277b48;
+.chart-cover {
+  container-type: inline-size;
 }
-.difficulty-marker.normal {
-  background: #1d69bb;
-}
-.difficulty-marker.hard {
-  background: #966009;
-}
-.difficulty-marker.expert {
-  background: #bd343e;
-}
-.difficulty-marker.append {
-  background: #a72c9b;
+@container (width < 198px) {
+  .chart-cover .zone-marker {
+    top: auto;
+    bottom: 8px;
+  }
 }
 .chart-card .chart-body {
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: var(--card-padding, 14px);
+  padding: var(--card-padding, 16px);
   min-width: 0;
 }
 .chart-card .chart-title {
@@ -252,7 +242,7 @@ const titles = computed(() => preferredTitles(props.chart));
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: calc(16px * var(--ui-font-scale, 1));
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
 }
 .chart-title:hover {
@@ -262,7 +252,7 @@ const titles = computed(() => preferredTitles(props.chart));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin: 4px 0 var(--card-subtitle-gap, 14px);
+  margin: 4px 0 0;
   color: color-mix(in srgb, var(--color-base-content) 72%, transparent);
   font-size: calc(13px * var(--ui-font-scale, 1));
   line-height: 1.4;
@@ -272,8 +262,8 @@ const titles = computed(() => preferredTitles(props.chart));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-top: auto;
+  gap: 8px;
+  margin-top: 8px;
 }
 .chart-card .author {
   display: flex;
@@ -301,8 +291,9 @@ const titles = computed(() => preferredTitles(props.chart));
 }
 .chart-card .chart-stats {
   display: flex;
-  flex-shrink: 0;
-  gap: 12px;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   font-size: calc(12px * var(--ui-font-scale, 1));
   color: color-mix(in srgb, var(--color-base-content) 72%, transparent);
 }
@@ -364,11 +355,15 @@ html[data-surface='glass'] .chart-cover {
   margin: var(--inset) var(--inset) 0;
   border-radius: calc(var(--radius-floating) - var(--inset));
 }
+html[data-surface='glass'] .chart-card .zone-marker {
+  inset: 8px auto auto 8px;
+}
 html[data-surface='glass'] .chart-card :is(.difficulty-marker, .zone-marker) {
-  border-radius: 999px;
+  border-radius: 6px;
   padding-inline: 0.8em;
 }
 html[data-surface='glass'] .chart-card .difficulty-marker {
+  top: auto;
   left: auto;
   right: 8px;
   bottom: 8px;
@@ -462,16 +457,8 @@ html[data-surface='glass'] .chart-tags {
   }
   .zone-marker,
   .difficulty-marker {
-    font-size: calc(9px * var(--ui-font-scale, 1));
-    padding: 2px 5px;
-  }
-  .zone-marker {
-    top: 6px;
-    left: 6px;
-  }
-  .chart-card .difficulty-marker {
-    left: 6px;
-    bottom: 6px;
+    font-size: 0.6875rem;
+    padding: 4px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

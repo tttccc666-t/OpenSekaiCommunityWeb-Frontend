@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computed, ref, shallowRef, watch } from 'vue';
 import { readJson, postJson } from '../../../lib/http';
+import { recordUsage } from '../../../lib/toolUsage';
 import { useAccount } from '../../account/useAccount';
 import { readReplacement, type Target } from '../../publishing/replacement';
 import { useUploads } from '../../publishing/useUploads';
@@ -53,6 +54,15 @@ export function useReleaseQueue() {
   watch(sessionKey, reset, { immediate: true, flush: 'sync' });
 
   const job = upload.selectedJob;
+  // The queue polls and can return a new copy of the same receipt. Only the
+  // job selected by this dialog counts, once, on server-confirmed success.
+  const counted = new Set<string>();
+  watch(job, (receipt) => {
+    if (!receipt?.chartId || receipt.status !== 'done' || counted.has(receipt.id)) return;
+    if (replace.value && receipt.chartId !== targetId.value) return;
+    counted.add(receipt.id);
+    void recordUsage(replace.value ? 'editor-replace' : 'editor-publish');
+  });
   // A server-confirmed receipt for this exact selection is the only way to
   // keep editing a just-published version without importing the ZIP again.
   const committed = computed(() => {

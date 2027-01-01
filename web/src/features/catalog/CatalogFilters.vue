@@ -19,6 +19,7 @@ const emit = defineEmits<{
   reset: [];
 }>();
 const dialog = ref<HTMLDialogElement>();
+const filterToggle = ref<HTMLButtonElement>();
 const advanced = ref({ ...defaultFilter });
 const mobile = ref(false);
 const mobileQuery = typeof matchMedia === 'function' ? matchMedia('(max-width: 560px)') : null;
@@ -68,7 +69,8 @@ function closeDialog() {
 async function restoreFocus() {
   dialogOpen.value = false;
   await nextTick();
-  if (!unmounting && opener?.isConnected) opener.focus({ preventScroll: true });
+  if (unmounting) return;
+  if (opener?.isConnected) opener.focus({ preventScroll: true });
 }
 function applyAdvanced() {
   if (advanced.value.trait && advanced.value.trait === advanced.value.exclude_trait) {
@@ -87,6 +89,8 @@ function applyAdvanced() {
     return;
   }
   model.value = { ...model.value, ...advanced.value, q: model.value.q, zone: model.value.zone };
+  // Applying filters replaces the default summary with chips after navigation.
+  if (filterToggle.value) opener = filterToggle.value;
   emit('submit');
   closeDialog();
 }
@@ -120,6 +124,7 @@ onBeforeUnmount(() => {
     />
     <button
       v-else
+      ref="filterToggle"
       class="btn btn-outline catalog-filter-toggle"
       type="button"
       aria-haspopup="dialog"
@@ -167,9 +172,17 @@ onBeforeUnmount(() => {
           <span>{{ chip.label }}</span
           ><AppIcon name="close" :size="14" />
         </UiButton>
-        <span v-if="!chips.length" class="catalog-default-summary">{{
-          tr('全部难度 · 最新发布')
-        }}</span>
+        <button
+          v-if="!chips.length"
+          type="button"
+          class="catalog-default-summary"
+          aria-haspopup="dialog"
+          :aria-controls="surfaceStyle === 'glass' ? undefined : 'catalog-filter-dialog'"
+          :aria-expanded="dialogOpen"
+          @click="openDialog"
+        >
+          {{ tr('全部难度 · 最新发布') }}<AppIcon name="arrow" :size="14" />
+        </button>
         <UiButton
           v-else
           type="button"
@@ -242,17 +255,18 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 10px 14px;
+  gap: 8px;
   flex: 1 1 375px;
   min-width: 0;
 }
 .catalog-glisse-overlay :deep([data-glisse-vue-slot]) {
-  padding: 20px;
+  padding: 24px;
 }
 .catalog-filter-toggle {
-  color: var(--color-primary);
-  border-color: color-mix(in srgb, var(--color-primary) 24%, var(--color-base-300));
-  background: var(--color-secondary);
+  color: var(--color-base-content);
+  border: none;
+  background: var(--color-base-100);
+  min-height: 40px;
 }
 .catalog-filter-count {
   display: grid;
@@ -294,7 +308,7 @@ onBeforeUnmount(() => {
 }
 .catalog-zone-select select,
 .catalog-filter-chip {
-  min-height: 38px;
+  min-height: 40px;
   border: 0;
   border-radius: 9px;
   color: var(--color-primary);
@@ -302,7 +316,9 @@ onBeforeUnmount(() => {
   font-size: calc(13px * var(--ui-font-scale, 1));
 }
 .catalog-zone-select select {
-  padding: 5px 26px 5px 12px;
+  color: var(--color-base-content);
+  background-color: var(--color-base-100);
+  padding: 4px 8px;
   min-width: 0;
   text-overflow: ellipsis;
   max-width: 100%;
@@ -334,7 +350,25 @@ onBeforeUnmount(() => {
 }
 .catalog-default-summary {
   font-size: calc(13px * var(--ui-font-scale, 1));
-  color: color-mix(in srgb, var(--color-base-content) 60%, transparent);
+  color: var(--color-base-content);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px;
+  border-radius: 9px;
+  background: var(--color-base-100);
+  cursor: pointer;
+}
+.catalog-default-summary:hover {
+  background: var(--color-base-200);
+}
+.catalog-default-summary svg {
+  transform: rotate(90deg);
+  flex-shrink: 0;
+}
+html[data-surface='glass'] .catalog-default-summary {
+  background: transparent;
 }
 .catalog-filter-dialog {
   padding: 0;
@@ -410,14 +444,22 @@ onBeforeUnmount(() => {
   gap: 16px;
   padding-top: 8px;
 }
-@media (max-width: 380px) {
+@media (max-width: 699px) {
+  .catalog-toolbar:not(:has(.catalog-filter-chip, .catalog-glass-chip)) {
+    gap: 8px;
+    flex: 0 1 auto;
+    margin-inline-start: auto;
+  }
   .catalog-default-summary {
     display: none;
+  }
+  .catalog-filter-summary {
+    flex: 0 1 auto;
   }
 }
 @media (max-width: 560px) {
   .catalog-filter-toggle {
-    padding-inline: 10px;
+    padding-inline: 8px;
   }
   .catalog-zone-select select {
     min-height: 40px;

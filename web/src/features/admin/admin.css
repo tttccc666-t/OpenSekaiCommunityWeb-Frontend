@@ -1,13 +1,11 @@
 .admin-page {
   max-width: 1380px;
   margin: 0 auto;
-  --admin-line: color-mix(in srgb, var(--color-base-content) 13%, transparent);
+  --admin-line: var(--surface-border);
 }
 .admin-page .page-heading {
   flex-wrap: wrap;
-  border-bottom: 1px solid var(--admin-line);
-  padding-bottom: clamp(12px, 1.4vw, 20px);
-  margin-bottom: clamp(18px, 2vw, 28px);
+  margin-bottom: 24px;
 }
 .admin-page .page-heading h1 {
   font-size: clamp(1.55rem, 2.2vw, 2rem);
@@ -21,7 +19,7 @@
   color: inherit;
   border: 0;
   background: transparent;
-  padding-inline: clamp(9px, 1vw, 14px);
+  padding-inline: 8px;
   border-radius: 10px;
   font-size: 0.94rem;
   min-height: 42px;
@@ -79,10 +77,9 @@
 }
 .admin-workspace {
   background: var(--color-base-100);
-  border: 1px solid var(--admin-line);
   border-radius: var(--radius-panel);
   box-shadow: var(--surface-shadow);
-  padding: clamp(14px, 1.8vw, 26px);
+  padding: 24px;
 }
 .admin-tabs {
   display: flex;
@@ -172,13 +169,13 @@
   grid-template-columns: minmax(0, 1.6fr) minmax(120px, 1fr) minmax(70px, 0.5fr) 8.5rem;
   gap: 16px;
   align-items: center;
-  padding: 18px 20px;
+  padding: 16px;
 }
 .admin-table-head {
   color: color-mix(in srgb, var(--color-base-content) 78%, transparent);
   background: color-mix(in srgb, var(--color-base-content) 5%, transparent);
   font-weight: 600;
-  padding-block: 14px;
+  padding-block: 16px;
   font-size: 0.8125rem;
 }
 .admin-table-head > :last-child,
@@ -486,6 +483,18 @@ html[data-surface='glass'] .admin-table-head {
   }
 }
 @media (max-width: 970px) {
+  .admin-page:has(.usage) .page-heading > div:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .admin-page:has(.usage) .page-heading {
+    margin-top: -16px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--admin-line);
+  }
   .admin-page .page-heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -508,6 +517,22 @@ html[data-surface='glass'] .admin-table-head {
   }
 }
 @media (max-width: 700px) {
+  html[data-surface='standard'] .admin-page:has(.usage) .page-heading .admin-action-wrap {
+    gap: 4px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    overflow: visible;
+    padding-inline: 0;
+  }
+  .admin-page:has(.usage) .page-heading .admin-action-wrap > .btn {
+    padding-inline: 2px;
+    gap: 2px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .admin-page:has(.usage) .page-heading .admin-action-wrap > .btn:not(:first-child) .app-icon {
+    display: none;
+  }
   .admin-workspace {
     padding: 0;
     border: 0;
