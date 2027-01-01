@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   'Pencapaian sementara tidak tersedia.',
   'Pilih hingga 3 pencapaian berbeda yang sudah diraih.',
   'Menyimpan…',
+  '{0} terdaftar',
 ];
 export default messages;

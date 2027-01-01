@@ -137,8 +137,13 @@ function chooseMode(mode?: EventMode) {
             }}
           </p>
           <p class="event-dates">
-            <AppIcon name="calendar" :size="18" />{{ dateText(item.startsAt) }} —
-            {{ dateText(item.endsAt) }}
+            <span>
+              <AppIcon name="calendar" :size="18" />{{ dateText(item.startsAt) }} —
+              {{ dateText(item.endsAt) }}
+            </span>
+            <span v-if="item.participantCount !== undefined" class="participant-count">
+              <AppIcon name="users" :size="17" />{{ tr('{0} 人已报名', item.participantCount) }}
+            </span>
           </p>
           <div class="event-card-bottom">
             <span v-if="item.registrationOpen" class="registration-open">{{
@@ -303,8 +308,15 @@ function chooseMode(mode?: EventMode) {
   font-size: clamp(0.92rem, 1.14vw, 1.09rem);
 }
 .event-dates {
+  flex-wrap: wrap;
+  gap: 6px 16px;
   margin-top: auto;
   font-variant-numeric: tabular-nums;
+}
+.event-dates span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .event-dates,
 .event-card-bottom .community-muted {

@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   'Achievements are temporarily unavailable.',
   'Select up to 3 distinct unlocked achievements.',
   'Saving…',
+  '{0} registered',
 ];
 export default messages;

@@ -865,8 +865,8 @@
     },
     {
       "path": "web/src/features/community/EventPage.vue",
-      "bytes": 26124,
-      "sha256": "2e446b534479c1b00fd84e9e5c7843de1155516c31d4546b32f690c0e2e8b7fa"
+      "bytes": 26446,
+      "sha256": "071c8526bbc263b63ed6de003d4156e97f2dcbce8d34980ec3247d8d5dcacfbc"
     },
     {
       "path": "web/src/features/community/EventSchedule.vue",
@@ -890,8 +890,8 @@
     },
     {
       "path": "web/src/features/community/EventsPage.vue",
-      "bytes": 11791,
-      "sha256": "7a8880b9f1aa206f165d4d6641d5d92a2be4a34cc556ab4cfd4f885d9ba6dd6c"
+      "bytes": 12160,
+      "sha256": "c27375a88cba0eb602ab9aa672243a6476de3ae70126a00fca9717e1f48700ee"
     },
     {
       "path": "web/src/features/community/FriendsPage.vue",
@@ -935,8 +935,8 @@
     },
     {
       "path": "web/src/features/community/contract.ts",
-      "bytes": 4574,
-      "sha256": "a68dca3b37fbcbfe56f57e86a67517e28e06ca65ae64e941e097de4678d3c358"
+      "bytes": 4655,
+      "sha256": "bf7ba0f6679d5c8f6a2b19e974723da8e211fdfa94918e2eb313ec6164842f81"
     },
     {
       "path": "web/src/features/community/eventCalendar.ts",
@@ -985,8 +985,8 @@
     },
     {
       "path": "web/src/features/community/types.ts",
-      "bytes": 1792,
-      "sha256": "b5a779f32ce891a3b9a747cd88cc9c7cc2f0cf91dcb025940522607689167aed"
+      "bytes": 1821,
+      "sha256": "7e56a7b589047dcf4e1e4252b978e6ed5b08a4b4d0eb6a149ec5b1218fe03494"
     },
     {
       "path": "web/src/features/community/urls.ts",
@@ -1090,8 +1090,8 @@
     },
     {
       "path": "web/src/features/event-actions/EarlyRegistration.vue",
-      "bytes": 4780,
-      "sha256": "6fc1fc70c09db2c94c9b56a945c1becaf85644a66821c3b83b4f2b45b7bd4a4c"
+      "bytes": 4809,
+      "sha256": "93e410ab017ccfdabc1ab5e3f1cb6bf2481bfe9466a7f00fb75feb5765075cb1"
     },
     {
       "path": "web/src/features/event-actions/EventChartSummary.vue",
@@ -3130,78 +3130,78 @@
     },
     {
       "path": "web/src/i18n/locales/de.ts",
-      "bytes": 96830,
-      "sha256": "619c27a3467fed2d938fa47da731e718aa79823fa131c4b0b260b3603967ebfb"
+      "bytes": 96850,
+      "sha256": "3a3c61af2b239696f7dd2d66377fbbe3b6acefb79b5146162af1d7439ebb7959"
     },
     {
       "path": "web/src/i18n/locales/el.ts",
-      "bytes": 167828,
-      "sha256": "37efe179ed33bd8a7517731082b490c0de5cc91a8750c34532cb557f14457168"
+      "bytes": 167855,
+      "sha256": "89b13b9beb8ccbf0142ce654ff95b3afeb7111f970aa7e393bd89617694ab29b"
     },
     {
       "path": "web/src/i18n/locales/en.ts",
-      "bytes": 77298,
-      "sha256": "cdb53bfac7fad538a21fdaafb9316199fcabf18486f949ebc1906bd835cb1fb1"
+      "bytes": 77318,
+      "sha256": "edd487402677528ac42377951ac17f7c6fc330b93410aaa23f8f408be6a5d941"
     },
     {
       "path": "web/src/i18n/locales/es.ts",
-      "bytes": 94687,
-      "sha256": "6a1dc71baedb62aec2f2dc63ee058a5fc7741510a5b6b3560478402372e24e94"
+      "bytes": 94711,
+      "sha256": "d423190028dba094b6333b39d706a147bc1710e79613f6266a1e379c0e44c31d"
     },
     {
       "path": "web/src/i18n/locales/fr.ts",
-      "bytes": 96855,
-      "sha256": "c1d6a007bd9859b31b31336b4d09e58588c695a3ef3b779e6f2ec2aff1da32e3"
+      "bytes": 96879,
+      "sha256": "615183b9cffa4f2863bef60b16b16d83d4b24346a0e908f6d4f3d99c38a84e65"
     },
     {
       "path": "web/src/i18n/locales/id.ts",
-      "bytes": 84518,
-      "sha256": "204a0b734b306c784427c051d7f096d526eb353c08cca43a1d9d5cf1fa70f68d"
+      "bytes": 84537,
+      "sha256": "8e11ecb98c6a9751eaac7e92d4d399588209b62356796be8079923bd94f9a543"
     },
     {
       "path": "web/src/i18n/locales/it.ts",
-      "bytes": 90769,
-      "sha256": "84094e027d34c0ae551c4885685b57c3ae992c94feaf394548c98502a2b56128"
+      "bytes": 90790,
+      "sha256": "9eb2fa4f218b3c2faadfa27d8a34a118ac8d5387ef37309de59f118eb0995af3"
     },
     {
       "path": "web/src/i18n/locales/ja.ts",
-      "bytes": 113708,
-      "sha256": "a90e7c68342ee3f376291737850f71b8cfadbbd11136fbe96e07fcad7b4edbfa"
+      "bytes": 113736,
+      "sha256": "f8833cd3b003ecd102848fe0ac3cb4503cd620980406529cfafaf866bdd39891"
     },
     {
       "path": "web/src/i18n/locales/ko.ts",
-      "bytes": 101005,
-      "sha256": "ab7c12352c303c0d71d08d7886355c65859a352b79d99ac18a715b6cffa1ca3a"
+      "bytes": 101024,
+      "sha256": "59463c7ecd3b6598bbe6b003eefd2e7b017d9a590f60ad5f3a0e4e38762b5786"
     },
     {
       "path": "web/src/i18n/locales/pt.ts",
-      "bytes": 91338,
-      "sha256": "f1eb61fa1323144f5576e9151cef213ad7fffbc72b9a9cdc03deebebf20a2deb"
+      "bytes": 91361,
+      "sha256": "fd99b277f61df22da0d567dd2ce2f29d6766a857d1e8813155b15f5aabe2e52f"
     },
     {
       "path": "web/src/i18n/locales/ru.ts",
-      "bytes": 154547,
-      "sha256": "eebec83b758eb8b86a572480d8f81fd5bd1ceec41943622927da11b9069b06c2"
+      "bytes": 154578,
+      "sha256": "aca312664565a2dc3b27edfa720ced31076589fea678caf250b80e5a6ee3886d"
     },
     {
       "path": "web/src/i18n/locales/tr.ts",
-      "bytes": 91119,
-      "sha256": "4f3a558f7bbb82cb4550598caad3eab0075a7303aebfa149a5ef9c2bf0287153"
+      "bytes": 91136,
+      "sha256": "7778fc89a11b8aa2bbc227dab4d36e37e6d176d65587a58d459c90def5a4e19f"
     },
     {
       "path": "web/src/i18n/locales/vi.ts",
-      "bytes": 103554,
-      "sha256": "99f6bd725e8939cb1a508768905042a6e5023b72bab08813dae82ec26e565ca4"
+      "bytes": 103588,
+      "sha256": "73892fa65537bb8eb6940bea5467cd36b632d153c8110fc816ac6fe293210059"
     },
     {
       "path": "web/src/i18n/locales/zhs.ts",
-      "bytes": 78053,
-      "sha256": "3f89954877a2262665f325d1c0752a822691a1f0353f7f34a4af38c5c223f10e"
+      "bytes": 78075,
+      "sha256": "3d3ea77231bfacf005d4bf74c7f344f4360ba4cf1b7c61685df4fa38c2507670"
     },
     {
       "path": "web/src/i18n/locales/zht.ts",
-      "bytes": 78510,
-      "sha256": "03621677894f613a1c140641fc5309dc67177b88a8533c140d791f61ec99fa13"
+      "bytes": 78532,
+      "sha256": "7d42f7dbf20e7b17ebbc369b1892d515f5d821111050c66c09f71aceeb0929c8"
     },
     {
       "path": "web/src/lib/accent.ts",

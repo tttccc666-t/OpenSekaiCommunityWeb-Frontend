@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   '現在、実績を利用できません。',
   '獲得済みの異なる実績を 3 つまで選択してください。',
   '保存中…',
+  '申込人数：{0} 人',
 ];
 export default messages;

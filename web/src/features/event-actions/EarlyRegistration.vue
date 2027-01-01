@@ -83,8 +83,10 @@ async function change() {
       action,
     ),
   );
-  if (state) registered.value = state.registered as boolean;
-  else if (error.value) {
+  if (state) {
+    registered.value = state.registered as boolean;
+    emit('refresh');
+  } else if (error.value) {
     registered.value = null;
     emit('refresh');
   }

@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   '현재 업적을 이용할 수 없습니다.',
   '획득한 업적 중 서로 다른 업적을 3개까지 선택하세요.',
   '저장 중…',
+  '{0}명 신청',
 ];
 export default messages;

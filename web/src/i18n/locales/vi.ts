@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   'Tạm thời không thể xem thành tựu.',
   'Chọn tối đa 3 thành tựu khác nhau đã mở khóa.',
   'Đang lưu…',
+  '{0} người đã đăng ký',
 ];
 export default messages;

@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   'As conquistas estão temporariamente indisponíveis.',
   'Escolha até 3 conquistas diferentes já desbloqueadas.',
   'Salvando…',
+  'Inscrições: {0}',
 ];
 export default messages;

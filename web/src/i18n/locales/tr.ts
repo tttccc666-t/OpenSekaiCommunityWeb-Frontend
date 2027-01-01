@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   'Başarılar geçici olarak kullanılamıyor.',
   'En fazla 3 farklı açık başarı seç.',
   'Kaydediliyor…',
+  'Kayıt: {0}',
 ];
 export default messages;

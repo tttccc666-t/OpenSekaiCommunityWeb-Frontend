@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   '成就系統暫時無法使用。',
   '請選擇最多 3 個不同的已解鎖成就。',
   '儲存中…',
+  '{0} 人已報名',
 ];
 export default messages;

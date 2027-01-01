@@ -30,6 +30,7 @@ function event(value: unknown) {
     ['title', 'summary', 'startsAt', 'endsAt', 'createdAt'].every((key) => string(value[key])) &&
     ['upcoming', 'active', 'ended', 'unknown'].includes(String(value.phase)) &&
     integer(value.entryCount) &&
+    (value.participantCount === undefined || integer(value.participantCount)) &&
     validExtras(value) &&
     (value.serverTime === undefined || integer(value.serverTime, 1)) &&
     (value.releasePending === undefined ||

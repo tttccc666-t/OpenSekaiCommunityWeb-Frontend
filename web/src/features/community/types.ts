@@ -25,6 +25,7 @@ export type CommunityEvent = EventExtras & {
   createdAt: string;
   phase: EventPhase;
   entryCount: number;
+  participantCount?: number;
   serverTime?: number;
   releasePending?: true;
 };

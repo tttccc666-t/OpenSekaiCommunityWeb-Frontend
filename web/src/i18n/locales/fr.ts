@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   'Les succès sont temporairement indisponibles.',
   'Choisissez jusqu’à 3 succès débloqués différents.',
   'Enregistrement…',
+  'Inscriptions : {0}',
 ];
 export default messages;

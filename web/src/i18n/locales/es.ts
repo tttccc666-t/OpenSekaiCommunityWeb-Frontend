@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   'Los logros no están disponibles temporalmente.',
   'Elige hasta 3 logros desbloqueados diferentes.',
   'Guardando…',
+  'Inscripciones: {0}',
 ];
 export default messages;

@@ -325,8 +325,13 @@ watch(
                   ><AppIcon name="calendar" :size="18" />{{ dateText(event.startsAt, true) }} —
                   {{ dateText(event.endsAt, true) }}</span
                 >
+                <span v-if="event.participantCount !== undefined" class="participant-count">
+                  <AppIcon name="users" :size="18" />{{
+                    tr('{0} 人已报名', event.participantCount)
+                  }}
+                </span>
                 <span v-if="!sealed && !event.concealed"
-                  ><AppIcon name="users" :size="18" />{{ event.entryCount }}
+                  ><AppIcon name="music" :size="18" />{{ event.entryCount }}
                   {{ tr('个公开参赛谱面') }}</span
                 >
               </div></template
@@ -654,6 +659,9 @@ watch(
   font-size: clamp(0.85rem, 1.1vw, 1.0625rem);
   gap: 14px;
   color: #e7e5f8;
+}
+.participant-count {
+  font-variant-numeric: tabular-nums;
 }
 .event-facts span + span {
   padding-inline-start: 16px;

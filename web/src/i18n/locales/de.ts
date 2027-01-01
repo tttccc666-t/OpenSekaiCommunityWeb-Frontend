@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   'Erfolge sind vorübergehend nicht verfügbar.',
   'Wähle bis zu 3 verschiedene freigeschaltete Erfolge.',
   'Speichert…',
+  '{0} angemeldet',
 ];
 export default messages;

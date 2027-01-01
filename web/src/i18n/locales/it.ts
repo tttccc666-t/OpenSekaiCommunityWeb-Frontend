@@ -2335,5 +2335,6 @@ const messages: readonly string[] = [
   'Traguardi temporaneamente non disponibili.',
   'Scegli fino a 3 traguardi diversi già sbloccati.',
   'Salvataggio…',
+  'Iscrizioni: {0}',
 ];
 export default messages;
