@@ -14,6 +14,7 @@ import PublicAvatar from '../../components/PublicAvatar.vue';
 import ArtistPagination from '../artists/ArtistPagination.vue';
 import { useAccount } from '../account/useAccount';
 import { modeLabels } from '../community/eventProfile';
+import EventParticipants from './EventParticipants.vue';
 import ContentEditor from './ContentEditor.vue';
 import {
   contentName,
@@ -40,6 +41,20 @@ const resource = computed(
     'announcements',
 );
 const label = computed(() => contentResources.find((item) => item.key === resource.value)!.label);
+const rosterId = ref<number | null>(null);
+const canViewRoster = computed(() => allowed(account.session.value?.user, 'events'));
+watch(
+  [
+    canViewRoster,
+    () => account.session.value?.user?.id,
+    () => account.session.value?.csrf,
+    () => route.fullPath,
+  ],
+  () => {
+    rosterId.value = null;
+  },
+  { flush: 'sync' },
+);
 const q = ref(''),
   visibility = ref('all'),
   editorOpen = ref(false),
@@ -54,6 +69,7 @@ const records = api.result,
   pending = api.pending,
   busy = api.busy;
 function load() {
+  rosterId.value = null;
   return api.load(
     resource.value,
     String(route.query.q ?? ''),
@@ -80,6 +96,7 @@ function switchResource(next: typeof resource.value) {
 }
 function edit(item: ContentItem | null) {
   if (busy.value || pending.value) return;
+  rosterId.value = null;
   selected.value = item;
   api.error.value = '';
   api.uncertain.value = false;
@@ -267,7 +284,17 @@ onMounted(async () => {
                   </template>
                   <RouterLink :to="{ path: '/event', query: { id: item.id } }" class="link">{{
                     tr('查看活动页')
-                  }}</RouterLink></small
+                  }}</RouterLink>
+                  <button
+                    v-if="canViewRoster"
+                    type="button"
+                    class="link participants-toggle"
+                    :aria-expanded="rosterId === item.id"
+                    :aria-controls="rosterId === item.id ? 'participants-' + item.id : undefined"
+                    @click="rosterId = rosterId === item.id ? null : item.id"
+                  >
+                    <AppIcon name="users" :size="15" />{{ tr('报名名单') }}
+                  </button></small
                 >
               </div>
             </div>
@@ -290,6 +317,11 @@ onMounted(async () => {
             >
               {{ tr('编辑') }}<AppIcon name="arrow" :size="17" />
             </UiButton>
+            <EventParticipants
+              v-if="canViewRoster && resource === 'events' && rosterId === item.id"
+              :event-id="item.id"
+              @close="rosterId = null"
+            />
           </article>
         </div>
         <footer class="content-list-footer">

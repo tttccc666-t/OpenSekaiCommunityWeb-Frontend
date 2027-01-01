@@ -42,8 +42,17 @@ function event(value: unknown) {
       !object(value.policy) ||
       !value.policy.sealed ||
       value.entryCount === 0) &&
-    (!value.concealed || (value.summary === '' && value.entryCount === 0)) &&
-    (value.profile === undefined || isEventProfile(value.profile, value.concealed === true))
+    (!value.concealed ||
+      (value.entryCount === 0 && (value.themeConcealed === false || value.summary === ''))) &&
+    (!object(value.policy) ||
+      value.policy.themeRevealAt === undefined ||
+      (object(value.profile) && value.profile.mode === 'limited')) &&
+    (value.profile === undefined ||
+      isEventProfile(
+        value.profile,
+        (value.themeConcealed ?? value.concealed) === true,
+        (value.songsConcealed ?? value.concealed) === true,
+      ))
   );
 }
 function page(value: unknown, item: (entry: unknown) => boolean) {

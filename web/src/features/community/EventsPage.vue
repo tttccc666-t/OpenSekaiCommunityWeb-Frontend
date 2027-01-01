@@ -5,7 +5,8 @@ import { tr } from '../../i18n';
 import { vGlassPanel } from '../glass/glassPanel';
 
 import EventBanner from './EventBanner.vue';
-import { eventInstant } from './eventPolicy';
+import { pendingReveals } from './eventCalendar';
+import { eventInstant, themeHidden } from './eventPolicy';
 import { modeLabels, type EventMode } from './eventProfile';
 import AppIcon from '../../components/AppIcon.vue';
 import ArtistPagination from '../artists/ArtistPagination.vue';
@@ -22,7 +23,7 @@ watch(content.result, (result, _, cleanup) => {
   for (const item of result?.items ?? []) {
     if (!item.serverTime) continue;
     for (const at of [
-      item.concealed && item.policy?.revealAt,
+      pendingReveals(item)[0]?.date,
       item.phase === 'upcoming' &&
         item.registrationOpensAt &&
         (item.registrationOpen ? item.startsAt : item.registrationOpensAt),
@@ -99,7 +100,9 @@ function chooseMode(mode?: EventMode) {
           >
             <EventBanner
               compact
-              :banner-url="item.concealed ? item.profile?.teaserBannerUrl : item.profile?.bannerUrl"
+              :banner-url="
+                themeHidden(item) ? item.profile?.teaserBannerUrl : item.profile?.bannerUrl
+              "
               :title-image-url="item.profile?.titleImageUrl"
             />
           </RouterLink>
@@ -126,15 +129,28 @@ function chooseMode(mode?: EventMode) {
               item.title
             }}</RouterLink>
           </h2>
-          <p class="event-summary">
+          <p
+            v-if="
+              !themeHidden(item) ||
+              item.profile?.songs.length ||
+              item.policy?.themeRevealAt === undefined
+            "
+            class="event-summary"
+          >
             {{
-              item.concealed
-                ? tr('{0} 公布（北京时间）', item.policy?.revealAt ?? '')
+              themeHidden(item)
+                ? item.profile?.songs.join(' / ') ||
+                  tr('{0} 公布（北京时间）', pendingReveals(item)[0]?.date ?? '')
                 : item.profile?.theme ||
                   item.profile?.songs.join(' / ') ||
                   item.summary ||
                   tr('暂未提供活动简介。')
             }}
+          </p>
+          <p v-if="item.policy?.themeRevealAt !== undefined && item.concealed" class="event-dates">
+            <span v-for="part in pendingReveals(item)" :key="part.key">
+              <AppIcon name="clock" :size="17" />{{ part.name }} · {{ part.date }}
+            </span>
           </p>
           <p class="event-dates">
             <span>

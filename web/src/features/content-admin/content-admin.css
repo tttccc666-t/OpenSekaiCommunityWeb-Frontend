@@ -130,6 +130,18 @@
   overflow-wrap: anywhere;
   margin-top: 6px;
 }
+.participants-toggle {
+  margin-inline-start: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.participants-toggle[aria-expanded='true'] {
+  color: var(--color-primary);
+}
 .content-row-meta {
   display: grid;
   gap: 6px;

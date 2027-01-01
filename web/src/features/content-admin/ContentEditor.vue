@@ -73,6 +73,15 @@ const invalidRegistration = computed(
     !!draft.startsAt &&
     !(eventInstant(settings.registrationOpensAt) < eventInstant(draft.startsAt)),
 );
+const invalidReveal = computed(
+  () =>
+    props.resource === 'events' &&
+    settings.mode !== 'open' &&
+    !!draft.endsAt &&
+    [settings.policy.revealAt, settings.mode === 'limited' && settings.policy.songsRevealAt].some(
+      (time) => !!time && !(eventInstant(time) < eventInstant(draft.endsAt)),
+    ),
+);
 const locked = computed(() => saving.value || props.uncertain);
 watch(
   settings,
@@ -157,7 +166,7 @@ onBeforeUnmount(() => {
   restoreNativeScroll();
 });
 async function submit() {
-  if (reviewing.value || saving.value || invalidRegistration.value) return;
+  if (reviewing.value || saving.value || invalidRegistration.value || invalidReveal.value) return;
   if (props.resource === 'events' && !(await prepare(props.csrf))) return;
   if (!props.open || saving.value) return;
   const fields =
@@ -497,7 +506,7 @@ function remove() {
           v-if="!confirmDelete"
           class="btn btn-primary"
           type="submit"
-          :disabled="saving || reviewing || invalidRegistration"
+          :disabled="saving || reviewing || invalidRegistration || invalidReveal"
           :loading="saving"
         >
           <span

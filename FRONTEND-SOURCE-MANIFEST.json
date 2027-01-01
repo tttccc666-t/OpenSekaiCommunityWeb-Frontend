@@ -865,13 +865,13 @@
     },
     {
       "path": "web/src/features/community/EventPage.vue",
-      "bytes": 26446,
-      "sha256": "071c8526bbc263b63ed6de003d4156e97f2dcbce8d34980ec3247d8d5dcacfbc"
+      "bytes": 27343,
+      "sha256": "e3ee8e13341e7eb3be08baee917a1cd65b443e63daf22fdbf19de97ddc485dd0"
     },
     {
       "path": "web/src/features/community/EventSchedule.vue",
-      "bytes": 4721,
-      "sha256": "5d48d469a7c44bbf766336c3aef043d91dc1f43ce0893e9325ad0cd05bf64da2"
+      "bytes": 4655,
+      "sha256": "37b515b6d94cd4c0bcac56f4af1f0d57918414e7dc2ce8b6e6ca47d512867950"
     },
     {
       "path": "web/src/features/community/EventTitleLayer.vue",
@@ -885,13 +885,13 @@
     },
     {
       "path": "web/src/features/community/EventTrackList.vue",
-      "bytes": 3634,
-      "sha256": "4dde1eae69f3fc26cb6414a07df544301b4cddfdcfed57fa9f4bc358e9c72999"
+      "bytes": 3678,
+      "sha256": "826905175e46f1a9071fa3ae4dadd9649ae45f92b8eab25563346be94cb8019f"
     },
     {
       "path": "web/src/features/community/EventsPage.vue",
-      "bytes": 12160,
-      "sha256": "c27375a88cba0eb602ab9aa672243a6476de3ae70126a00fca9717e1f48700ee"
+      "bytes": 12794,
+      "sha256": "9232ab963012c5677147f42a603b035b42c5a5a69d29b0a0620e793b13de11af"
     },
     {
       "path": "web/src/features/community/FriendsPage.vue",
@@ -935,13 +935,13 @@
     },
     {
       "path": "web/src/features/community/contract.ts",
-      "bytes": 4655,
-      "sha256": "bf7ba0f6679d5c8f6a2b19e974723da8e211fdfa94918e2eb313ec6164842f81"
+      "bytes": 4964,
+      "sha256": "04c6ccbbd33aefcb77905d702bc4fb62b8d30658a8eff4df1dc3cf464b678566"
     },
     {
       "path": "web/src/features/community/eventCalendar.ts",
-      "bytes": 2794,
-      "sha256": "e7515085bbc5a61a515db242f47f19885ddca05f8d092f5177903eb7642b7a1a"
+      "bytes": 3434,
+      "sha256": "29e5660b7f88e7928c629266d12028260fff4d69a5cbb58e0d6a0dc77fed6ed4"
     },
     {
       "path": "web/src/features/community/eventDesign.ts",
@@ -950,13 +950,13 @@
     },
     {
       "path": "web/src/features/community/eventPolicy.ts",
-      "bytes": 2077,
-      "sha256": "9bfc08a9cbe2993ec24782e3d44952f38a80656439014313dc9d109cce3d35d4"
+      "bytes": 3443,
+      "sha256": "be3bd00bacfbe52f08535da0e45bb04245179d8a7d1bc12fd00115e9ca73d393"
     },
     {
       "path": "web/src/features/community/eventProfile.ts",
-      "bytes": 4803,
-      "sha256": "2164cbe9dc3691897b1e0498a190f4ad1e7cedf92796c2fe898af3d6665d4e98"
+      "bytes": 4862,
+      "sha256": "dd72c24d10e6d8758f54aded8580571475f795a2b4e3061a42ffd1d7d05f0478"
     },
     {
       "path": "web/src/features/community/eventTitleLayer.css",
@@ -1030,18 +1030,18 @@
     },
     {
       "path": "web/src/features/content-admin/ContentAdminPage.vue",
-      "bytes": 11902,
-      "sha256": "1e5bd53f9ad2d7756266d5567a7e9c7ea01b38200fd984ef2cce63e84ff11d3f"
+      "bytes": 13066,
+      "sha256": "980a32202e657fd58c3bd9e8ba8150cbbe281c31663c106b0b9b17403fbad571"
     },
     {
       "path": "web/src/features/content-admin/ContentEditor.vue",
-      "bytes": 17026,
-      "sha256": "9e38a1314c9007d7ccd64ab163c6a2cf63f145947115422a844374a53893377b"
+      "bytes": 17382,
+      "sha256": "06feff2f3c00cd0cfe6cfb99438304620e3d0830ea85feceb38d7b26cb54c848"
     },
     {
       "path": "web/src/features/content-admin/EventAssistant.vue",
-      "bytes": 15766,
-      "sha256": "004be7c91a1b802b3049269c84bf1f41a9331d5956273a59593ba5beb04ed9de"
+      "bytes": 15776,
+      "sha256": "45289cd13ffab8b28c81cf1969e0306653b44166d149a4ab70938027438919b9"
     },
     {
       "path": "web/src/features/content-admin/EventFields.vue",
@@ -1049,9 +1049,14 @@
       "sha256": "d2c963d77f0505a6be394e64113931bc2d83ef2bea2e5c8731d83866d739c57d"
     },
     {
+      "path": "web/src/features/content-admin/EventParticipants.vue",
+      "bytes": 6870,
+      "sha256": "e25618c651c8ca8b8fd0f0337c1e7521e8946cfe1eecf45f2fb71cb5a93680d1"
+    },
+    {
       "path": "web/src/features/content-admin/EventPolicyFields.vue",
-      "bytes": 4100,
-      "sha256": "07a2d04ab3b8ef3c9182847076f2a99dea9ef59774df34006bbbe4176a735052"
+      "bytes": 5145,
+      "sha256": "af5cc75816c0a3cdfcf1ee1fc83d3ffcb1d2c9a8affbc1675afda38ad34a3330"
     },
     {
       "path": "web/src/features/content-admin/TitlePlacementEditor.vue",
@@ -1065,8 +1070,8 @@
     },
     {
       "path": "web/src/features/content-admin/content-admin.css",
-      "bytes": 9769,
-      "sha256": "376aaa8dad3bcf923d72ec0afb4028734650481dde80fd325859001d6b1b753d"
+      "bytes": 10026,
+      "sha256": "e9da371dc3547897d4aa5a055c4ac8274ed13a21a55b5d3710f5134d1ab03407"
     },
     {
       "path": "web/src/features/content-admin/contract.ts",
@@ -1075,13 +1080,18 @@
     },
     {
       "path": "web/src/features/content-admin/eventDraft.ts",
-      "bytes": 13610,
-      "sha256": "97e2e0b1eec300945dc41d00818da7b497f4e6829c65b5720fb2a862a0d70cb4"
+      "bytes": 14164,
+      "sha256": "db48550eaf7308da3b5c2a7b1df722e624708f57ce7c7bc045e7d5c17a5b0c50"
     },
     {
       "path": "web/src/features/content-admin/eventGeneration.ts",
-      "bytes": 8129,
-      "sha256": "5b93d6e250978b36b356adddc9a996b70ab41a7ce400f0d66f5e81aaeff7281f"
+      "bytes": 8384,
+      "sha256": "67f189164f6494620e1e14e8ca676934eeb7e7cff12fa94110660664dda1656e"
+    },
+    {
+      "path": "web/src/features/content-admin/participants.ts",
+      "bytes": 1854,
+      "sha256": "2fa087a71f9802e14c5066d9d9c93634dcdb97f7aa31bf89167651f07a80cac8"
     },
     {
       "path": "web/src/features/content-admin/useContentAdmin.ts",
@@ -3130,78 +3140,78 @@
     },
     {
       "path": "web/src/i18n/locales/de.ts",
-      "bytes": 96850,
-      "sha256": "3a3c61af2b239696f7dd2d66377fbbe3b6acefb79b5146162af1d7439ebb7959"
+      "bytes": 97716,
+      "sha256": "25326b447022b5b9e61564579ca3373410e7bc34364d8d9f67c81156690c9918"
     },
     {
       "path": "web/src/i18n/locales/el.ts",
-      "bytes": 167855,
-      "sha256": "89b13b9beb8ccbf0142ce654ff95b3afeb7111f970aa7e393bd89617694ab29b"
+      "bytes": 169278,
+      "sha256": "00a4db88c7a2ec27e09e8109f32d6c9d14369b2b5f0274eee01abccb81d8984a"
     },
     {
       "path": "web/src/i18n/locales/en.ts",
-      "bytes": 77318,
-      "sha256": "edd487402677528ac42377951ac17f7c6fc330b93410aaa23f8f408be6a5d941"
+      "bytes": 78109,
+      "sha256": "b5e1fa9289003a87a938cd52c9441974afd28fb6f6fdef50706176454a5cbd60"
     },
     {
       "path": "web/src/i18n/locales/es.ts",
-      "bytes": 94711,
-      "sha256": "d423190028dba094b6333b39d706a147bc1710e79613f6266a1e379c0e44c31d"
+      "bytes": 95562,
+      "sha256": "a6c2687da00045a9c71b450315ab5abf731800539d7a31c490944bc0561976c7"
     },
     {
       "path": "web/src/i18n/locales/fr.ts",
-      "bytes": 96879,
-      "sha256": "615183b9cffa4f2863bef60b16b16d83d4b24346a0e908f6d4f3d99c38a84e65"
+      "bytes": 97768,
+      "sha256": "99e250e91bb8581e690b5c29bba7e6a682de7e5050ddfdd4fb5914c89ce976db"
     },
     {
       "path": "web/src/i18n/locales/id.ts",
-      "bytes": 84537,
-      "sha256": "8e11ecb98c6a9751eaac7e92d4d399588209b62356796be8079923bd94f9a543"
+      "bytes": 85319,
+      "sha256": "0168078f569fdb8911922acb665239dac43cfd5a02b1bc1d78e4ead40e3a57b9"
     },
     {
       "path": "web/src/i18n/locales/it.ts",
-      "bytes": 90790,
-      "sha256": "9eb2fa4f218b3c2faadfa27d8a34a118ac8d5387ef37309de59f118eb0995af3"
+      "bytes": 91597,
+      "sha256": "ff2b41fbd647e1538f01da6ac78d58dea5f1ea484f36536c59545a9007379f39"
     },
     {
       "path": "web/src/i18n/locales/ja.ts",
-      "bytes": 113736,
-      "sha256": "f8833cd3b003ecd102848fe0ac3cb4503cd620980406529cfafaf866bdd39891"
+      "bytes": 114682,
+      "sha256": "aea81663eeb7ffeb4e51cf116efc0c32c3ef367152cef53ded525461d677ef79"
     },
     {
       "path": "web/src/i18n/locales/ko.ts",
-      "bytes": 101024,
-      "sha256": "59463c7ecd3b6598bbe6b003eefd2e7b017d9a590f60ad5f3a0e4e38762b5786"
+      "bytes": 101957,
+      "sha256": "67d877aa70d43665ac2e69f33c371e221d26cd4051f668b12932f591ca60aff9"
     },
     {
       "path": "web/src/i18n/locales/pt.ts",
-      "bytes": 91361,
-      "sha256": "fd99b277f61df22da0d567dd2ce2f29d6766a857d1e8813155b15f5aabe2e52f"
+      "bytes": 92155,
+      "sha256": "7bb6a5ea5027aa38ce006dd01e754301455e7231e541d10c075faae9445ba22e"
     },
     {
       "path": "web/src/i18n/locales/ru.ts",
-      "bytes": 154578,
-      "sha256": "aca312664565a2dc3b27edfa720ced31076589fea678caf250b80e5a6ee3886d"
+      "bytes": 155926,
+      "sha256": "5c5af20d67940e6f7f6bbd9ca03a82181e4b8f2a7b4a516e3abcd35bd516e384"
     },
     {
       "path": "web/src/i18n/locales/tr.ts",
-      "bytes": 91136,
-      "sha256": "7778fc89a11b8aa2bbc227dab4d36e37e6d176d65587a58d459c90def5a4e19f"
+      "bytes": 92040,
+      "sha256": "c9b0686b5a55be502e071850b2eb6bc1d299819a8b6971f81b1935e3f503fccf"
     },
     {
       "path": "web/src/i18n/locales/vi.ts",
-      "bytes": 103588,
-      "sha256": "73892fa65537bb8eb6940bea5467cd36b632d153c8110fc816ac6fe293210059"
+      "bytes": 104567,
+      "sha256": "610f859974947508ba1f55e307cb092956cf7a77a0946984904cad48ba8b0cac"
     },
     {
       "path": "web/src/i18n/locales/zhs.ts",
-      "bytes": 78075,
-      "sha256": "3d3ea77231bfacf005d4bf74c7f344f4360ba4cf1b7c61685df4fa38c2507670"
+      "bytes": 78815,
+      "sha256": "b192dab0500b8c4cec0bdfc93dff2e80bb113e33130950c5c84f02d93834b35b"
     },
     {
       "path": "web/src/i18n/locales/zht.ts",
-      "bytes": 78532,
-      "sha256": "7d42f7dbf20e7b17ebbc369b1892d515f5d821111050c66c09f71aceeb0929c8"
+      "bytes": 79272,
+      "sha256": "614e1aa067b215ebfdedd86125c9d6c1b786000364980ab4c123d605d0e91b87"
     },
     {
       "path": "web/src/lib/accent.ts",

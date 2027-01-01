@@ -4,7 +4,7 @@ import { tr } from '../../i18n';
 import UiButton from '../../components/UiButton.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import EarlyRegistration from '../event-actions/EarlyRegistration.vue';
-import { eventCalendar, milestones } from './eventCalendar';
+import { eventCalendar, milestones, pendingReveals } from './eventCalendar';
 import type { CommunityEvent } from './types';
 
 const props = defineProps<{ event: CommunityEvent }>();
@@ -87,12 +87,8 @@ function save() {
       @refresh="emit('refresh')"
     />
     <div class="times">
-      <p v-if="event.concealed" class="reveal">
-        <AppIcon name="clock" :size="18" />{{
-          event.profile?.mode === 'limited' ? tr('曲目公布') : tr('主题公布')
-        }}
-        · {{ event.policy?.revealAt }}
-        {{ tr('北京时间') }}
+      <p v-for="part in pendingReveals(event)" :key="part.key" class="reveal">
+        <AppIcon name="clock" :size="18" />{{ part.name }} · {{ part.date }} {{ tr('北京时间') }}
       </p>
       <p>
         <span>{{ tr('距{0}', next.name) }}</span

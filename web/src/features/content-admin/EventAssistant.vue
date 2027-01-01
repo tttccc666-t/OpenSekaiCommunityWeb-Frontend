@@ -106,6 +106,8 @@ watch(
     () => props.draft.mode,
     () => props.draft.theme,
     () => props.draft.songs,
+    () => props.draft.policy.revealAt,
+    () => props.draft.policy.songsRevealAt,
     () => props.summary,
     () => props.locked,
   ],
@@ -113,14 +115,7 @@ watch(
 );
 // Don't replace a newer manual edit with a proposal from an earlier draft.
 if (isTeaser)
-  watch(
-    [
-      () => props.draft.teaser.url,
-      () => props.draft.policy.teaserTitle,
-      () => props.draft.policy.revealAt,
-    ],
-    invalidate,
-  );
+  watch([() => props.draft.teaser.url, () => props.draft.policy.teaserTitle], invalidate);
 else if (isArt) watch([() => props.draft.banner.url, () => props.draft.logo.url], invalidate);
 if (props.target === 'campaign')
   watch(

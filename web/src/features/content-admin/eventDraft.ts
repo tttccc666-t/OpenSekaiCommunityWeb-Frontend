@@ -134,7 +134,12 @@ function eventDraft(item?: EventItem) {
     hadTeaser: !!p?.teaserBannerRef,
     teaser: artwork('teaser', p?.teaserBannerRef ?? p?.teaserBannerUrl, p?.teaserBannerUrl),
     policy: {
-      revealAt: item?.policy?.revealAt.replace(' ', 'T') ?? '',
+      // Legacy limited events had one date for both releases. Empty is an explicit immediate release.
+      revealAt: (item?.policy?.themeRevealAt ?? item?.policy?.revealAt ?? '').replace(' ', 'T'),
+      songsRevealAt: (p?.mode === 'limited'
+        ? (item?.policy?.songsRevealAt ?? item?.policy?.revealAt ?? '')
+        : ''
+      ).replace(' ', 'T'),
       teaserTitle: item?.policy?.teaserTitle ?? '',
       newOnly: item?.policy?.newOnly ?? false,
       sealed: item?.policy?.sealed ?? false,
@@ -336,6 +341,9 @@ export function useEventDraft() {
   }
   function fields() {
     const s = settings;
+    const themeRevealAt = s.mode === 'open' ? '' : s.policy.revealAt;
+    const songsRevealAt = s.mode === 'limited' ? s.policy.songsRevealAt : '';
+    const revealAt = themeRevealAt > songsRevealAt ? themeRevealAt : songsRevealAt;
     const layout = serializeLayout();
     const tracks = selectedTracks(s)
       .filter((t) => t.audio.reference || t.cover.reference)
@@ -345,14 +353,12 @@ export function useEventDraft() {
       ...(s.registrationOpensAt || s.hadRegistration
         ? { registrationOpensAt: s.registrationOpensAt }
         : {}),
-      ...(s.hadPolicy ||
-      s.policy.sealed ||
-      s.policy.newOnly ||
-      s.policy.entryLimit ||
-      (s.mode !== 'open' && s.policy.revealAt)
+      ...(s.hadPolicy || s.policy.sealed || s.policy.newOnly || s.policy.entryLimit || revealAt
         ? {
-            ...s.policy,
-            revealAt: s.mode === 'open' ? '' : s.policy.revealAt,
+            sealed: s.policy.sealed,
+            newOnly: s.policy.newOnly,
+            revealAt,
+            ...(s.mode === 'limited' ? { themeRevealAt, songsRevealAt } : {}),
             teaserTitle: s.mode === 'open' || !s.policy.revealAt ? '' : s.policy.teaserTitle.trim(),
             ...(s.mode !== 'open' && s.policy.revealAt && (s.hadTeaser || s.teaser.reference)
               ? { teaserBannerUrl: s.teaser.reference }

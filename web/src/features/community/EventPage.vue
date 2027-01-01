@@ -18,6 +18,7 @@ import { isEventDesign, legible } from './eventDesign';
 import EventTitleMark from './EventTitleMark.vue';
 import EventBanner from './EventBanner.vue';
 import EventSchedule from './EventSchedule.vue';
+import { themeHidden, songsHidden } from './eventPolicy';
 import EventTrackList from './EventTrackList.vue';
 import { modeLabels, type TitleSlot } from './eventProfile';
 import { dateText, detailId, pageNumber, parseListFilter, phaseLabel } from './query';
@@ -194,6 +195,7 @@ watch(
   (loaded) => {
     if (
       loaded &&
+      !event.value?.concealed &&
       (active.value !== 'entries' ||
         route.hash === '#event-content' ||
         track.value ||
@@ -283,7 +285,7 @@ watch(
       <EventBanner
         v-else
         :campaign-title="event.title"
-        :banner-url="event.concealed ? event.profile?.teaserBannerUrl : event.profile?.bannerUrl"
+        :banner-url="themeHidden(event) ? event.profile?.teaserBannerUrl : event.profile?.bannerUrl"
         :title-image-url="titleSlots.includes('hero') ? event.profile?.titleImageUrl : undefined"
         :title-placement="event.profile?.titlePlacement"
       />
@@ -307,7 +309,7 @@ watch(
           <ContentTranslation
             :id="event.id"
             resource="event-summary"
-            :source="event.concealed ? '' : event.summary"
+            :source="themeHidden(event) ? '' : event.summary"
           >
             <template #heading
               ><div class="event-facts">
@@ -337,22 +339,32 @@ watch(
               </div></template
             >
 
-            <p v-if="event.summary && !event.concealed" class="event-description">
+            <p v-if="event.summary && !themeHidden(event)" class="event-description">
               {{ event.summary }}
             </p>
           </ContentTranslation>
         </header>
         <EventSchedule :event="event" @refresh="refresh" />
         <p class="event-description" v-if="event.concealed">
-          {{ tr('正式题目、活动规则与素材将在公布时一同开放。') }}
+          {{
+            event.policy?.themeRevealAt !== undefined
+              ? tr('活动开始且两项均已公布后才能投稿。')
+              : tr('正式题目、活动规则与素材将在公布时一同开放。')
+          }}
         </p>
         <EventTrackList
-          v-if="event.profile?.tracks?.length"
+          v-if="!songsHidden(event) && event.profile?.tracks?.length"
           :id="event.id"
           :songs="songs"
           :tracks="event.profile.tracks"
+          :can-submit="!event.concealed && event.phase === 'active' && !!event.submissionVersion"
         />
-        <div v-else-if="!event.concealed && mode !== 'open'" class="event-focus">
+        <div
+          v-else-if="
+            mode === 'limited' ? !songsHidden(event) : mode === 'theme' && !themeHidden(event)
+          "
+          class="event-focus"
+        >
           <span
             ><AppIcon :name="mode === 'limited' ? 'music' : 'trophy'" :size="18" />{{
               mode === 'limited' ? tr('限定曲目') : tr('创作主题')
@@ -362,12 +374,12 @@ watch(
         </div>
         <div
           id="event-content"
-          v-if="!event.concealed"
+          v-if="!event.concealed || (!themeHidden(event) && event.profile?.rulesMarkdown)"
           ref="panel"
           tabindex="-1"
           class="event-content"
         >
-          <div class="event-toolbar">
+          <div v-if="!event.concealed" class="event-toolbar">
             <nav class="event-tabs" :aria-label="tr('活动栏目')">
               <RouterLink
                 v-for="tab in tabs"
@@ -401,7 +413,11 @@ watch(
               </UiButton>
             </form>
           </div>
-          <section v-if="active === 'rules'" v-glass-panel class="community-panel event-text">
+          <section
+            v-if="event.concealed || active === 'rules'"
+            v-glass-panel
+            class="community-panel event-text"
+          >
             <ContentTranslation
               :id="event.id"
               resource="event-rules"
@@ -435,85 +451,89 @@ watch(
               }}
             </p>
           </section>
-          <div v-if="showParticipation" v-show="active === 'join'">
-            <EventParticipation
-              :key="[event.id, event.phase, event.submissionVersion].join(':')"
-              :event-id="event.id"
-              :limited="mode === 'limited'"
-              @joined="refresh"
-            />
-          </div>
-          <section
-            v-if="active === 'results' && event.phase === 'ended'"
-            v-glass-panel
-            class="community-panel event-text"
-            aria-labelledby="event-results-title"
-          >
-            <h2 id="event-results-title"><AppIcon name="trophy" />{{ tr('活动结果') }}</h2>
-            <SafeMarkdown v-if="event.resultsMarkdown" :source="event.resultsMarkdown" />
-            <p v-else class="community-muted">{{ tr('活动已结束，暂未发布结果说明。') }}</p>
-          </section>
-          <p v-if="active === 'entries' && sealed" class="event-description">
-            {{ tr('本活动正在封谱，截止后统一展示作品。可在「参加活动」查看自己的参赛记录。') }}
-          </p>
-          <section v-else-if="active === 'entries'" :aria-label="tr('参赛谱面')">
-            <div
-              v-if="songs.length > 1"
-              class="track-filter"
-              role="group"
-              :aria-label="tr('按曲目查看')"
-            >
-              <RouterLink
-                :class="{ chosen: !track }"
-                :aria-current-value="!track ? 'true' : 'false'"
-                :to="{ path: '/event', query: query(1, applied, 0) }"
-                >{{ tr('全部曲目') }}</RouterLink
-              >
-              <RouterLink
-                v-for="(song, index) in songs"
-                :key="song"
-                :class="{ chosen: track === index + 1 }"
-                :aria-current-value="track === index + 1 ? 'true' : 'false'"
-                :to="{ path: '/event', query: query(1, applied, index + 1) }"
-                >{{ song }}</RouterLink
-              >
+          <template v-if="!event.concealed">
+            <div v-if="showParticipation" v-show="active === 'join'">
+              <EventParticipation
+                :key="[event.id, event.phase, event.submissionVersion].join(':')"
+                :event-id="event.id"
+                :limited="mode === 'limited'"
+                @joined="refresh"
+              />
             </div>
-            <p v-if="entries && (track || applied)" class="entry-count">
-              {{ entries.total }} {{ tr('个') }}{{ track || applied ? tr('匹配的') : ''
-              }}{{ tr('参赛谱面') }}
-            </p>
-            <CommunityState
-              :pending="content.pending.value"
-              :error="content.error.value"
-              :empty="!entries?.items.length"
-              :empty-title="tr('暂无符合条件的参赛谱面')"
-              :empty-description="tr('目前没有匹配的公开参赛作品，可更换关键词再试。')"
-              icon="music"
-              @retry="refresh"
-              ><div class="event-entry-grid">
-                <div v-for="entry in entries?.items" :key="entry.chart.id" class="event-entry">
-                  <ChartCard poster :chart="entry.chart" />
-                  <div class="entry-meta">
-                    <span>{{ tr('提交于') }} {{ dateText(entry.submittedAt) }}</span
-                    ><template v-if="event.phase === 'ended'"
-                      ><span v-if="entry.reviewStatus">{{ reviewLabels[entry.reviewStatus] }}</span
-                      ><span v-if="entry.reviewScore !== null"
-                        >{{ tr('评审分数') }} {{ entry.reviewScore }}</span
-                      ></template
-                    >
-                  </div>
-                </div>
-              </div></CommunityState
+            <section
+              v-if="active === 'results' && event.phase === 'ended'"
+              v-glass-panel
+              class="community-panel event-text"
+              aria-labelledby="event-results-title"
             >
-            <ArtistPagination
-              v-if="entries"
-              :page="entries.page"
-              :pages="entries.pages"
-              :pending="content.pending.value"
-              :label="tr('参赛谱面分页')"
-              @navigate="go"
-            />
-          </section>
+              <h2 id="event-results-title"><AppIcon name="trophy" />{{ tr('活动结果') }}</h2>
+              <SafeMarkdown v-if="event.resultsMarkdown" :source="event.resultsMarkdown" />
+              <p v-else class="community-muted">{{ tr('活动已结束，暂未发布结果说明。') }}</p>
+            </section>
+            <p v-if="active === 'entries' && sealed" class="event-description">
+              {{ tr('本活动正在封谱，截止后统一展示作品。可在「参加活动」查看自己的参赛记录。') }}
+            </p>
+            <section v-else-if="active === 'entries'" :aria-label="tr('参赛谱面')">
+              <div
+                v-if="songs.length > 1"
+                class="track-filter"
+                role="group"
+                :aria-label="tr('按曲目查看')"
+              >
+                <RouterLink
+                  :class="{ chosen: !track }"
+                  :aria-current-value="!track ? 'true' : 'false'"
+                  :to="{ path: '/event', query: query(1, applied, 0) }"
+                  >{{ tr('全部曲目') }}</RouterLink
+                >
+                <RouterLink
+                  v-for="(song, index) in songs"
+                  :key="song"
+                  :class="{ chosen: track === index + 1 }"
+                  :aria-current-value="track === index + 1 ? 'true' : 'false'"
+                  :to="{ path: '/event', query: query(1, applied, index + 1) }"
+                  >{{ song }}</RouterLink
+                >
+              </div>
+              <p v-if="entries && (track || applied)" class="entry-count">
+                {{ entries.total }} {{ tr('个') }}{{ track || applied ? tr('匹配的') : ''
+                }}{{ tr('参赛谱面') }}
+              </p>
+              <CommunityState
+                :pending="content.pending.value"
+                :error="content.error.value"
+                :empty="!entries?.items.length"
+                :empty-title="tr('暂无符合条件的参赛谱面')"
+                :empty-description="tr('目前没有匹配的公开参赛作品，可更换关键词再试。')"
+                icon="music"
+                @retry="refresh"
+                ><div class="event-entry-grid">
+                  <div v-for="entry in entries?.items" :key="entry.chart.id" class="event-entry">
+                    <ChartCard poster :chart="entry.chart" />
+                    <div class="entry-meta">
+                      <span>{{ tr('提交于') }} {{ dateText(entry.submittedAt) }}</span
+                      ><template v-if="event.phase === 'ended'"
+                        ><span v-if="entry.reviewStatus">{{
+                          reviewLabels[entry.reviewStatus]
+                        }}</span
+                        ><span v-if="entry.reviewScore !== null"
+                          >{{ tr('评审分数') }} {{ entry.reviewScore }}</span
+                        ></template
+                      >
+                    </div>
+                  </div>
+                </div></CommunityState
+              >
+              <ArtistPagination
+                v-if="entries"
+                :page="entries.page"
+                :pages="entries.pages"
+                :pending="content.pending.value"
+                :label="tr('参赛谱面分页')"
+                @navigate="go"
+              />
+            </section>
+          </template>
         </div>
         <EventTitleMark
           v-if="titleSlots.includes('footer')"

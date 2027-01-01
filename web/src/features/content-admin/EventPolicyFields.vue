@@ -3,14 +3,15 @@ import { computed } from 'vue';
 import { tr } from '../../i18n';
 import UiField from '../../components/UiField.vue';
 import UiCheckbox from '../../components/UiCheckbox.vue';
-import { eventInstant } from '../community/eventPolicy';
+import { eventInstant, themeReleasesFirst } from '../community/eventPolicy';
 import type { EventDraft } from './eventDraft';
 
 const props = defineProps<{ draft: EventDraft; locked: boolean; endsAt: string }>();
 const disabled = computed(() => props.locked || props.draft.hasEntries);
 const policy = computed(() => props.draft.policy);
-const revealLabel = computed(() =>
-  props.draft.mode === 'theme' ? tr('主题公布时间') : tr('曲目公布时间'),
+const limited = computed(() => props.draft.mode === 'limited');
+const themeFirst = computed(
+  () => limited.value && themeReleasesFirst(policy.value.revealAt, policy.value.songsRevealAt),
 );
 </script>
 
@@ -20,19 +21,44 @@ const revealLabel = computed(() =>
     <p v-if="draft.hasEntries" class="content-muted">{{ tr('已有参赛作品，公平规则已锁定。') }}</p>
     <div v-if="draft.mode !== 'open'" class="content-field-pair">
       <label
-        >{{ revealLabel }}
+        >{{ tr('主题公布时间') }}
         <UiField
           type="datetime-local"
           :step="1"
           v-model="policy.revealAt"
           :disabled="disabled"
-          :label="revealLabel"
+          :label="tr('主题公布时间')"
         />
         <small class="content-muted">{{
-          tr('留空则立即公布。公布前隐藏正式标题、简介、规则、素材和宣传页，不能投稿。')
+          limited
+            ? tr('公布正式标题、头图、介绍和规则。')
+            : tr('留空则立即公布。公布前隐藏正式标题、简介、规则、素材和宣传页，不能投稿。')
+        }}</small>
+        <small v-if="eventInstant(policy.revealAt) >= eventInstant(endsAt)" role="alert">{{
+          tr('公布时间必须早于截止时间。')
         }}</small>
       </label>
-      <label v-if="policy.revealAt"
+      <label v-if="limited"
+        >{{ tr('曲目公布时间') }}
+        <UiField
+          type="datetime-local"
+          :step="1"
+          v-model="policy.songsRevealAt"
+          :disabled="disabled"
+          :label="tr('曲目公布时间')"
+        />
+        <small class="content-muted">{{ tr('公布歌单、音频和封面。') }}</small>
+        <small v-if="eventInstant(policy.songsRevealAt) >= eventInstant(endsAt)" role="alert">{{
+          tr('公布时间必须早于截止时间。')
+        }}</small>
+      </label>
+    </div>
+    <p v-if="limited" class="content-muted">
+      {{ tr('留空立即公布。活动开始且两项均已公布后才能投稿。') }}
+      <span v-if="themeFirst">{{ tr('请勿在标题、图片或规则中提前透露曲名。') }}</span>
+    </p>
+    <div v-if="draft.mode !== 'open' && policy.revealAt">
+      <label
         >{{ tr('公布前显示的题目') }}
         <UiField
           v-model="policy.teaserTitle"
@@ -42,9 +68,6 @@ const revealLabel = computed(() =>
           :label="tr('公布前显示的题目')"
           :placeholder="tr('例如：第 3 期限时制谱挑战')"
         />
-        <small v-if="eventInstant(policy.revealAt) >= eventInstant(endsAt)" role="alert">{{
-          tr('公布时间必须早于截止时间。')
-        }}</small>
       </label>
     </div>
     <label class="option">

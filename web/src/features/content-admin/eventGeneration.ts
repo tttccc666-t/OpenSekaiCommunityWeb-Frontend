@@ -1,4 +1,5 @@
 import { tr } from '../../i18n';
+import { themeReleasesFirst } from '../community/eventPolicy';
 import { parseCampaignCss } from '../community/campaignCss';
 import { postJson, RequestError } from '../../lib/http';
 import { isEventDesign, type EventDesign } from '../community/eventDesign';
@@ -191,6 +192,10 @@ export async function generate(
     throw new Error(tr('请填写创作主题，方便设计活动。'));
   if (kind !== 'teaser' && draft.mode === 'limited' && !draft.songs.trim())
     throw new Error(tr('请先填写指定曲目。'));
+  const embargo =
+    kind !== 'teaser' &&
+    draft.mode === 'limited' &&
+    themeReleasesFirst(draft.policy.revealAt, draft.policy.songsRevealAt);
   if (kind === 'stylesheet' && !draft.campaign) throw new Error(tr('请先创建活动宣传页。'));
   const data = await postJson<Record<string, unknown>>(
     '/web-api/content-admin.php',
@@ -201,9 +206,9 @@ export async function generate(
       csrf,
       requestId: requestKey(),
       title,
-      mode: kind === 'teaser' ? 'open' : draft.mode,
+      mode: kind === 'teaser' ? 'open' : embargo ? 'limited-preview' : draft.mode,
       theme: kind !== 'teaser' && draft.mode === 'theme' ? draft.theme : '',
-      songs: kind !== 'teaser' && draft.mode === 'limited' ? draft.songs : '',
+      songs: kind !== 'teaser' && !embargo && draft.mode === 'limited' ? draft.songs : '',
       summary,
       brief,
     },

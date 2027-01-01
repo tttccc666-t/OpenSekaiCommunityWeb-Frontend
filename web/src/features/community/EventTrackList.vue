@@ -3,7 +3,12 @@ import { tr } from '../../i18n';
 import { computed } from 'vue';
 import AppIcon from '../../components/AppIcon.vue';
 import type { EventTrack } from './eventProfile';
-const props = defineProps<{ id: number; songs: string[]; tracks: EventTrack[] }>();
+const props = defineProps<{
+  id: number;
+  songs: string[];
+  tracks: EventTrack[];
+  canSubmit: boolean;
+}>();
 const rows = computed(() =>
   props.songs.map((title) => ({ title, ...props.tracks.find((t) => t.title === title) })),
 );
@@ -47,7 +52,7 @@ function play(event: Event) {
         @play="play"
       />
       <RouterLink
-        v-if="row.audioUrl || row.coverUrl"
+        v-if="canSubmit && (row.audioUrl || row.coverUrl)"
         class="track-upload"
         :to="{ path: '/upload', query: { event: id, song: row.title } }"
         ><AppIcon name="upload" :size="17" />{{ tr('带入投稿') }}</RouterLink

@@ -2,6 +2,32 @@ import { tr } from '../../i18n';
 import { eventInstant } from './eventPolicy';
 import type { CommunityEvent } from './types';
 
+export function pendingReveals(event: CommunityEvent) {
+  const p = event.policy;
+  if (!event.concealed || !p) return [];
+  const dates =
+    p.themeRevealAt === undefined
+      ? [
+          {
+            key: 'reveal',
+            name: event.profile?.mode === 'limited' ? tr('曲目公布') : tr('主题公布'),
+            date: p.revealAt,
+          },
+        ]
+      : [
+          ...(event.themeConcealed
+            ? [{ key: 'theme', name: tr('主题公布'), date: p.themeRevealAt }]
+            : []),
+          ...(event.songsConcealed
+            ? [{ key: 'songs', name: tr('曲目公布'), date: p.songsRevealAt ?? '' }]
+            : []),
+        ];
+  return dates
+    .map((d) => ({ ...d, at: eventInstant(d.date) }))
+    .filter((d) => Number.isFinite(d.at))
+    .sort((a, b) => a.at - b.at);
+}
+
 export function milestones(event: CommunityEvent) {
   const reveal = eventInstant(event.policy?.revealAt ?? '');
   const registration = eventInstant(event.registrationOpensAt ?? '');
@@ -14,15 +40,7 @@ export function milestones(event: CommunityEvent) {
     ...(event.phase === 'upcoming' && Number.isFinite(registration) && reveal > start
       ? [{ key: 'close', name: tr('提前报名截止'), at: start }]
       : []),
-    ...(event.concealed && Number.isFinite(reveal)
-      ? [
-          {
-            key: 'reveal',
-            name: event.profile?.mode === 'limited' ? tr('曲目公布') : tr('主题公布'),
-            at: reveal,
-          },
-        ]
-      : []),
+    ...pendingReveals(event).map(({ key, name, at }) => ({ key, name, at })),
     ...(event.phase === 'upcoming' && (!Number.isFinite(reveal) || start > reveal)
       ? [{ key: 'start', name: tr('开放投稿'), at: start }]
       : []),
