@@ -127,6 +127,9 @@ function eventDraft(item?: EventItem) {
   return {
     tracks,
     hadTracks: !!p?.tracks?.length,
+    registrationOpensAt: item?.registrationOpensAt?.replace(' ', 'T') ?? '',
+    hadRegistration: !!item?.registrationOpensAt,
+    registrationCount: item?.registrationCount ?? 0,
     hadPolicy: !!item?.policy,
     hadTeaser: !!p?.teaserBannerRef,
     teaser: artwork('teaser', p?.teaserBannerRef ?? p?.teaserBannerUrl, p?.teaserBannerUrl),
@@ -339,6 +342,9 @@ export function useEventDraft() {
       .map((t) => [t.title, t.audio.reference, t.cover.reference]);
     return {
       ...(tracks.length || s.hadTracks ? { tracks: JSON.stringify(tracks) } : {}),
+      ...(s.registrationOpensAt || s.hadRegistration
+        ? { registrationOpensAt: s.registrationOpensAt }
+        : {}),
       ...(s.hadPolicy ||
       s.policy.sealed ||
       s.policy.newOnly ||

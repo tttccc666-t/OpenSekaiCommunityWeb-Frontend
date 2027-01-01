@@ -1,4 +1,4 @@
-import { validPolicy, type EventPolicy } from '../community/eventPolicy';
+import { eventInstant, validPolicy, type EventPolicy } from '../community/eventPolicy';
 import { tr } from '../../i18n';
 import { isEventProfile, type EventProfile, type EventTrack } from '../community/eventProfile';
 import { validRef } from './eventDraft';
@@ -49,6 +49,8 @@ export type EventItem = BaseItem & {
     tracks?: (EventTrack & { audioRef?: string; coverRef?: string })[];
   };
   hasEntries?: boolean;
+  registrationOpensAt?: string;
+  registrationCount?: number;
   title: string;
   summary: string;
   startsAt: string;
@@ -149,6 +151,11 @@ export function parseContentPage(
       resource === 'events' &&
       (!text(item.title, 240) ||
         !text(item.summary, 4000) ||
+        (item.registrationOpensAt === undefined
+          ? item.registrationCount !== undefined
+          : typeof item.registrationOpensAt !== 'string' ||
+            !Number.isFinite(eventInstant(item.registrationOpensAt)) ||
+            !integer(item.registrationCount)) ||
         (item.hasEntries !== undefined && typeof item.hasEntries !== 'boolean') ||
         (item.policy !== undefined && !validPolicy(item.policy)) ||
         (item.profile !== undefined &&

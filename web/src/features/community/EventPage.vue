@@ -99,7 +99,7 @@ const tabs = computed(() => [
   {
     key: 'join',
     get label() {
-      return tr('我的报名');
+      return event.value?.registrationOpensAt ? tr('我的投稿') : tr('我的报名');
     },
   },
   ...(event.value?.phase === 'ended'

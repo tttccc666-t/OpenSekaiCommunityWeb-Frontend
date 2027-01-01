@@ -6,6 +6,8 @@ export interface EventPolicy {
   entryLimit: number;
 }
 export interface EventExtras {
+  registrationOpensAt?: string;
+  registrationOpen?: boolean;
   policy?: EventPolicy;
   concealed?: boolean;
   submissionVersion?: string;
@@ -35,6 +37,16 @@ export function validPolicy(value: unknown): value is EventPolicy {
 }
 
 export function validExtras(value: Record<string, unknown>) {
+  if (value.registrationOpensAt === undefined) {
+    if (value.registrationOpen !== undefined) return false;
+  } else if (
+    typeof value.registrationOpensAt !== 'string' ||
+    typeof value.startsAt !== 'string' ||
+    !(eventInstant(value.registrationOpensAt) < eventInstant(value.startsAt)) ||
+    typeof value.registrationOpen !== 'boolean' ||
+    (value.registrationOpen && value.phase !== 'upcoming')
+  )
+    return false;
   if (value.policy !== undefined && !validPolicy(value.policy)) return false;
   if (value.concealed !== undefined && typeof value.concealed !== 'boolean') return false;
   if (value.concealed)

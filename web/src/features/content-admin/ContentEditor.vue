@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { tr } from '../../i18n';
+import { eventInstant } from '../community/eventPolicy';
 
 import UiField from '../../components/UiField.vue';
 import EventFields from './EventFields.vue';
@@ -65,6 +66,13 @@ const {
 const reviewing = ref(false);
 const eventForm = ref<InstanceType<typeof EventFields>>();
 const saving = computed(() => props.busy || uploading.value);
+const invalidRegistration = computed(
+  () =>
+    props.resource === 'events' &&
+    !!settings.registrationOpensAt &&
+    !!draft.startsAt &&
+    !(eventInstant(settings.registrationOpensAt) < eventInstant(draft.startsAt)),
+);
 const locked = computed(() => saving.value || props.uncertain);
 watch(
   settings,
@@ -149,7 +157,7 @@ onBeforeUnmount(() => {
   restoreNativeScroll();
 });
 async function submit() {
-  if (reviewing.value || saving.value) return;
+  if (reviewing.value || saving.value || invalidRegistration.value) return;
   if (props.resource === 'events' && !(await prepare(props.csrf))) return;
   if (!props.open || saving.value) return;
   const fields =
@@ -264,13 +272,35 @@ function remove() {
             v-model:summary="draft.summary"
             @reviewing="reviewing = $event"
           >
+            <label>
+              {{ tr('报名开放时间（可选）') }}
+              <UiField
+                v-model="settings.registrationOpensAt"
+                :label="tr('报名开放时间（可选）')"
+                type="datetime-local"
+                :step="1"
+                :readonly="settings.registrationCount > 0"
+              />
+            </label>
+            <p v-if="invalidRegistration" class="content-error" role="alert">
+              {{ tr('报名开放时间必须早于活动开始时间') }}
+            </p>
+            <p v-else class="content-muted">
+              {{
+                settings.registrationCount
+                  ? tr('已有 {0} 人提前报名，报名和开始时间已锁定。', settings.registrationCount)
+                  : tr('留空则不开放提前报名。提前报名无需谱面，不会提前开放投稿。')
+              }}
+            </p>
             <div class="content-field-pair">
               <label
                 >{{ tr('开始时间')
                 }}<UiField
                   v-model="draft.startsAt"
                   :label="tr('开始时间')"
-                  :readonly="settings.hasEntries && settings.hadPolicy"
+                  :readonly="
+                    settings.registrationCount > 0 || (settings.hasEntries && settings.hadPolicy)
+                  "
                   type="datetime-local"
                   :step="1"
                   required /></label
@@ -467,7 +497,7 @@ function remove() {
           v-if="!confirmDelete"
           class="btn btn-primary"
           type="submit"
-          :disabled="saving || reviewing"
+          :disabled="saving || reviewing || invalidRegistration"
           :loading="saving"
         >
           <span

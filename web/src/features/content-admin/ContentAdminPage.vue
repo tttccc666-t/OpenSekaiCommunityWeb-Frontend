@@ -256,6 +256,9 @@ onMounted(async () => {
                 ><small v-else-if="'startsAt' in item" class="content-muted"
                   >{{ modeLabels[item.profile?.mode ?? 'open'] }} · {{ item.startsAt }} —
                   {{ item.endsAt }} ·
+                  <template v-if="item.registrationOpensAt"
+                    >{{ tr('提前报名 {0} 人', item.registrationCount) }} ·
+                  </template>
                   <RouterLink :to="{ path: '/event', query: { id: item.id } }" class="link">{{
                     tr('查看活动页')
                   }}</RouterLink></small

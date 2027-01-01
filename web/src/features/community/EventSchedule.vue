@@ -3,6 +3,7 @@ import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { tr } from '../../i18n';
 import UiButton from '../../components/UiButton.vue';
 import AppIcon from '../../components/AppIcon.vue';
+import EarlyRegistration from '../event-actions/EarlyRegistration.vue';
 import { eventCalendar, milestones } from './eventCalendar';
 import type { CommunityEvent } from './types';
 
@@ -43,6 +44,8 @@ watch(
   () => props.event,
   (event, previous) => {
     if (event.id !== previous?.id || !event.releasePending) pendingRetries = 0;
+    if (!previous || milestones(previous)[0]?.at !== milestones(event)[0]?.at)
+      lastRefresh = -Infinity;
     skew = Number.isSafeInteger(event.serverTime)
       ? Number(event.serverTime) * 1000 - Date.now()
       : 0;
@@ -77,9 +80,18 @@ function save() {
     }}</UiButton>
   </p>
   <aside v-else-if="next" class="schedule" :aria-label="tr('活动日程')">
+    <EarlyRegistration
+      v-if="event.registrationOpensAt && event.phase === 'upcoming'"
+      :key="event.id"
+      :event="event"
+      @refresh="emit('refresh')"
+    />
     <div class="times">
       <p v-if="event.concealed" class="reveal">
-        <AppIcon name="clock" :size="18" />{{ next.name }} · {{ event.policy?.revealAt }}
+        <AppIcon name="clock" :size="18" />{{
+          event.profile?.mode === 'limited' ? tr('曲目公布') : tr('主题公布')
+        }}
+        · {{ event.policy?.revealAt }}
         {{ tr('北京时间') }}
       </p>
       <p>

@@ -20,9 +20,17 @@ const { filter, content, page, pages, refresh, apply, go } = useCommunityList('e
 watch(content.result, (result, _, cleanup) => {
   let delay = Infinity;
   for (const item of result?.items ?? []) {
-    if (!item.concealed || !item.serverTime || !item.policy?.revealAt) continue;
-    const left = eventInstant(item.policy.revealAt) - item.serverTime * 1000;
-    if (left > 0) delay = Math.min(delay, left);
+    if (!item.serverTime) continue;
+    for (const at of [
+      item.concealed && item.policy?.revealAt,
+      item.phase === 'upcoming' &&
+        item.registrationOpensAt &&
+        (item.registrationOpen ? item.startsAt : item.registrationOpensAt),
+    ]) {
+      if (!at) continue;
+      const left = eventInstant(at) - item.serverTime * 1000;
+      if (left > 0) delay = Math.min(delay, left);
+    }
   }
   if (!Number.isFinite(delay)) return;
   const due = Date.now() + delay;
@@ -133,9 +141,19 @@ function chooseMode(mode?: EventMode) {
             {{ dateText(item.endsAt) }}
           </p>
           <div class="event-card-bottom">
-            <span v-if="item.policy?.sealed && item.phase !== 'ended'" class="community-muted">{{
-              tr('截止统一公开')
+            <span v-if="item.registrationOpen" class="registration-open">{{
+              tr('提前报名中')
             }}</span>
+            <span
+              v-else-if="item.phase === 'upcoming' && item.registrationOpensAt"
+              class="community-muted"
+              >{{ tr('{0} 开放报名', dateText(item.registrationOpensAt, true)) }}</span
+            >
+            <span
+              v-else-if="item.policy?.sealed && item.phase !== 'ended'"
+              class="community-muted"
+              >{{ tr('截止统一公开') }}</span
+            >
             <span v-else-if="item.concealed" class="community-muted">{{ tr('暂未开放投稿') }}</span
             ><span v-else class="community-muted"
               >{{ item.entryCount }} {{ tr('个公开参赛谱面') }}</span
@@ -255,6 +273,10 @@ function chooseMode(mode?: EventMode) {
   border-radius: 10px;
   padding: 5px 13px;
   font-size: clamp(0.78rem, 1vw, 0.95rem);
+}
+.registration-open {
+  font-weight: 700;
+  color: var(--color-primary);
 }
 .phase-ended {
   background: color-mix(in srgb, var(--color-base-content) 8%, transparent);

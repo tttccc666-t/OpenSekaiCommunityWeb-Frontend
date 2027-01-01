@@ -4,9 +4,16 @@ import type { CommunityEvent } from './types';
 
 export function milestones(event: CommunityEvent) {
   const reveal = eventInstant(event.policy?.revealAt ?? '');
+  const registration = eventInstant(event.registrationOpensAt ?? '');
   const start = eventInstant(event.startsAt);
   const end = eventInstant(event.endsAt);
   return [
+    ...(event.phase === 'upcoming' && !event.registrationOpen && Number.isFinite(registration)
+      ? [{ key: 'registration', name: tr('开放提前报名'), at: registration }]
+      : []),
+    ...(event.phase === 'upcoming' && Number.isFinite(registration) && reveal > start
+      ? [{ key: 'close', name: tr('提前报名截止'), at: start }]
+      : []),
     ...(event.concealed && Number.isFinite(reveal)
       ? [
           {
@@ -22,7 +29,9 @@ export function milestones(event: CommunityEvent) {
     ...(event.phase === 'active' || event.phase === 'upcoming'
       ? [{ key: 'end', name: tr('投稿截止'), at: end }]
       : []),
-  ].filter((item) => Number.isFinite(item.at));
+  ]
+    .filter((item) => Number.isFinite(item.at))
+    .sort((a, b) => a.at - b.at);
 }
 
 const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
