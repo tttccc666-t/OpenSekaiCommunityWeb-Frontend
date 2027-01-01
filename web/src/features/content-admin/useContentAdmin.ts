@@ -1,3 +1,4 @@
+import { allowed } from '../account/staff';
 import { tr } from '../../i18n';
 import { onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
@@ -53,7 +54,10 @@ export function useContentAdmin() {
       if (controller?.signal === signal) controller.abort();
     }, 20000);
     try {
-      if (!actor || !(account.session.value?.user?.isAdmin || account.session.value?.user?.isOwner))
+      if (
+        !actor ||
+        !allowed(account.session.value?.user, resource === 'events' ? 'events' : 'announcements')
+      )
         return;
       const data = parseContentPage(
         await readJson(
@@ -92,7 +96,14 @@ export function useContentAdmin() {
   ) {
     const actor = identity(),
       csrf = account.session.value?.csrf;
-    if (!actor || !csrf || busy.value || pending.value) return false;
+    if (
+      !actor ||
+      !allowed(account.session.value?.user, resource === 'events' ? 'events' : 'announcements') ||
+      !csrf ||
+      busy.value ||
+      pending.value
+    )
+      return false;
     const body = { ...fields, resource, action, csrf };
     // The rules and results can each fit their character limits yet together
     // exceed the 64 KiB JSON limit set by Nginx and the PHP endpoint.

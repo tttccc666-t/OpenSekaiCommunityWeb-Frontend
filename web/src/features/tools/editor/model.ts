@@ -45,8 +45,8 @@ export function isGuide(note: Note) {
   return note.type === 'hold' && (note.start_type === 'guide' || note.end.type === 'guide');
 }
 
-const MAX_TICK = 2_147_483_647;
-const MAX_POINTS = 50_000;
+export const MAX_TICK = 2_147_483_647;
+export const MAX_POINTS = 50_000;
 const LANES = 12;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const byPosition = (a: Point, b: Point) => a.tick - b.tick || a.lane - b.lane;
@@ -375,37 +375,42 @@ export function splitHold(hold: HoldNote, index: number): [HoldNote, HoldNote] {
 }
 
 export function joinHolds(selected: Note[]): HoldNote {
-  if (selected.length !== 2) throw Error(tr('请先选择两条长按。'));
-  const [a, b] = [...selected].sort(byPosition);
-  if (a.type !== 'hold' || b.type !== 'hold') throw Error(tr('请先选择两条长按。'));
-  if (a.end.tick > b.tick) throw Error(tr('两条长按的时间范围不能重叠。'));
-  const guide = a.start_type === 'guide';
-  if (guide !== (b.start_type === 'guide')) throw Error(tr('引导线只能与另一条引导线连接。'));
-  if (a.end.flick !== 'none' || a.end.friction || b.friction)
-    throw Error(tr('请先清除连接处的滑键或描点属性。'));
-  const joint = a.end.tick === b.tick;
-  if (joint && (a.end.lane !== b.lane || a.end.width !== b.width))
-    throw Error(tr('同一时刻的连接点需对齐轨道和宽度。'));
-  const steps: HoldNote['steps'] = [...a.steps];
-  if (!joint)
+  const sorted = [...selected].sort(byPosition);
+  const first = sorted[0];
+  if (sorted.length < 2 || first?.type !== 'hold') throw Error(tr('请至少选择两条长按。'));
+  const guide = isGuide(first);
+  const steps = [...first.steps];
+  let a = first;
+  for (const b of sorted.slice(1)) {
+    if (b.type !== 'hold') throw Error(tr('连接时只能选择长按或引导线。'));
+    if (a.end.tick > b.tick) throw Error(tr('两条长按的时间范围不能重叠。'));
+    if (guide !== isGuide(b)) throw Error(tr('引导线只能与另一条引导线连接。'));
+    if (first.critical !== b.critical) throw Error(tr('请先统一长按的金键属性。'));
+    if (a.end.flick !== 'none' || a.end.friction || b.friction || b.flick !== 'none')
+      throw Error(tr('请先清除连接处的滑键或描点属性。'));
+    const joint = a.end.tick === b.tick;
+    if (joint && (a.end.lane !== b.lane || a.end.width !== b.width))
+      throw Error(tr('同一时刻的连接点需对齐轨道和宽度。'));
+    if (!joint)
+      steps.push({
+        ...a.end,
+        type: guide || a.end.type === 'hidden' ? 'hidden' : 'normal',
+        ease: 'linear',
+      });
+    const hidden = guide || (b.start_type === 'hidden' && (!joint || a.end.type === 'hidden'));
     steps.push({
-      ...a.end,
-      type: guide || a.end.type === 'hidden' ? 'hidden' : 'normal',
-      ease: 'linear',
-      critical: a.critical,
+      tick: b.tick,
+      lane: b.lane,
+      width: b.width,
+      speed: b.speed,
+      critical: b.critical || (joint && a.end.critical),
+      friction: false,
+      flick: 'none',
+      ease: b.ease,
+      type: hidden ? 'hidden' : 'normal',
     });
-  const hidden = guide || (b.start_type === 'hidden' && (!joint || a.end.type === 'hidden'));
-  steps.push({
-    tick: b.tick,
-    lane: b.lane,
-    width: b.width,
-    speed: b.speed,
-    critical: a.critical,
-    friction: false,
-    flick: 'none',
-    ease: b.ease,
-    type: hidden ? 'hidden' : 'normal',
-  });
-  steps.push(...b.steps.map((p) => ({ ...p, critical: a.critical })));
-  return { ...a, steps, end: { ...b.end, critical: a.critical || b.end.critical } };
+    for (const point of b.steps) steps.push(point);
+    a = b;
+  }
+  return { ...first, steps, end: a.end };
 }

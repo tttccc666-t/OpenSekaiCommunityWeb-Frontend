@@ -19,6 +19,10 @@ export function parsePublicArtist(value: unknown): PublicArtist {
     !integer(value.id, 1) ||
     !integer(value.chartCount) ||
     ('playerRating' in value && !validPlayerRating(value.playerRating)) ||
+    ('ban' in value &&
+      (!object(value.ban) ||
+        Object.keys(value.ban).length !== 1 ||
+        !(value.ban.until === null || integer(value.ban.until, 1)))) ||
     !integer(value.followersCount) ||
     !['username', 'bio', 'verificationType', 'verificationDescription', 'createdAt'].every((key) =>
       string(value[key]),

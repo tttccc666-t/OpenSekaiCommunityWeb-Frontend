@@ -2,6 +2,7 @@
 import { tr } from '../../i18n';
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { createNowPlaying, type NowPlayingTrack } from './nowPlaying';
 import { usePlaybackFocus } from '../../lib/playbackFocus';
 import AppIcon from '../../components/AppIcon.vue';
 import GlisseControl from '../glass/GlisseControl.vue';
@@ -18,10 +19,35 @@ const props = defineProps<{
   startMiddle?: boolean;
   autoplay?: boolean;
   smoothPosition?: boolean;
+  nowPlaying?: NowPlayingTrack | null;
 }>();
 const emit = defineEmits<{ position: [seconds: number] }>();
 const audio = ref<HTMLAudioElement>();
-const focus = usePlaybackFocus(pause);
+const system = createNowPlaying({
+  play: () => {
+    if (audio.value?.paused) void toggle();
+  },
+  pause,
+  seek: seekTo,
+  skip,
+});
+const focus = usePlaybackFocus(relinquish);
+function relinquish() {
+  system.clear();
+  focus.release();
+  pause();
+}
+function otherPlayer(event: Event) {
+  const media = event.target;
+  if (
+    media instanceof HTMLMediaElement &&
+    media !== audio.value &&
+    !media.muted &&
+    media.volume > 0 &&
+    !media.paused
+  )
+    relinquish();
+}
 // A decoded recording length wins over the browser's provisional bitrate estimate.
 // Route every seek, initial offset and both progress controls through this clock.
 const mediaDuration = ref<number | null>(null);
@@ -59,11 +85,28 @@ function startClock() {
   };
   clock = requestAnimationFrame(tick);
 }
+function syncSystem(force = false) {
+  const media = audio.value;
+  if (media)
+    system.sync(media, duration.value, playing.value && !waiting.value && !media.paused, force);
+}
+function mediaPlay() {
+  focus.claim();
+  playing.value = true;
+  if (props.nowPlaying !== undefined) system.claim(props.nowPlaying);
+  syncSystem(true);
+}
+function buffering() {
+  waiting.value = true;
+  syncSystem(true);
+}
 function mediaStarted() {
   waiting.value = false;
+  syncSystem(true);
   startClock();
 }
 function visibilityChanged() {
+  syncSystem(true);
   if (document.hidden) stopClock();
   else if (playing.value) startClock();
 }
@@ -107,6 +150,7 @@ function metadata() {
   }
   if (pendingSeek !== null && ready.value && duration.value !== null) seekTo(pendingSeek);
   positionInitialPlayback();
+  syncSystem(true);
 }
 function updateTime() {
   const value = audio.value?.currentTime;
@@ -120,6 +164,7 @@ function updateTime() {
     if (next !== null && next >= current.value) mediaDuration.value = next;
   }
   emit('position', current.value);
+  syncSystem();
 }
 async function toggle() {
   const media = audio.value;
@@ -169,8 +214,11 @@ function seekTo(value: number) {
   positioned = true; // A deliberate seek must not be replaced by the initial filler skip.
   audio.value.currentTime = Math.max(0, Math.min(duration.value, value));
   updateTime();
+  syncSystem(true);
 }
 function failed() {
+  system.clear();
+  focus.release();
   paused();
   error.value = unsupported.value
     ? tr('当前浏览器不支持此音频格式。')
@@ -181,12 +229,16 @@ function checkSupport() {
   if (unsupported.value) failed();
 }
 function paused() {
-  focus.release();
+  // Keep lock-screen controls while paused; a different player taking
+  // playback focus will explicitly release them, even between tracks.
   stopClock();
   playing.value = false;
   waiting.value = false;
+  syncSystem(true);
 }
 function ended() {
+  system.clear();
+  focus.release();
   paused();
   requested = false;
   positioned = false;
@@ -257,6 +309,13 @@ function seekWithKeyboard(event: KeyboardEvent) {
 }
 watch(audioVolume, applyVolume);
 watch(
+  () => props.nowPlaying,
+  (track) => {
+    if (track === undefined) system.clear();
+    else system.identify(track);
+  },
+);
+watch(
   () => props.smoothPosition,
   (smooth) => {
     if (smooth && playing.value) startClock();
@@ -267,7 +326,7 @@ watch(
   () => props.src,
   () => {
     stopClock();
-    pause();
+    relinquish();
     engaged.value = false;
     pendingSeek = null;
     mediaDuration.value = null;
@@ -285,6 +344,7 @@ onMounted(() => {
   applyVolume(audioVolume.value);
   checkSupport();
   document.addEventListener('visibilitychange', visibilityChanged);
+  document.addEventListener('play', otherPlayer, true);
   if (props.autoplay && autoplayPreview.value && !unsupported.value) void toggle();
 });
 const bar = ref<HTMLElement>();
@@ -317,7 +377,8 @@ defineExpose({ seekTo, toggle, pause, playing, engaged, current });
 onBeforeUnmount(() => {
   stopClock();
   document.removeEventListener('visibilitychange', visibilityChanged);
-  pause();
+  document.removeEventListener('play', otherPlayer, true);
+  relinquish();
   audio.value?.removeAttribute('src');
   audio.value?.load();
 });
@@ -338,12 +399,11 @@ onBeforeUnmount(() => {
       @loadedmetadata="metadata"
       @durationchange="metadata"
       @timeupdate="updateTime"
-      @play="
-        focus.claim();
-        playing = true;
-      "
+      @play="mediaPlay"
       @playing="mediaStarted"
-      @waiting="waiting = true"
+      @waiting="buffering"
+      @seeked="syncSystem(true)"
+      @ratechange="syncSystem(true)"
       @pause="paused"
       @ended="ended"
       @error="failed"

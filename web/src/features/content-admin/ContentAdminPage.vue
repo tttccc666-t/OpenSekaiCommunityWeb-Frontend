@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { allowed } from '../account/staff';
 import { tr } from '../../i18n';
 
 import { vGlassPanel } from '../glass/glassPanel';
@@ -17,7 +18,6 @@ import ContentEditor from './ContentEditor.vue';
 import {
   contentName,
   contentResources,
-  isContentResource,
   type ContentItem,
   type FriendItem,
   type SponsorItem,
@@ -28,17 +28,23 @@ const route = useRoute(),
   router = useRouter(),
   account = useAccount(),
   api = useContentAdmin();
-const resource = computed(() =>
-  isContentResource(route.query.resource) ? route.query.resource : 'announcements',
+const permittedResources = computed(() =>
+  contentResources.filter((entry) =>
+    allowed(account.session.value?.user, entry.key === 'events' ? 'events' : 'announcements'),
+  ),
+);
+const resource = computed(
+  () =>
+    permittedResources.value.find((entry) => entry.key === route.query.resource)?.key ??
+    permittedResources.value[0]?.key ??
+    'announcements',
 );
 const label = computed(() => contentResources.find((item) => item.key === resource.value)!.label);
 const q = ref(''),
   visibility = ref('all'),
   editorOpen = ref(false),
   selected = ref<ContentItem | null>(null);
-const canAccess = computed(
-  () => account.session.value?.user?.isAdmin || account.session.value?.user?.isOwner,
-);
+const canAccess = computed(() => permittedResources.value.length > 0);
 const page = computed(() =>
   /^\d+$/.test(String(route.query.page))
     ? Math.max(1, Math.min(1000000, Number(route.query.page)))
@@ -171,7 +177,7 @@ onMounted(async () => {
     <div v-else v-glass-panel class="content-workspace">
       <nav class="content-tabs" :aria-label="tr('管理内容类型')">
         <UiButton
-          v-for="entry in contentResources"
+          v-for="entry in permittedResources"
           :key="entry.key"
           class="content-tab"
           :class="{ active: entry.key === resource }"

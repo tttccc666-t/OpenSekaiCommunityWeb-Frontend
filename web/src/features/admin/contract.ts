@@ -1,3 +1,5 @@
+import { allowed, banPolicy, validAccess, type StaffAccess } from '../account/staff';
+import type { AccountUser } from '../account/contract';
 import { tr } from '../../i18n';
 import { isListingFields, isVersion, type ListingFields } from '../listings/edits';
 import { isSummary, type RatingSummary } from '../rating/contract';
@@ -39,6 +41,13 @@ export const adminTabs = [
     icon: 'upload',
   },
   {
+    id: 'staff',
+    get label() {
+      return tr('封禁审批');
+    },
+    icon: 'shield',
+  },
+  {
     id: 'domains',
     get label() {
       return tr('邮箱域管理');
@@ -47,7 +56,30 @@ export const adminTabs = [
   },
 ] as const;
 export type AdminTab = (typeof adminTabs)[number]['id'];
+export function canReadTab(user: AccountUser | null | undefined, tab: AdminTab) {
+  if (tab === 'staff') return !!user?.isOwner;
+  if (tab === 'domains') return allowed(user, 'domains') && banPolicy(user) === 'direct';
+  if (tab === 'comment-reports' || tab === 'chart-reports') return allowed(user, 'reports');
+  return allowed(user, tab);
+}
+export const banStates = ['pending', 'active', 'declined', 'expired', 'lifted', 'void'] as const;
+export type BanState = (typeof banStates)[number];
+export interface BanCase {
+  id: number;
+  userId: number;
+  username: string;
+  requestedBy: string;
+  requestedAt: number;
+  state: BanState;
+  reason: string;
+  note: string;
+  minutes: number;
+  expiresAt: number | null;
+}
 export interface AdminUser {
+  access?: StaffAccess;
+  banPending?: boolean;
+  banUntil?: number | null;
   id: number;
   username: string;
   email: string;
@@ -152,6 +184,7 @@ export type AdminItem =
   | AdminCommentReport
   | AdminChartReport
   | AdminListing
+  | BanCase
   | AdminDomain;
 export interface AdminPage {
   tab: AdminTab;
@@ -163,6 +196,7 @@ export interface AdminPage {
     commentReports: number;
     chartReports: number;
     listings: number;
+    staff?: number;
     tickets?: number;
     events?: number;
     contributions?: number;
@@ -213,7 +247,7 @@ export function parseAdminPage(value: unknown, tab: AdminTab, actorId: number): 
     !['users', 'charts', 'commentReports', 'chartReports', 'listings'].every((k) =>
       integer((value.counts as Record<string, unknown>)[k]),
     ) ||
-    !['tickets', 'events', 'contributions', 'translationReports'].every((k) => {
+    !['staff', 'tickets', 'events', 'contributions', 'translationReports'].every((k) => {
       const count = (value.counts as Record<string, unknown>)[k];
       return count === undefined || integer(count);
     }) ||
@@ -228,9 +262,28 @@ export function parseAdminPage(value: unknown, tab: AdminTab, actorId: number): 
   )
     throw fail();
   for (const x of value.items) {
-    if (!record(x) || !integer(x.id, 1) || !text(x.createdAt)) throw fail();
+    if (!record(x) || !integer(x.id, 1)) throw fail();
+    if (tab === 'staff') {
+      if (
+        !value.actor.isOwner ||
+        !integer(x.userId, 1) ||
+        !integer(x.minutes) ||
+        x.minutes > 5256000 ||
+        !integer(x.requestedAt, 1) ||
+        !['username', 'requestedBy', 'reason', 'note'].every((k) => text(x[k])) ||
+        !banStates.some((s) => s === x.state) ||
+        !(x.expiresAt === null || integer(x.expiresAt, 1))
+      )
+        throw fail();
+      continue;
+    }
+    if (!text(x.createdAt)) throw fail();
     if (tab === 'users') {
       if (
+        ('access' in x &&
+          (!value.actor.isOwner || !x.isAdmin || x.isOwner || !validAccess(x.access))) ||
+        ('banPending' in x && typeof x.banPending !== 'boolean') ||
+        ('banUntil' in x && x.banUntil !== null && !integer(x.banUntil, 1)) ||
         !['username', 'email', 'verificationDescription'].every((k) => text(x[k])) ||
         !['isAdmin', 'isOwner', 'isBanned', 'canManage', 'canSetRole'].every(
           (k) => typeof x[k] === 'boolean',

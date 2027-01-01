@@ -2,7 +2,15 @@ import { tr } from '../../i18n';
 import { onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
 import { useAccount } from '../account/useAccount';
-import { adminQuery, parseAdminPage, type AdminPage, type AdminTab } from './contract';
+import {
+  canReadTab,
+  banStates,
+  type BanState,
+  adminQuery,
+  parseAdminPage,
+  type AdminPage,
+  type AdminTab,
+} from './contract';
 export function useAdmin() {
   const account = useAccount(),
     result = shallowRef<AdminPage | null>(null);
@@ -40,10 +48,7 @@ export function useAdmin() {
     // Never keep one tab's private records under another tab's heading.
     if (result.value?.tab !== tab) result.value = null;
     try {
-      if (
-        !actor ||
-        !(account.session.value?.user?.isAdmin || account.session.value?.user?.isOwner)
-      ) {
+      if (!actor || !canReadTab(account.session.value?.user, tab)) {
         result.value = null;
         return;
       }
@@ -83,26 +88,40 @@ export function useAdmin() {
         id: number;
         actorId: number;
         replayed: boolean;
+        banState?: BanState;
       }>('/web-api/admin.php', { ...fields, action, csrf }, 'admin', mutation.signal);
       if (own !== generation || actor !== identity() || mutation.signal.aborted) return false;
       if (
         ack.action !== action ||
         ack.actorId !== actor ||
+        (action === 'user-ban' &&
+          (ack.id !== fields.userId ||
+            (fields.banned === true && !banStates.some((s) => s === ack.banState)))) ||
+        (action === 'user-access' && ack.id !== fields.userId) ||
+        (action === 'ban-review' && ack.id !== fields.caseId) ||
         (action === 'chart-review' && ack.id !== fields.chartId) ||
         !Number.isSafeInteger(ack.id) ||
         typeof ack.replayed !== 'boolean'
       )
         throw new Error(tr('操作回执异常，请刷新确认结果，勿重复提交。'));
       notice.value =
-        action === 'chart-review'
-          ? ack.replayed
-            ? tr('举报已被处理，本次未重复执行。')
-            : tr('举报已处理，相关通知已发送。')
-          : action === 'listing-review' && fields.edits
-            ? ack.replayed
-              ? tr('这份申请已被处理，请查看最新状态。')
-              : tr('修改提议已发送，等待投稿人确认后上架。')
-            : tr('操作已保存。');
+        action === 'user-ban' && ack.banState === 'pending'
+          ? tr('申请已提交，站长批准前账号仍可正常使用。')
+          : action === 'ban-review'
+            ? fields.decision === 'approve'
+              ? tr('已批准，封禁从现在开始生效。')
+              : tr('已驳回申请，账号状态未改变。')
+            : action === 'user-access'
+              ? tr('管理员权限已保存。')
+              : action === 'chart-review'
+                ? ack.replayed
+                  ? tr('举报已被处理，本次未重复执行。')
+                  : tr('举报已处理，相关通知已发送。')
+                : action === 'listing-review' && fields.edits
+                  ? ack.replayed
+                    ? tr('这份申请已被处理，请查看最新状态。')
+                    : tr('修改提议已发送，等待投稿人确认后上架。')
+                  : tr('操作已保存。');
       return true;
     } catch (e) {
       if (own === generation && actor === identity()) {

@@ -14,6 +14,17 @@ const session = usePreview();
 const { track, smooth, close } = session;
 const title = computed(() => (track.value ? preferredTitles(track.value).primary : ''));
 const failedCover = ref('');
+// Only the public catalog supplies a track without a viewer scope. Never
+// forward a workspace title, credit, cover URL or access key to the OS.
+const nowPlaying = computed(() => {
+  const song = track.value;
+  if (!song || song.viewerId != null) return null;
+  return {
+    title: title.value,
+    author: song.author,
+    cover: song.cover === failedCover.value ? null : song.cover,
+  };
+});
 // Keep mute across track replacements without writing listening state to storage.
 const muted = ref(false);
 </script>
@@ -30,6 +41,7 @@ const muted = ref(false);
       :ref="session.player"
       :key="trackKey(track)"
       v-model:muted="muted"
+      :now-playing="nowPlaying"
       :src="track.src"
       :mime-type="track.mimeType"
       :duration-sec="track.durationSec"

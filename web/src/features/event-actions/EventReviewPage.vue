@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { allowed } from '../account/staff';
 import { tr } from '../../i18n';
 
 import PendingDot from '../admin/PendingDot.vue';
@@ -56,7 +57,7 @@ const eventId = computed(() => eventIdFromQuery(route.query.id)),
       : 'all',
   ),
   user = computed(() => account.session.value?.user),
-  isAdmin = computed(() => Boolean(user.value && (user.value.isAdmin || user.value.isOwner))),
+  isAdmin = computed(() => Boolean(user.value && allowed(user.value, 'events'))),
   locked = computed(() => review.pending.value || review.busy.value);
 const entryKey = (entry: ReviewEntry) => `${entry.eventId}:${entry.chartId}`;
 function clearDrafts() {

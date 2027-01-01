@@ -1,3 +1,4 @@
+import { allowed } from '../account/staff';
 import { tr } from '../../i18n';
 import { onScopeDispose, readonly, ref, shallowRef, watch } from 'vue';
 import { readJson, postJson } from '../../lib/http';
@@ -29,7 +30,7 @@ export function useEventActions<V extends EventView>(view: V) {
   });
   async function load(eventId: number, q = '', page = 1, status: ReviewFilter = 'all') {
     const user = owner.account.session.value?.user;
-    if (view === 'review' && !(user?.isAdmin || user?.isOwner)) return null;
+    if (view === 'review' && !allowed(user, 'events')) return null;
     if (
       !owner.userId() ||
       !Number.isSafeInteger(eventId) ||
@@ -69,7 +70,7 @@ export function useEventActions<V extends EventView>(view: V) {
     if ((action === 'review' && view !== 'review') || (action === 'join' && view !== 'charts'))
       return null;
     const user = owner.account.session.value?.user;
-    if (action === 'review' && !(user?.isAdmin || user?.isOwner)) return null;
+    if (action === 'review' && !allowed(user, 'events')) return null;
     const userId = owner.userId(),
       csrf = owner.account.session.value?.csrf;
     if (!userId || !csrf || owner.pending.value) return null;

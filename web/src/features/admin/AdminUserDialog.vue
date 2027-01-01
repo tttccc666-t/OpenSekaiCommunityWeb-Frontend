@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import StaffBanPanel from './StaffBanPanel.vue';
+import StaffAccessPanel from './StaffAccessPanel.vue';
+import type { AccountUser } from '../account/contract';
 import { tr } from '../../i18n';
 
 import UiButton from '../../components/UiButton.vue';
@@ -10,7 +13,12 @@ import { surfaceStyle } from '../../lib/preferences';
 import AppIcon from '../../components/AppIcon.vue';
 import PublicAvatar from '../../components/PublicAvatar.vue';
 import type { AdminUser } from './contract';
-const props = defineProps<{ user: AdminUser | null; busy: boolean; error: string }>();
+const props = defineProps<{
+  user: AdminUser | null;
+  actor?: AccountUser | null;
+  busy: boolean;
+  error: string;
+}>();
 const emit = defineEmits<{ close: []; save: [action: string, fields: Record<string, unknown>] }>();
 const glass = computed(() => surfaceStyle.value === 'glass');
 const dialog = ref<HTMLDialogElement | InstanceType<typeof GlisseSurface>>();
@@ -22,7 +30,7 @@ const type = ref(''),
   usedCount = ref(0),
   title = ref(''),
   body = ref('');
-const confirm = ref(false);
+
 const requestId = ref('');
 function newRequest() {
   requestId.value = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
@@ -49,7 +57,7 @@ watch(
     usedCount.value = user.usedCount;
     title.value = '';
     body.value = '';
-    confirm.value = false;
+
     newRequest();
     await nextTick();
     if (glass.value || props.user?.id !== user.id || nativeDialog()?.open) return;
@@ -126,6 +134,21 @@ function save(action: string, fields: Record<string, unknown>) {
       <p v-if="!user.canManage" class="admin-muted admin-permission">
         <AppIcon name="lock" :size="16" />{{ tr('此账户受权限保护。子管理员不能管理其他管理员。') }}
       </p>
+      <StaffAccessPanel
+        v-if="actor?.isOwner && user.canSetRole"
+        :key="'access' + user.id"
+        :user="user"
+        :busy="busy"
+        @save="save"
+      />
+      <StaffBanPanel
+        v-if="user.canManage"
+        :key="'ban' + user.id"
+        :actor="actor"
+        :user="user"
+        :busy="busy"
+        @save="save"
+      />
       <form
         class="admin-form-section"
         @submit.prevent="save('send-message', { title, body, chartId: null, requestId })"
@@ -201,34 +224,6 @@ function save(action: string, fields: Record<string, unknown>) {
           }}</UiButton>
         </div>
       </form>
-      <section class="admin-form-section">
-        <h3><AppIcon name="lock" />{{ tr('账户与权限') }}</h3>
-        <label class="admin-confirm"
-          ><input
-            v-model="confirm"
-            type="checkbox"
-            class="checkbox checkbox-sm"
-            :disabled="busy || !user.canManage"
-          />{{ tr('确认修改此用户的账户状态或权限') }}</label
-        >
-        <div class="admin-action-wrap">
-          <UiButton
-            class="btn btn-outline"
-            :disabled="busy || !user.canManage || !confirm"
-            @click="save('user-ban', { banned: !user.isBanned })"
-          >
-            {{ user.isBanned ? tr('解除封禁') : tr('封禁用户') }}
-          </UiButton>
-          <UiButton
-            v-if="user.canSetRole"
-            class="btn btn-outline"
-            :disabled="busy || !confirm"
-            @click="save('user-role', { admin: !user.isAdmin })"
-          >
-            {{ user.isAdmin ? tr('撤销管理员') : tr('设为管理员') }}
-          </UiButton>
-        </div>
-      </section>
     </template>
   </component>
 </template>

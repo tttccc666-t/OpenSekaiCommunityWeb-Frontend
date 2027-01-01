@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { banDate } from '../account/staff';
 import PlayerRating from '../../components/PlayerRating.vue';
 import { tr } from '../../i18n';
 
@@ -146,6 +147,18 @@ watch(
             </p>
           </div>
         </div>
+        <aside v-if="artist.ban" role="status" class="artist-ban">
+          <AppIcon name="shield" :size="20" />
+          <div>
+            <strong>{{ tr('此账号已被封禁') }}</strong>
+            <span v-if="artist.ban.until"
+              >{{ tr('预计解除时间') }}　<time
+                :datetime="new Date(artist.ban.until * 1000).toISOString()"
+                >{{ banDate(artist.ban.until) }}</time
+              ></span
+            >
+          </div>
+        </aside>
         <p class="artist-profile-bio">{{ artist.bio || tr('这位谱师还没有填写简介。') }}</p>
         <div class="artist-profile-bottom">
           <dl class="artist-profile-stats">
@@ -458,5 +471,33 @@ watch(
   .artist-glass-search :deep(input) {
     font-size: 1rem;
   }
+}
+.artist-ban {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-block: 1rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, #df7331 13%, transparent);
+  border: 1px solid color-mix(in srgb, #df7331 42%, transparent);
+}
+.artist-ban > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem 1.1rem;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
+}
+.artist-ban > svg {
+  color: #df7331;
+}
+.artist-ban span {
+  font-size: 0.9rem;
+}
+.artist-ban time {
+  font-variant-numeric: tabular-nums;
 }
 </style>

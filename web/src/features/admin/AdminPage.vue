@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { allowed, banDate } from '../account/staff';
+import StaffReview from './StaffReview.vue';
 import UsageDashboard from './UsageDashboard.vue';
 import { tr } from '../../i18n';
 
@@ -21,7 +23,8 @@ import { zoneLabels } from '../catalog/types';
 import { useAccount } from '../account/useAccount';
 import {
   adminTabs,
-  isAdminTab,
+  canReadTab,
+  type BanCase,
   type AdminUser,
   type AdminChart,
   type AdminCommentReport,
@@ -44,15 +47,31 @@ const account = useAccount(),
   api = useAdmin(),
   route = useRoute(),
   router = useRouter();
-const tab = computed(() => (isAdminTab(route.query.tab) ? route.query.tab : 'users'));
-const showUsage = computed(() => route.query.tab === 'usage');
+const actor = computed(() => account.session.value?.user);
+const tabs = computed(() => adminTabs.filter((t) => canReadTab(actor.value, t.id)));
+const tab = computed(
+  () => tabs.value.find((t) => t.id === route.query.tab)?.id ?? tabs.value[0]?.id ?? 'users',
+);
+const showUsage = computed(
+  () => allowed(actor.value, 'usage') && (route.query.tab === 'usage' || tabs.value.length === 0),
+);
+const requests = computed(() =>
+  api.result.value?.tab === 'staff' ? (api.result.value.items as BanCase[]) : [],
+);
+const placeholder = computed(() =>
+  tab.value === 'users'
+    ? tr('搜索用户名、邮箱或用户编号')
+    : tab.value === 'staff'
+      ? tr('搜索用户名、管理员或用户编号')
+      : tr('搜索谱面、谱师或内容'),
+);
 const tabBar = ref<HTMLElement>();
 // Reveal the selected tab on a narrow deep link, without scrolling the page.
 watch(
   [tabBar, tab, surfaceStyle],
   ([bar, active], _, onCleanup) => {
     if (!bar) return;
-    const item = bar.children[adminTabs.findIndex((entry) => entry.id === active)];
+    const item = bar.children[tabs.value.findIndex((entry) => entry.id === active)];
     if (!item) return;
     const reveal = () => {
       const bounds = bar.getBoundingClientRect(),
@@ -85,6 +104,7 @@ const badges = computed<Record<string, number | undefined>>(() => {
     'comment-reports': c?.commentReports,
     'chart-reports': c?.chartReports,
     listings: c?.listings,
+    staff: c?.staff,
     events: c?.events,
     tickets: c?.tickets,
     translations: (c?.translationReports ?? 0) + (c?.contributions ?? 0),
@@ -117,7 +137,7 @@ const canAccess = computed(
   () => account.session.value?.user?.isAdmin || account.session.value?.user?.isOwner,
 );
 function load() {
-  if (showUsage.value) return;
+  if (showUsage.value || !tabs.value.length) return;
   return api.load(
     tab.value,
     String(route.query.q ?? ''),
@@ -175,14 +195,11 @@ watch(
   },
   { immediate: true },
 );
-watch(
-  () => account.session.value?.user?.id,
-  () => {
-    selected.value = null;
-    localNotice.value = '';
-    void load();
-  },
-);
+watch([() => account.session.value?.user?.id, () => actor.value?.staff?.revision], () => {
+  selected.value = null;
+  localNotice.value = '';
+  void load();
+});
 onMounted(async () => {
   await account.refresh();
   if (canAccess.value && !result.value && !pending.value) void load();
@@ -195,20 +212,32 @@ onMounted(async () => {
         <h1>{{ tr('管理后台') }}</h1>
       </div>
       <nav v-if="canAccess" class="admin-action-wrap" :aria-label="tr('管理后台')">
-        <UiLink :to="showUsage ? '/admin' : '/admin?tab=usage'" class="btn btn-outline">
+        <UiLink
+          v-if="allowed(actor, 'usage') && tabs.length"
+          :to="showUsage ? '/admin' : '/admin?tab=usage'"
+          class="btn btn-outline"
+        >
           <AppIcon :name="showUsage ? 'chevron-left' : 'performance'" />{{
             showUsage ? tr('返回管理后台') : tr('使用统计')
           }}</UiLink
         >
-        <UiLink to="/admin-events" class="btn btn-outline"
+        <UiLink v-if="allowed(actor, 'events')" to="/admin-events" class="btn btn-outline"
           ><AppIcon name="trophy" />{{ tr('活动评审') }}<PendingDot :count="badges.events"
         /></UiLink>
-        <UiLink to="/admin-content" class="btn btn-outline"
+        <UiLink
+          v-if="allowed(actor, 'events') || allowed(actor, 'announcements')"
+          :to="
+            allowed(actor, 'announcements') ? '/admin-content' : '/admin-content?resource=events'
+          "
+          class="btn btn-outline"
           ><AppIcon name="settings" />{{ tr('内容管理') }}</UiLink
-        ><UiLink to="/admin-translations" class="btn btn-outline"
+        ><UiLink
+          v-if="allowed(actor, 'translations')"
+          to="/admin-translations"
+          class="btn btn-outline"
           ><AppIcon name="users" />{{ tr('译名审核')
           }}<PendingDot :count="badges.translations" /></UiLink
-        ><UiLink to="/tickets?scope=all" class="btn btn-outline"
+        ><UiLink v-if="allowed(actor, 'tickets')" to="/tickets?scope=all" class="btn btn-outline"
           ><AppIcon name="mail" />{{ tr('处理工单') }}<PendingDot :count="badges.tickets"
         /></UiLink>
       </nav>
@@ -228,11 +257,15 @@ onMounted(async () => {
       >
     </div>
     <UsageDashboard v-else-if="showUsage" :key="account.session.value?.user?.id" />
+    <div v-else-if="!tabs.length" class="empty-state">
+      <AppIcon name="shield" :size="30" />
+      <p>{{ tr('请从上方进入已授权的模块。如需其他权限，请联系站长。') }}</p>
+    </div>
     <template v-else>
       <div v-glass-panel class="admin-workspace">
         <nav ref="tabBar" class="admin-tabs" :aria-label="tr('管理类别')">
           <UiButton
-            v-for="item in adminTabs"
+            v-for="item in tabs"
             :key="item.id"
             class="admin-tab"
             :variant="tab === item.id ? 'filled' : 'glass'"
@@ -251,9 +284,7 @@ onMounted(async () => {
             kind="search"
             class="admin-glass-search"
             :label="tr('搜索管理记录')"
-            :placeholder="
-              tab === 'users' ? tr('搜索用户名、邮箱或用户编号') : tr('搜索谱面、谱师或内容')
-            "
+            :placeholder="placeholder"
             :max-length="100"
             :disabled="busy"
           />
@@ -261,9 +292,7 @@ onMounted(async () => {
             ><AppIcon name="search" /><input
               v-model="q"
               class="input"
-              :placeholder="
-                tab === 'users' ? tr('搜索用户名、邮箱或用户编号') : tr('搜索谱面、谱师或内容')
-              "
+              :placeholder="placeholder"
               maxlength="100"
               :aria-label="tr('搜索管理记录')"
           /></label>
@@ -292,7 +321,7 @@ onMounted(async () => {
         <p v-if="pending" class="admin-muted admin-loading" role="status">
           <span class="loading loading-spinner loading-xs" />{{ tr('正在加载管理记录…') }}
         </p>
-        <template v-if="result">
+        <template v-if="result && result.tab === tab">
           <div v-if="tab === 'users'" class="admin-table" :aria-busy="pending">
             <div class="admin-table-head admin-user-row" aria-hidden="true">
               <span>{{ tr('用户') }}</span
@@ -316,8 +345,11 @@ onMounted(async () => {
               <p class="admin-user-status">
                 {{ u.isOwner ? tr('站长') : u.isAdmin ? tr('管理员') : tr('用户') }} ·
                 <span :class="{ 'admin-danger-text': u.isBanned }">{{
-                  u.isBanned ? tr('已封禁') : tr('正常')
+                  u.isBanned ? tr('已封禁') : u.banPending ? tr('待审批') : tr('正常')
                 }}</span>
+                <small v-if="u.isBanned && u.banUntil" class="admin-muted" style="display: block">{{
+                  banDate(u.banUntil)
+                }}</small>
               </p>
               <p class="admin-quota">
                 <span class="admin-mobile-label">{{ tr('今日上传') }} </span>{{ u.usedCount }} / 5
@@ -423,6 +455,15 @@ onMounted(async () => {
               </div>
             </article>
           </div>
+          <div v-else-if="tab === 'staff'" class="admin-review-list">
+            <StaffReview
+              v-for="item in requests"
+              :key="item.id + ':' + item.state"
+              :item="item"
+              :busy="busy || pending"
+              @review="save('ban-review', $event)"
+            />
+          </div>
           <DomainPanel
             v-else-if="tab === 'domains'"
             :items="domains"
@@ -469,6 +510,7 @@ onMounted(async () => {
               v-for="r in chartReports"
               :key="`${result.actorId}:${r.id}:${r.version}:${r.lastReportId}:${r.pendingCount}`"
               :report="r"
+              :restrict-chart-changes="!allowed(actor, 'charts')"
               :busy="busy || pending"
               :saving="busy && reviewing === r.id"
               :error="reviewing === r.id ? api.error.value : ''"
@@ -505,6 +547,7 @@ onMounted(async () => {
       <DeletionJobsPanel v-if="tab === 'charts'" :key="cleanupVersion" admin />
       <AdminUserDialog
         :user="selected"
+        :actor="actor"
         :busy="busy"
         :error="api.error.value"
         @close="selected = null"

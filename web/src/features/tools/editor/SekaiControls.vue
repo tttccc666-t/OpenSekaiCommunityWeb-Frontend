@@ -54,6 +54,7 @@ const emit = defineEmits<{
   event: [tool: EventTool];
   timing: [];
   analyze: [];
+  batch: [];
   layout: [value: Layout];
   nextIssue: [];
 }>();
@@ -559,7 +560,7 @@ watch(
           <div class="sk-actions">
             <button
               v-for="[label, act] in items.编辑.filter(([name]) =>
-                ['剪切', '镜像粘贴', '全选', '量化…', '连接两条长按'].includes(name),
+                ['剪切', '镜像粘贴', '全选', '量化…', '连接所选长按', '制谱工具箱'].includes(name),
               )"
               :key="label"
               @click="
@@ -708,6 +709,14 @@ watch(
             }}<span v-if="draft"> · {{ draft }}</span>
           </p>
           <div class="sk-actions sk-tools">
+            <button
+              @click="
+                close();
+                emit('batch');
+              "
+            >
+              <Icon name="sliders" />{{ tr('制谱工具箱') }}
+            </button>
             <button
               @click="
                 close();

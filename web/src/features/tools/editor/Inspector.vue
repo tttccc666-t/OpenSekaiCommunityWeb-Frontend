@@ -453,10 +453,10 @@ function endPoint(patch: Partial<Point>) {
         </template>
       </section>
       <button
-        v-if="selected.length === 2 && selected.every((n) => n.type === 'hold')"
+        v-if="selected.length >= 2 && selected.every((n) => n.type === 'hold')"
         @click="emit('join')"
       >
-        <EditorIcon name="hold" />{{ tr('连接两条长按') }}
+        <EditorIcon name="hold" />{{ tr('连接所选长按') }}
       </button>
       <div class="actions" v-if="selected.length">
         <button type="button" :title="tr('复制')" :aria-label="tr('复制')" @click="emit('copy')">

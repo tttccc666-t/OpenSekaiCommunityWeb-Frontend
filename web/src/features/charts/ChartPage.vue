@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { allowed } from '../account/staff';
 import ContentTranslation from '../assistant/ContentTranslation.vue';
 import { tr } from '../../i18n';
 
@@ -62,9 +63,7 @@ const failedVideo = ref(false);
 const renderVersion = ref(0);
 const canDelete = computed(() => {
   const user = account.session.value?.user;
-  return (
-    !!user && !!chart.value && (user.id === chart.value.author.id || user.isAdmin || user.isOwner)
-  );
+  return !!user && !!chart.value && (user.id === chart.value.author.id || allowed(user, 'charts'));
 });
 const canReplace = computed(
   () =>

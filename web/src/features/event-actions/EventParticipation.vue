@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { allowed } from '../account/staff';
 import { tr } from '../../i18n';
 
 import { vGlassPanel } from '../glass/glassPanel';
@@ -105,7 +106,7 @@ if (!account.session.value && !account.pending.value) void account.refresh();
         </p>
       </div>
       <UiLink
-        v-if="user?.isAdmin || user?.isOwner"
+        v-if="allowed(user, 'events')"
         class="btn btn-outline"
         :to="{ path: '/admin-events', query: { id: eventId } }"
         ><AppIcon name="shield" :size="17" />{{ tr('评审管理') }}</UiLink

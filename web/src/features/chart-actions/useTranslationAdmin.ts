@@ -1,3 +1,4 @@
+import { allowed } from '../account/staff';
 import { tr } from '../../i18n';
 import { readonly, shallowRef, watch } from 'vue';
 import { postJson, readJson } from '../../lib/http';
@@ -119,7 +120,7 @@ export function useTranslationAdmin() {
   );
   async function load(view: TranslationView, q = '', page = 1) {
     const user = owner.account.session.value?.user;
-    if (!user || (user.isAdmin !== true && user.isOwner !== true)) return null;
+    if (!user || !allowed(user, 'translations')) return null;
     const next = await owner.run(false, async (signal, id) =>
       parseTranslationPage(
         await readJson<unknown>(
@@ -141,7 +142,7 @@ export function useTranslationAdmin() {
   ) {
     const user = owner.account.session.value?.user,
       csrf = owner.account.session.value?.csrf;
-    if (!user || !csrf || !(user.isAdmin || user.isOwner) || owner.pending.value) return null;
+    if (!user || !csrf || !allowed(user, 'translations') || owner.pending.value) return null;
     const ack = await owner.run(true, async (signal) => {
       const value = await postJson<unknown>(
         '/web-api/translation-admin.php',

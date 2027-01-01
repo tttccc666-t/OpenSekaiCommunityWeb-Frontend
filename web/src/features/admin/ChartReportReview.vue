@@ -15,6 +15,7 @@ import type { AdminChartReport } from './contract';
 
 const props = defineProps<{
   report: AdminChartReport;
+  restrictChartChanges?: boolean;
   busy: boolean;
   saving: boolean;
   error: string;
@@ -38,6 +39,7 @@ const choices = computed(() => {
   };
   if (r.status !== 'published' && r.status !== 'draft') return items;
   if (r.canWarn) items.warn = tr('通知作者整改');
+  if (props.restrictChartChanges) return items;
   if (r.status === 'published') {
     for (const [zone, label] of Object.entries(zoneLabels)) {
       if (zone !== r.zone) items[zone] = tr('转到') + label;

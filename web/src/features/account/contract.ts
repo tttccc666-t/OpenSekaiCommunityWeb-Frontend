@@ -1,4 +1,5 @@
 import { tr } from '../../i18n';
+import { validAccess, type StaffAccess } from './staff';
 export interface AccountUser {
   id: number;
   username: string;
@@ -7,6 +8,7 @@ export interface AccountUser {
   hasPassword: boolean;
   isAdmin: boolean;
   isOwner: boolean;
+  staff?: StaffAccess;
   artistUrl: string | null;
   createdAt: string;
 }
@@ -79,6 +81,7 @@ export function parseAccountSession(value: unknown): AccountSession {
         'hasPassword',
         'isAdmin',
         'isOwner',
+        ...('staff' in u ? ['staff'] : []),
         'artistUrl',
         'createdAt',
       ]) ||
@@ -90,6 +93,7 @@ export function parseAccountSession(value: unknown): AccountSession {
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.email) ||
       !isAvatarUrl(u.avatarUrl) ||
       ['hasPassword', 'isAdmin', 'isOwner'].some((name) => typeof u[name] !== 'boolean') ||
+      ('staff' in u && (!u.isAdmin || !validAccess(u.staff))) ||
       (u.isOwner && !u.isAdmin) ||
       !(u.artistUrl === null || u.artistUrl === `/next/artist?id=${u.id}`) ||
       !text(u.createdAt, 40) ||

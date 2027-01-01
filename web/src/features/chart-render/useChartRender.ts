@@ -1,3 +1,4 @@
+import { allowed } from '../account/staff';
 import { tr } from '../../i18n';
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { postJson, readJson, RequestError } from '../../lib/http';
@@ -37,7 +38,7 @@ export function useChartRender() {
     if (
       busy.value ||
       !session?.user ||
-      !(session.user.isAdmin || session.user.isOwner) ||
+      !allowed(session.user, 'charts') ||
       !Number.isSafeInteger(chartId) ||
       chartId < 1
     )

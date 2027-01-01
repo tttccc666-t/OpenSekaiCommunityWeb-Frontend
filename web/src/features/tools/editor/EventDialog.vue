@@ -7,7 +7,11 @@ import { atEvent, eventLabels, changeEvent, eventColors, placeEvent } from './ev
 import type { EditorChart, EventTool } from './model';
 import Icon from './EditorIcon.vue';
 const props = defineProps<{ chart: EditorChart; kind: EventTool; tick: number }>();
-const emit = defineEmits<{ close: []; save: [chart: EditorChart] }>();
+const emit = defineEmits<{
+  close: [];
+  interpolate: [kind: 'speed' | 'volume'];
+  save: [chart: EditorChart];
+}>();
 const { point, exists } = atEvent(props.chart, props.kind, props.tick);
 const value = ref(point.kind === 'volume' ? +(point.value * 100).toFixed(4) : point.value);
 const denominator = ref(point.denominator ?? 4);
@@ -107,6 +111,13 @@ function apply(remove = false) {
           required
       /></label>
       <p v-if="kind === 'meter'">{{ tr('应用到本小节起点，音符 Tick 不变。') }}</p>
+      <button
+        v-if="kind === 'speed' || kind === 'volume'"
+        type="button"
+        @click="emit('interpolate', kind)"
+      >
+        <Icon :name="kind" />{{ kind === 'speed' ? tr('流速插值') : tr('音量插值') }}…
+      </button>
       <p v-if="error" role="alert">{{ error }}</p>
       <footer>
         <button

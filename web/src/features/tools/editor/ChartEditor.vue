@@ -41,6 +41,8 @@ import { useDrafts, loadDraft, type Draft } from './useDrafts';
 import { soundIndex, selectionRange, editHit, sustainIndex, type HitCue } from './audition';
 import type { Point } from './model';
 import EventDialog from './EventDialog.vue';
+import BatchTools from './BatchTools.vue';
+import type { Automation, NotePlan, Tab } from './batch';
 import { asEditorChart, joinHolds, splitHold, type Note, type Tool, type EventTool } from './model';
 import {
   emptyProject,
@@ -825,6 +827,51 @@ function applyPreset(notes: Note[]) {
   inspectorOpen.value = false;
   preview.value = false;
 }
+const batch = shallowRef<{
+  chart: ReturnType<typeof asEditorChart>;
+  selected: Note[];
+  tick: number;
+  tab: Tab;
+  event?: Automation;
+}>();
+function showBatch(tab?: Tab, at = position.value, event?: Automation) {
+  if (editing.value && locked.value) {
+    report(tr('请先解锁画布。'));
+    return;
+  }
+  if (following.value) takeOver();
+  pause();
+  eventEdit.value = null;
+  menu.value = '';
+  inspectorOpen.value = false;
+  notice.value = '';
+  const notes = selected.value;
+  batch.value = {
+    chart: chart.value,
+    selected: notes,
+    tick: at,
+    event,
+    tab:
+      tab ??
+      (notes.length && notes.every((n) => n.type === 'hold')
+        ? 'hold'
+        : tool.value === 'speed'
+          ? 'ramp'
+          : 'pattern'),
+  };
+}
+function applyBatch(result: NotePlan | ReturnType<typeof asEditorChart>) {
+  if (!batch.value || chart.value !== batch.value.chart || (editing.value && locked.value)) return;
+  if ('selected' in result) {
+    const next = result.selected.map((n) => n.id);
+    if (result.selectionOnly) ids.value = next;
+    else if (!edit(result.chart.notes, next)) return;
+    tool.value = 'select';
+    stamp.value = stampFor('select');
+    preview.value = false;
+  } else if (!properties(result)) return;
+  batch.value = undefined;
+}
 function reshape(index?: number) {
   try {
     const first = selected.value[0];
@@ -902,7 +949,8 @@ function menus() {
       ['全选', selectAll, 'Ctrl+A'],
       ['镜像', mirror, 'M'],
       ['量化…', () => adjust('quantize'), 'Q'],
-      ['连接两条长按', () => reshape()],
+      ['制谱工具箱', () => showBatch(), 'K'],
+      ['连接所选长按', () => reshape()],
       ['检查谱面', check],
       ['难度分析', openAnalysis],
       ['删除', remove, 'Del'],
@@ -1138,6 +1186,7 @@ function drop(e: DragEvent) {
     draftsOpen.value ||
     publishing.value ||
     eventEdit.value ||
+    batch.value ||
     help.value ||
     exportOpen.value
   )
@@ -1171,6 +1220,7 @@ function key(e: KeyboardEvent) {
     timingOpen.value ||
     library.value ||
     eventEdit.value ||
+    batch.value ||
     publishing.value ||
     e.altKey ||
     e.isComposing ||
@@ -1261,6 +1311,7 @@ function key(e: KeyboardEvent) {
         home: () => scrub(0),
         l: repeatSelection,
         q: () => adjust('quantize'),
+        k: () => showBatch(),
         arrowleft: () => adjust('move', 0, -1),
         arrowright: () => adjust('move', 0, 1),
         arrowup: () =>
@@ -1292,6 +1343,7 @@ watch(
     ratingOpen,
     publishing,
     eventEdit,
+    batch,
     draftsOpen,
     menu,
     inspectorOpen,
@@ -1306,6 +1358,7 @@ watch(
       help.value ||
       publishing.value ||
       eventEdit.value ||
+      batch.value ||
       draftsOpen.value ||
       menu.value
     )
@@ -1325,6 +1378,7 @@ const blocked = computed(
     help.value ||
     publishing.value ||
     !!eventEdit.value ||
+    !!batch.value ||
     draftsOpen.value ||
     library.value,
 );
@@ -1528,6 +1582,13 @@ onBeforeUnmount(() => {
           <Icon name="redo" />
         </button>
         <b class="pulse-divider"></b>
+        <button
+          :aria-label="tr('制谱工具箱')"
+          :title="tr('制谱工具箱') + ' (K)'"
+          @click="showBatch()"
+        >
+          <Icon name="sliders" /><span>{{ tr('工具箱') }}</span>
+        </button>
         <nav :aria-label="tr('音符工具')">
           <button
             v-for="(label, t) in tools"
@@ -1607,6 +1668,7 @@ onBeforeUnmount(() => {
             @check="check"
             @next-issue="nextIssue"
             @nudge="nudgePreview($event, true)"
+            @batch="showBatch()"
             @reverse="modify(reverseTime(selected))"
             @copy="copy"
             @paste="(index, flipped) => paste(position, flipped, index)"
@@ -1953,7 +2015,8 @@ onBeforeUnmount(() => {
         :target="contextual"
         :count="ids.length"
         :has-clip="!!clips.length"
-        :can-join="selected.length === 2 && selected.every((n) => n.type === 'hold')"
+        @batch="showBatch(undefined, contextual.tick)"
+        :can-join="selected.length >= 2 && selected.every((n) => n.type === 'hold')"
         @close="closeContext"
         @paste="paste"
         @locate="locate"
@@ -2001,6 +2064,10 @@ onBeforeUnmount(() => {
                 .map(([id, text]) => shortcuts[id as Tool] + ' ' + text)
                 .join(' · ')
             }}
+          </p>
+          <p>
+            K · {{ tr('制谱工具箱') }} — {{ tr('长按工具') }} / {{ tr('流速插值') }} /
+            {{ tr('批量排键') }} / {{ tr('选区整理') }}
           </p>
           <p v-if="!sekai">{{ tr('点按长按路径增加中继点，点按已有音符切换金键或描点。') }}</p>
           <p>{{ tr('选择工具后点击时间轴放置或编辑事件，可拖动右侧标记调整位置。') }}</p>
@@ -2155,7 +2222,17 @@ onBeforeUnmount(() => {
           </article>
         </section>
       </div>
+      <BatchTools
+        v-if="batch"
+        v-bind="batch"
+        :step
+        :width
+        :stale="chart !== batch.chart"
+        @close="batch = undefined"
+        @apply="applyBatch"
+      />
       <EventDialog
+        @interpolate="showBatch('ramp', eventEdit.tick, $event)"
         v-if="eventEdit"
         :chart
         :kind="eventEdit.kind"

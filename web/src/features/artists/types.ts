@@ -2,6 +2,7 @@ import type { CatalogPage } from '../catalog/types';
 
 export interface PublicArtist {
   playerRating?: number;
+  ban?: { until: number | null };
   id: number;
   username: string;
   avatarUrl: string;

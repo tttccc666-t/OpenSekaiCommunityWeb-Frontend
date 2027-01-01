@@ -26,6 +26,7 @@ const emit = defineEmits<{
   split: [index: number];
   removeStep: [index: number];
   join: [];
+  batch: [];
 }>();
 const popup = ref<HTMLElement>();
 const step = props.target.step;
@@ -122,7 +123,7 @@ onBeforeUnmount(() => {
           <Icon name="snap" />{{ tr('量化选区') }}<small>Q</small>
         </button>
         <button v-if="canJoin" role="menuitem" @click="emit('join')">
-          <Icon name="hold" />{{ tr('连接两条长按') }}
+          <Icon name="hold" />{{ tr('连接所选长按') }}
         </button>
         <button
           v-if="
@@ -140,6 +141,9 @@ onBeforeUnmount(() => {
       </button>
       <button role="menuitem" :disabled="!hasClip" @click="emit('paste', target.tick, true)">
         <Icon name="mirror" />{{ tr('镜像粘贴到此处') }}
+      </button>
+      <button role="menuitem" @click="emit('batch')">
+        <Icon name="sliders" />{{ tr('制谱工具箱') }}<small>K</small>
       </button>
       <button role="menuitem" @click="emit('locate', target.tick)">
         <Icon name="forward" />{{ tr('播放线移到此处') }}

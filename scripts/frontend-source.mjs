@@ -15,7 +15,7 @@ const LICENSE = 'AGPL-3.0-only';
 export const SOURCE_LIMITS = Object.freeze({
   file: 16 * 1024 * 1024,
   total: 32 * 1024 * 1024,
-  archive: 24 * 1024 * 1024,
+  archive: 25 * 1024 * 1024,
   entries: 2048,
 });
 const FIXED = Object.freeze([

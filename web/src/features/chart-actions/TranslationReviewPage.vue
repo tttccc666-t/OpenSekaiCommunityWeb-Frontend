@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { allowed } from '../account/staff';
 import { tr } from '../../i18n';
 
 import PendingDot from '../admin/PendingDot.vue';
@@ -37,7 +38,7 @@ const view = computed<TranslationView>(() =>
   q = computed(() => (typeof route.query.q === 'string' ? route.query.q : '')),
   search = ref(q.value);
 const user = computed(() => account.session.value?.user),
-  isAdmin = computed(() => Boolean(user.value && (user.value.isAdmin || user.value.isOwner))),
+  isAdmin = computed(() => Boolean(user.value && allowed(user.value, 'translations'))),
   locked = computed(() => review.pending.value || review.busy.value),
   dialog = ref<HTMLDialogElement | InstanceType<typeof GlisseSurface>>(),
   selected = ref<TranslationItem | null>(null),

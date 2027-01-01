@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { allowed } from '../account/staff';
 import AgentByline from '../catalog/AgentByline.vue';
 import { tr } from '../../i18n';
 
@@ -41,8 +42,7 @@ const canReplace = computed(() => {
   return !!(
     user &&
     chart &&
-    (user.isAdmin ||
-      user.isOwner ||
+    (allowed(user, 'charts') ||
       user.id === chart.owner.id ||
       chart.cocreators.some((member) => member.id === user.id))
   );

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { allowed } from '../account/staff';
 import { tr } from '../../i18n';
 
 import UiButton from '../../components/UiButton.vue';
@@ -16,9 +17,7 @@ const account = useAccount(),
 const active = computed(
   () => !!render.job.value && ['pending', 'processing'].includes(render.job.value.status),
 );
-const canManage = computed(
-  () => account.session.value?.user?.isAdmin || account.session.value?.user?.isOwner,
-);
+const canManage = computed(() => allowed(account.session.value?.user, 'charts'));
 let poll: ReturnType<typeof setTimeout> | undefined,
   requestId = '',
   requestAction = '',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { allowed } from '../account/staff';
 import { tr } from '../../i18n';
 
 import { vGlassPanel } from '../glass/glassPanel';
@@ -17,9 +18,7 @@ const account = useAccount(),
   page = ref(1),
   notice = ref('');
 const scope = computed<'all' | 'mine'>(() =>
-  props.admin && (account.session.value?.user?.isAdmin || account.session.value?.user?.isOwner)
-    ? 'all'
-    : 'mine',
+  props.admin && allowed(account.session.value?.user, 'charts') ? 'all' : 'mine',
 );
 const locked = computed(() => jobs.pending.value || jobs.busy.value);
 async function load() {

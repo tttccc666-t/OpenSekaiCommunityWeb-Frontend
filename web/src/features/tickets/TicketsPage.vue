@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { allowed } from '../account/staff';
 import { tr } from '../../i18n';
 
 import ticketGuide from '../../assets/ticket-guide.jpg';
@@ -32,9 +33,7 @@ const account = useAccount(),
   route = useRoute(),
   router = useRouter();
 const locked = computed(() => tickets.pending.value || tickets.busy.value);
-const isAdmin = computed(
-  () => !!account.session.value?.user?.isAdmin || !!account.session.value?.user?.isOwner,
-);
+const isAdmin = computed(() => allowed(account.session.value?.user, 'tickets'));
 const scope = computed<'all' | 'mine'>(() =>
   route.query.scope === 'all' && isAdmin.value ? 'all' : 'mine',
 );
