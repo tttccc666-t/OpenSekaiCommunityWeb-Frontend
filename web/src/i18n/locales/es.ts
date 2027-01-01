@@ -2282,5 +2282,15 @@ const messages: readonly string[] = [
   'Publicado e inscrito',
   'El título, las reglas y los materiales se revelarán en el anuncio.',
   '{0} d',
+  'Ver sin sonido',
+  'No debías verlo',
+  'Logro oculto · Mi cuenta',
+  'Logro oculto · Solo en este navegador',
+  'Logro oculto · Sin guardar',
+  'Inicio:',
+  'Duración:',
+  'Sujeto:',
+  'Tú',
+  'No se pudo cargar #67. Actualiza las sugerencias.',
 ];
 export default messages;

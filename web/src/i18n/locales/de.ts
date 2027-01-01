@@ -2282,5 +2282,15 @@ const messages: readonly string[] = [
   'Veröffentlicht und angemeldet',
   'Titel, Regeln und Materialien folgen bei der Ankündigung.',
   '{0} T.',
+  'Stumm ansehen',
+  'Das hättest du nicht sehen sollen',
+  'Geheimer Erfolg · Mein Konto',
+  'Geheimer Erfolg · Nur in diesem Browser',
+  'Geheimer Erfolg · Nicht gespeichert',
+  'Testbeginn:',
+  'Dauer:',
+  'Testperson:',
+  'Du',
+  '#67 konnte nicht geladen werden. Aktualisiere die Auswahl.',
 ];
 export default messages;

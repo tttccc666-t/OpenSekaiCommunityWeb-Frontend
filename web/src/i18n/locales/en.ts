@@ -2282,5 +2282,15 @@ const messages: readonly string[] = [
   'Published and entered',
   'Title, rules and materials will be available at reveal time.',
   '{0} d',
+  'Watch muted',
+  'You weren’t supposed to see it',
+  'Hidden achievement · My account',
+  'Hidden achievement · This browser only',
+  'Hidden achievement · Not saved',
+  'Test started:',
+  'Duration:',
+  'Test subject:',
+  'You',
+  'Couldn’t load #67. Refresh the selection to retry.',
 ];
 export default messages;

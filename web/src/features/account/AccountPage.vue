@@ -12,6 +12,7 @@ import AppIcon from '../../components/AppIcon.vue';
 import PageArtwork from '../../components/PageArtwork.vue';
 import PublicAvatar from '../../components/PublicAvatar.vue';
 import { useAccount } from './useAccount';
+import LostBadge from '../catalog/LostBadge.vue';
 import SonolusAccount from '../sonolus/SonolusAccount.vue';
 import { mailboxProblem } from './emailFlow';
 import ProfileEditor from '../profile/ProfileEditor.vue';
@@ -79,6 +80,7 @@ onBeforeUnmount(() => owner.abort());
       <div class="account-identity-copy">
         <h2>{{ user.username }} <PlayerRating :rating="playerRating" /></h2>
         <p class="account-muted">{{ user.email }}</p>
+        <LostBadge :viewer="user.id" />
       </div>
       <span class="account-status-pill"><AppIcon name="check" :size="15" />{{ tr('已登录') }}</span>
     </section>
@@ -194,6 +196,7 @@ onBeforeUnmount(() => owner.abort());
       <div class="account-panel-icon"><AppIcon name="users" :size="28" /></div>
       <h2>{{ tr('登录，找回你的社区身份') }}</h2>
       <p class="account-muted">{{ tr('无需登录也能浏览、试听和下载公开谱面。') }}</p>
+      <LostBadge />
       <UiLink variant="filled" to="/login" class="btn btn-primary"
         ><AppIcon name="login" />{{ tr('登录社区') }}</UiLink
       >

@@ -2282,5 +2282,15 @@ const messages: readonly string[] = [
   'Đã công khai và đăng ký',
   'Tên, quy tắc và tài liệu sẽ có khi công bố.',
   '{0} ngày',
+  'Xem không tiếng',
+  'Lẽ ra bạn không nên thấy nó',
+  'Thành tựu ẩn · Tài khoản của tôi',
+  'Thành tựu ẩn · Chỉ trên trình duyệt này',
+  'Thành tựu ẩn · Chưa lưu',
+  'Bắt đầu:',
+  'Thời lượng:',
+  'Đối tượng:',
+  'Bạn',
+  'Không tải được #67. Hãy làm mới gợi ý để thử lại.',
 ];
 export default messages;

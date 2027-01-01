@@ -2282,5 +2282,15 @@ const messages: readonly string[] = [
   'Yayımlandı ve kaydedildi',
   'Başlık, kurallar ve materyaller duyuruda açıklanacak.',
   '{0} gün',
+  'Sessiz izle',
+  'Bunu görmemeliydin',
+  'Gizli başarı · Hesabım',
+  'Gizli başarı · Yalnızca bu tarayıcıda',
+  'Gizli başarı · Kaydedilmedi',
+  'Test başladı:',
+  'Test süresi:',
+  'Denek:',
+  'Sen',
+  '#67 yüklenemedi. Önerileri yenileyip tekrar dene.',
 ];
 export default messages;

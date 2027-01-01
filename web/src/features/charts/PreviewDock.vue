@@ -49,7 +49,13 @@ const muted = ref(false);
       :start-sec="track.startSec"
       :start-middle="track.startMiddle"
       :smooth-position="smooth"
+      @ended="track.onEnded?.()"
     >
+      <template #fallback>
+        <button v-if="track.onEnded" class="silent-view" type="button" @click="track.onEnded()">
+          {{ tr('静音观看') }}
+        </button>
+      </template>
       <template #identity="{ playing }">
         <RouterLink
           class="preview-identity"
@@ -94,6 +100,11 @@ const muted = ref(false);
 </template>
 
 <style scoped>
+.silent-view {
+  font-weight: 650;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .preview-dock {
   --dock-rail: var(--sidebar-width);
   --dock-gap: clamp(16px, 2vw, 32px);

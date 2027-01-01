@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router';
 import { claimGreeting, festivalAt, winsGreeting } from '../../lib/festival';
 import { celebrate, festival } from '../../lib/preferences';
 import { tourOpen } from '../tour/tour';
+import { lostBusy } from '../catalog/lost67';
 import './festival.css';
 
 const Greeting = defineAsyncComponent(() => import('./Greeting.vue'));
@@ -51,6 +52,8 @@ const browsing = new Set([
 const eligible = computed(() =>
   festival.value &&
   visible.value &&
+  !lostBusy.value &&
+  !(route.path === '/' && route.query.lost === '67') &&
   browsing.has(route.path) &&
   !props.navigationOpen &&
   !tourOpen.value
@@ -65,6 +68,7 @@ watchEffect((cleanup) => {
   }
   let appeared = false;
   function interact(event: MouseEvent) {
+    if (event.target instanceof Element && event.target.closest('[data-lost-67]')) return;
     if (display.value || document.hidden || !winsGreeting(event)) return;
     appeared = true;
     display.value = true;

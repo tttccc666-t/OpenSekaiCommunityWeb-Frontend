@@ -53,9 +53,11 @@ function applySmart(next: CatalogFilter) {
   navigate(next);
   void nextTick(() => document.getElementById('catalog-title')?.focus());
 }
+// The replay link must not be replaced by a saved difficulty on first render,
+// or overwrite that preference with the default filters.
 const initialQuery = initialCatalogQuery(
   route.query,
-  rememberFilters.value,
+  rememberFilters.value && route.query.lost !== '67',
   getSavedCatalogQuery(),
 );
 const filter = ref(parseFilter(initialQuery));
@@ -115,7 +117,8 @@ watch(
       return;
     }
     filter.value = parseFilter(route.query);
-    if (rememberFilters.value) saveCatalogQuery(rememberedCatalogQuery(route.query));
+    if (rememberFilters.value && route.query.lost !== '67')
+      saveCatalogQuery(rememberedCatalogQuery(route.query));
     void refresh();
   },
   { immediate: true },
@@ -641,7 +644,9 @@ watch(
   }
 }
 @media (max-width: 560px) {
-  html[data-surface='standard'] .catalog-page .page-heading.daily-cover {
+  html[data-surface='standard']:not([data-theme='ojsk-game'])
+    .catalog-page
+    .page-heading.daily-cover {
     margin-inline: -16px;
     border-radius: 0;
   }

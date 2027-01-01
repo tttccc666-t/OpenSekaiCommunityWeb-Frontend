@@ -8,6 +8,8 @@ import { surfaceStyle } from '../../lib/preferences';
 import GlisseControl from '../glass/GlisseControl.vue';
 import ChartCardSkeleton from './ChartCardSkeleton.vue';
 import RecommendedTrack from './RecommendedTrack.vue';
+import LostTransmission from './LostTransmission.vue';
+import { useLostRecord } from './useLostRecord';
 import { useRecommendationPlayback } from './useRecommendationPlayback';
 import { useCatalog } from './useCatalog';
 import type { CatalogFilter } from './types';
@@ -16,6 +18,15 @@ import { filterQuery } from './query';
 const props = defineProps<{ applied: CatalogFilter }>();
 const recommendation = useCatalog();
 const playback = useRecommendationPlayback();
+const lost = useLostRecord();
+const { card, active, corrupt, toast } = lost;
+const items = computed(() => {
+  if (lost.pending.value) return [];
+  const regular = recommendation.result.value?.items ?? [];
+  return card.value
+    ? [card.value, ...regular.filter((item) => item.id !== card.value?.id).slice(0, 4)]
+    : regular;
+});
 const pool = ref('quality');
 const pools = [
   {
@@ -32,12 +43,28 @@ const pools = [
   },
 ];
 
-function randomize() {
+function randomize(guaranteed = false) {
   playback.cancel();
+  void lost.draw(props.applied, guaranteed);
   void recommendation.load({ ...filterQuery(props.applied), zone: pool.value, random: '1' });
 }
-watch(() => JSON.stringify(filterQuery(props.applied)), randomize, { immediate: true });
-watch(pool, randomize);
+watch(
+  [() => JSON.stringify(filterQuery(props.applied)), pool, lost.forced],
+  ([, , forced], [, , previous]) => randomize(forced && !previous),
+  {
+    immediate: true,
+  },
+);
+function listen(id: number) {
+  if (card.value?.id === id) {
+    playback.cancel();
+    lost.listen();
+  } else {
+    // Disarm before waiting for the other chart's potentially slow lookup.
+    lost.stop();
+    void playback.listen(id);
+  }
+}
 const track = ref<HTMLElement>();
 const canGoBack = ref(false);
 const canGoForward = ref(false);
@@ -63,7 +90,7 @@ watch(
   { flush: 'post' },
 );
 watch(
-  recommendation.result,
+  items,
   () => {
     playback.cancel();
     if (track.value) track.value.scrollLeft = 0;
@@ -73,18 +100,18 @@ watch(
 );
 
 const recommendationStatus = computed(() =>
-  recommendation.pending.value
+  recommendation.pending.value || lost.pending.value
     ? tr('正在发现好谱…')
     : recommendation.error.value
       ? tr('推荐谱面加载失败。')
-      : tr('已推荐 {0} 首谱面。', recommendation.result.value?.items.length ?? 0),
+      : tr('已推荐 {0} 首谱面。', items.value.length),
 );
 </script>
 <template>
   <section
     class="recommendations"
     aria-labelledby="recommend-title"
-    :aria-busy="recommendation.pending.value"
+    :aria-busy="recommendation.pending.value || lost.pending.value"
   >
     <div class="recommend-heading">
       <h2 id="recommend-title"><AppIcon name="waveform" :size="26" />{{ tr('随机试听') }}</h2>
@@ -109,7 +136,7 @@ const recommendationStatus = computed(() =>
           type="button"
           :aria-label="tr('换一组')"
           :loading="surfaceStyle === 'glass' && recommendation.pending.value"
-          @click="randomize"
+          @click="randomize(lost.unavailable.value)"
         >
           <AppIcon name="refresh" :size="19" /><span>{{ tr('换一组') }}</span>
         </UiButton>
@@ -144,30 +171,77 @@ const recommendationStatus = computed(() =>
     >
       {{ recommendation.error.value || playback.playbackError.value }}
     </p>
-    <div
-      v-if="recommendation.result.value?.items.length"
-      class="recommend-grid"
-      ref="track"
-      @scroll.passive="syncTrack"
-    >
+    <p v-if="lost.unavailable.value" role="alert" class="inline-error">
+      {{ tr('#67 暂时无法加载，请点击「换一组」重试。') }}
+    </p>
+    <div v-if="items.length" class="recommend-grid" ref="track" @scroll.passive="syncTrack">
       <RecommendedTrack
-        v-for="chart in recommendation.result.value.items"
+        v-for="(chart, index) in items"
         :key="chart.id"
         :chart="chart"
+        :lost="card?.id === chart.id"
+        :alias="index > 0 && index <= corrupt ? 'loadtest-' + String(index).padStart(3, '0') : ''"
         :playing="playback.playing.value === chart.id"
         :loading="playback.loading.value === chart.id"
-        @listen="playback.listen(chart.id)"
+        @listen="listen(chart.id)"
       />
     </div>
-    <div v-else-if="recommendation.pending.value" class="recommend-grid" aria-hidden="true">
+    <div
+      v-else-if="recommendation.pending.value || lost.pending.value"
+      class="recommend-grid"
+      aria-hidden="true"
+    >
       <ChartCardSkeleton v-for="index in 5" :key="index" compact />
     </div>
     <p v-else-if="!recommendation.error.value" class="section-hint">
       {{ tr('这个范围内还没有可推荐的谱面，试试其他分区。') }}
     </p>
   </section>
+  <LostTransmission
+    v-if="active"
+    @corrupt="corrupt = $event"
+    @reveal="lost.reveal"
+    @finish="lost.finish"
+  />
+  <Teleport to="body">
+    <div v-if="toast" class="lost-toast" role="status">
+      <AppIcon name="trophy" :size="21" />
+      <div>
+        {{ tr('你不应该看见它') }}
+        <small>{{
+          toast === 'account'
+            ? tr('隐藏成就 · 我的账户')
+            : toast === 'local'
+              ? tr('隐藏成就 · 仅保存在此浏览器')
+              : tr('隐藏成就 · 本次未保存')
+        }}</small>
+      </div>
+    </div>
+  </Teleport>
 </template>
 <style scoped>
+.lost-toast {
+  position: fixed;
+  z-index: 120;
+  pointer-events: none;
+  inset: max(22px, env(safe-area-inset-top)) auto auto 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: 90vw;
+  padding: 12px 20px;
+  border: 1px solid #53565a;
+  background: #101114;
+  color: #fafafa;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px #0003;
+}
+.lost-toast small {
+  display: block;
+  color: #bbc0c7;
+}
 .recommendations {
   margin: 0 0 32px;
   container: records / inline-size;

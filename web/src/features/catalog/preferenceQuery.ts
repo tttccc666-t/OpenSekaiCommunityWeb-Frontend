@@ -42,6 +42,7 @@ export function mergeCatalogQuery(
   next: Record<string, string>,
 ): LocationQuery {
   const merged = { ...query };
+  if (merged.lost === '67') delete merged.lost;
   for (const key of catalogKeys) delete merged[key];
   return { ...merged, ...next };
 }

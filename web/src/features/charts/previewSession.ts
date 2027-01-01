@@ -26,6 +26,8 @@ export interface PreviewTrack {
   fillerSec: number;
   startSec?: number | null;
   startMiddle?: boolean;
+  /** Only the shelf's special preview opts into an ending. */
+  onEnded?: () => void;
 }
 
 export function chartTrack({ chart, detail }: ChartDetailData, game = false): PreviewTrack | null {

@@ -2282,5 +2282,15 @@ const messages: readonly string[] = [
   'Dipublikasikan dan terdaftar',
   'Judul, aturan, dan materi tersedia saat pengumuman.',
   '{0} hari',
+  'Tonton tanpa suara',
+  'Seharusnya kamu tidak melihatnya',
+  'Prestasi rahasia · Akun saya',
+  'Prestasi rahasia · Hanya di peramban ini',
+  'Prestasi rahasia · Tidak tersimpan',
+  'Uji dimulai:',
+  'Durasi:',
+  'Subjek uji:',
+  'Kamu',
+  '#67 gagal dimuat. Muat ulang rekomendasi.',
 ];
 export default messages;

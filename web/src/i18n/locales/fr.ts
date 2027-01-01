@@ -2282,5 +2282,15 @@ const messages: readonly string[] = [
   'Publié et inscrit',
   'Le titre, les règles et les ressources seront dévoilés à l’annonce.',
   '{0} j',
+  'Voir sans son',
+  'Tu n’aurais pas dû voir ça',
+  'Succès secret · Mon compte',
+  'Succès secret · Ce navigateur uniquement',
+  'Succès secret · Non enregistré',
+  'Début du test :',
+  'Durée :',
+  'Sujet du test :',
+  'Toi',
+  'Chargement de #67 impossible. Actualise la sélection.',
 ];
 export default messages;

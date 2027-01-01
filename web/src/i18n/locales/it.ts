@@ -2282,5 +2282,15 @@ const messages: readonly string[] = [
   'Pubblicato e iscritto',
   'Titolo, regole e materiali saranno disponibili all’annuncio.',
   '{0} g',
+  'Guarda senza audio',
+  'Non dovevi vederlo',
+  'Obiettivo segreto · Il mio account',
+  'Obiettivo segreto · Solo in questo browser',
+  'Obiettivo segreto · Non salvato',
+  'Inizio del test:',
+  'Durata:',
+  'Soggetto:',
+  'Tu',
+  'Impossibile caricare #67. Aggiorna i suggerimenti.',
 ];
 export default messages;

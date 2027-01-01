@@ -2282,5 +2282,15 @@ const messages: readonly string[] = [
   'Publicado e inscrito',
   'Título, regras e materiais ficarão disponíveis no anúncio.',
   '{0} d',
+  'Ver sem som',
+  'Você não devia ter visto isso',
+  'Conquista secreta · Minha conta',
+  'Conquista secreta · Só neste navegador',
+  'Conquista secreta · Não salva',
+  'Início do teste:',
+  'Duração:',
+  'Alvo do teste:',
+  'Você',
+  'Não foi possível carregar #67. Atualize as sugestões.',
 ];
 export default messages;

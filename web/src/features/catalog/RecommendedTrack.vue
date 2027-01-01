@@ -10,8 +10,15 @@ import PublicAvatar from '../../components/PublicAvatar.vue';
 import UiButton from '../../components/UiButton.vue';
 import { preferredTitles } from '../../lib/preferences';
 import { zoneLabels, type Chart } from './types';
+import { lostTitle } from './lost67';
 
-const props = defineProps<{ chart: Chart; playing: boolean; loading: boolean }>();
+const props = defineProps<{
+  chart: Chart;
+  playing: boolean;
+  loading: boolean;
+  lost?: boolean;
+  alias?: string;
+}>();
 defineEmits<{ listen: [] }>();
 const titles = computed(() => preferredTitles(props.chart));
 const to = computed(() => ({ path: '/chart', query: { id: props.chart.id } }));
@@ -19,10 +26,29 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
 </script>
 
 <template>
-  <article class="chart-card compact record" :class="{ playing }">
+  <article
+    class="chart-card compact record"
+    :class="{ playing, corrupt: alias }"
+    :data-lost-67="lost || undefined"
+  >
     <div class="jacket">
       <span class="disc" aria-hidden="true"></span>
-      <RouterLink class="chart-cover" :to="to" :aria-label="tr('查看谱面：{0}', titles.primary)">
+      <button
+        v-if="lost"
+        class="chart-cover archive"
+        type="button"
+        :aria-label="(playing ? tr('暂停') : tr('试听')) + ' #67'"
+        @click="$emit('listen')"
+      >
+        <span aria-hidden="true">#67</span>
+        <i aria-hidden="true" />
+      </button>
+      <RouterLink
+        v-else
+        class="chart-cover"
+        :to="to"
+        :aria-label="tr('查看谱面：{0}', titles.primary)"
+      >
         <CoverImage :src="chart.coverUrl"><AppIcon name="music" :size="34" /></CoverImage>
         <span class="difficulty-marker" :class="chart.difficulty" :title="level">{{ level }}</span>
       </RouterLink>
@@ -31,7 +57,7 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
           class="record-play"
           type="button"
           :aria-pressed="playing"
-          :aria-label="`${playing ? tr('暂停') : tr('试听')}：${titles.primary}`"
+          :aria-label="`${playing ? tr('暂停') : tr('试听')}：${lost ? lostTitle : titles.primary}`"
           :loading="loading"
           :icon="playing ? 'pause' : 'play'"
           @click="$emit('listen')"
@@ -40,11 +66,21 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
         </UiButton>
       </div>
     </div>
-    <RouterLink class="chart-title" :to="to" :title="titles.primary">{{
-      titles.primary
+    <button
+      v-if="lost"
+      class="chart-title archive-name"
+      type="button"
+      :title="lostTitle"
+      @click="$emit('listen')"
+    >
+      {{ lostTitle }}
+    </button>
+    <RouterLink v-else class="chart-title" :to="to" :title="titles.primary">{{
+      alias || titles.primary
     }}</RouterLink>
     <span v-if="titles.secondary" class="sr-only chart-subtitle">{{ titles.secondary }}</span>
-    <div class="credit">
+    <div v-if="lost" class="credit archive-credit">loadtest<span class="zone">0:08</span></div>
+    <div v-else class="credit">
       <RouterLink
         class="author"
         :to="{ path: '/artist', query: { id: chart.author.id } }"
@@ -140,6 +176,84 @@ const level = computed(() => props.chart.difficulty.toUpperCase() + ' ' + levelL
   overflow: hidden;
   background: var(--color-base-300);
   color: var(--color-primary);
+}
+.chart-cover.archive {
+  width: 100%;
+  cursor: pointer;
+  background: repeating-linear-gradient(#fff0 0 2px, #ffffff05 2px 3px), #060709;
+  color: #dcdee2;
+  border: 1px solid #8888944a;
+}
+.archive span {
+  position: absolute;
+  top: 10%;
+  left: 10%;
+  font: 500 0.875rem/1 monospace;
+  letter-spacing: 0.06em;
+}
+.archive i {
+  width: 76%;
+  height: 1px;
+  opacity: 0.55;
+  background: linear-gradient(
+    to right,
+    transparent,
+    #b6c3c6 12% 26%,
+    #444 26% 30%,
+    #c8cfd5 30% 44%,
+    #c34d4d 44% 47%,
+    #47494d 47% 82%,
+    transparent
+  );
+}
+.archive-name {
+  width: 100%;
+  text-align: start;
+  padding: 0;
+  cursor: pointer;
+}
+.archive-credit {
+  min-height: 28px;
+}
+.corrupt .chart-cover {
+  filter: saturate(0) brightness(0.4);
+}
+.corrupt .chart-title,
+.archive-name:hover {
+  text-shadow:
+    1px 0 #d73537a6,
+    -1px 0 #47bdd49e;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion='reduced']) .archive i {
+    animation: tune 5.7s steps(1, end) infinite;
+  }
+  html:not([data-motion='reduced']) .corrupt .chart-title {
+    animation: skip 0.26s steps(2, end);
+  }
+}
+@keyframes tune {
+  90% {
+    transform: translate(3%, 8px);
+    box-shadow:
+      -11px -9px #dd625c,
+      9px 4px #4c768d;
+  }
+  92% {
+    transform: translate(-12%, -3px) scaleX(0.65);
+  }
+  96% {
+    transform: none;
+    box-shadow: none;
+  }
+}
+@keyframes skip {
+  40% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
 }
 .chart-cover :deep(img) {
   position: absolute;

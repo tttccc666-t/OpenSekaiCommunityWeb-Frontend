@@ -21,7 +21,7 @@ const props = defineProps<{
   smoothPosition?: boolean;
   nowPlaying?: NowPlayingTrack | null;
 }>();
-const emit = defineEmits<{ position: [seconds: number] }>();
+const emit = defineEmits<{ position: [seconds: number]; ended: [] }>();
 const audio = ref<HTMLAudioElement>();
 const system = createNowPlaying({
   play: () => {
@@ -242,6 +242,7 @@ function ended() {
   paused();
   requested = false;
   positioned = false;
+  emit('ended');
 }
 function volumeChanged() {
   const media = audio.value;
@@ -588,7 +589,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <slot name="close" />
-    <p v-if="error" class="audio-error" role="alert">{{ error }}</p>
+    <p v-if="error" class="audio-error" role="alert">{{ error }} <slot name="fallback" /></p>
   </section>
 </template>
 <style scoped src="./audioBar.css"></style>
