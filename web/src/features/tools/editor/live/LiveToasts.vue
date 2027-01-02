@@ -120,7 +120,7 @@ const { toasts, following, open } = live;
 }
 .room-toasts.alongside {
   top: calc(42px + env(safe-area-inset-top));
-  right: calc(376px + env(safe-area-inset-right));
+  right: calc(408px + env(safe-area-inset-right));
 }
 @media (max-width: 728px), (max-height: 570px) {
   .room-toast:not(:last-child) {

@@ -8,7 +8,8 @@ import { useAccount } from '../../../account/useAccount';
 import Icon from '../EditorIcon.vue';
 import PeerAvatar from './PeerAvatar.vue';
 import StudioPanel from './StudioPanel.vue';
-import { scratchCode, invitationUrl, type Invitation } from './invitation';
+import RoomInvites from './RoomInvites.vue';
+import { scratchCode, watchKey, type Invitation } from './invitation';
 import { peerColor } from './coordinates';
 import type { Collaboration } from './useCollaboration';
 
@@ -34,7 +35,7 @@ const {
   open,
   host,
   code,
-  sessionId,
+  viewing,
   enrolled,
   setCredit,
   pending,
@@ -57,12 +58,15 @@ const peers = computed(() =>
     const devices = members.value.filter((p) => p.uid === peer.uid);
     const device = devices.length > 1 ? tr('设备') + ' ' + (devices.indexOf(peer) + 1) : '';
     const own = peer.id === self.value;
-    const tick = own ? props.tick : props.live.tickFor(peer.id);
+    const tick = peer.viewer ? undefined : own ? props.tick : props.live.tickFor(peer.id);
     const measure =
-      tick === undefined
-        ? ''
-        : tr('第') + ' ' + (props.bars.atTick(tick).measure + 1) + ' ' + tr('小节');
-    const meta = [own ? tr('我') : peer.host ? tr('房主') : peer.agent?.model, device, measure]
+      tick === undefined ? '' : tr('小节') + ' ' + (props.bars.atTick(tick).measure + 1);
+    const meta = [
+      own ? tr('我') : '',
+      peer.viewer ? tr('观众') : peer.host ? tr('房主') : peer.agent?.model,
+      device,
+      measure,
+    ]
       .filter(Boolean)
       .join(' · ');
     return { ...peer, label: device ? peer.name + ' ' + device : peer.name, meta };
@@ -70,28 +74,38 @@ const peers = computed(() =>
 );
 const entry = ref(''),
   text = ref(''),
-  copied = ref<'code' | 'link'>(),
   participate = ref(true);
-const link = computed(() =>
-  invitationUrl(tools, props.source ? sessionId.value : code.value, props.source),
-);
 const entryCode = computed(() => scratchCode(entry.value, tools));
 watch(
   () => props.invitation,
   (invite) => {
-    if (invite?.kind === 'scratch') entry.value = invite.value;
+    if (invite && invite.kind !== 'chart') entry.value = invite.value;
   },
   { immediate: true },
 );
 const box = ref<HTMLElement>(),
-  log = ref<HTMLElement>(),
-  invite = ref<HTMLInputElement>(),
-  linkField = ref<HTMLInputElement>();
+  log = ref<HTMLElement>();
 const format = computed(
   () => new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit' }),
 );
 function scroll() {
   if (log.value) log.value.scrollTop = log.value.scrollHeight;
+}
+// The room dialog can replace its whole body on join, reconnect and exit.
+// Resolve the current tab stops at the boundary rather than caching them.
+function cycleFocus(event: KeyboardEvent) {
+  const panel = box.value;
+  if (!panel || event.altKey || event.ctrlKey || event.metaKey) return;
+  const stops = Array.from(
+    panel.querySelectorAll<HTMLElement>('button, input, textarea, a[href], summary, [tabindex]'),
+  ).filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length);
+  const first = stops[0];
+  const last = stops.at(-1);
+  const current = document.activeElement;
+  if (current === panel || current === (event.shiftKey ? first : last)) {
+    event.preventDefault();
+    ((event.shiftKey ? last : first) ?? panel).focus();
+  }
 }
 onMounted(() => {
   box.value?.focus({ preventScroll: true });
@@ -111,7 +125,10 @@ watch(messages, async (list) => {
 function send() {
   if (chat(text.value)) text.value = '';
 }
+const watchEntry = computed(() => watchKey.test(entryCode.value));
 function join() {
+  if (!props.source && !entryCode.value) return;
+  if (watchEntry.value) return start(false, entryCode.value, false);
   if (props.dirty && !window.confirm(tr('加入将载入房间内的谱面。请先保存自己的工程，确认继续？')))
     return;
   start(
@@ -135,16 +152,6 @@ function finish() {
   )
     end();
 }
-async function copy(which: 'code' | 'link') {
-  const isLink = which === 'link';
-  try {
-    await navigator.clipboard.writeText(isLink ? link.value : code.value);
-    copied.value = which;
-  } catch {
-    (isLink ? linkField : invite).value?.select();
-    notice.value = isLink ? tr('邀请链接已选中，请手动复制。') : tr('房间码已选中，请手动复制。');
-  }
-}
 function locate(id: string) {
   const point = cursors.value.find((p) => p.id === id)?.point;
   if (!point) return;
@@ -155,9 +162,6 @@ function observe(id: string) {
   props.live.follow(following.value?.id === id ? '' : id);
   open.value = false;
 }
-watch(link, () => {
-  copied.value = undefined;
-});
 </script>
 
 <template>
@@ -165,6 +169,7 @@ watch(link, () => {
     <section
       ref="box"
       tabindex="-1"
+      @keydown.tab="cycleFocus"
       class="live-sheet"
       role="dialog"
       aria-modal="true"
@@ -173,7 +178,7 @@ watch(link, () => {
       <div class="live-head">
         <Icon name="collaborate" />
         <strong>{{ tr('实时协作') }}</strong>
-        <small v-if="source">#{{ source }}</small>
+        <small v-if="source && !viewing">#{{ source }}</small>
         <span v-if="active" role="status" :class="{ sync: online && !pending }">{{
           online
             ? pending
@@ -202,79 +207,57 @@ watch(link, () => {
             {{
               source
                 ? tr('作者创建房间后，已接受共创邀请的谱师可打开同一版本的作品并加入。')
-                : tr('复制邀请链接或房间码给信任的谱师。收到链接的登录用户均可加入和修改。')
+                : tr('创建后，可分别邀请编辑者和观众。')
             }}
           </p>
           <button class="primary" @click="start(true)">
             <Icon name="plus" />{{ tr('创建房间') }}
           </button>
         </div>
-        <strong v-if="invitation">{{ tr('收到协作邀请') }}</strong>
-        <label class="credit" v-if="!source">
-          <input type="checkbox" v-model="participate" />
-          <span
-            >{{ tr('加入联合投稿')
-            }}<small>{{
-              tr('发布时自动收到邀请，接受后才会署名并获得编辑、重传权限。')
-            }}</small></span
-          >
-        </label>
-        <form class="row" @submit.prevent="join">
-          <input
-            v-if="!source"
-            v-model="entry"
-            :placeholder="tr('粘贴房间码或链接')"
-            :aria-label="tr('房间码')"
-            maxlength="512"
-            autocapitalize="off"
-            spellcheck="false"
-            autocomplete="off"
-          />
-          <button type="submit" class="primary" :disabled="!source && !entryCode">
-            {{ tr('加入房间') }}
-          </button>
+        <form class="join-room" :class="{ divided: !invitation }" @submit.prevent="join">
+          <strong>{{
+            invitation ? (watchEntry ? tr('收到观看邀请') : tr('收到协作邀请')) : tr('加入已有房间')
+          }}</strong>
+          <div class="row">
+            <input
+              v-if="!source"
+              v-model="entry"
+              :placeholder="tr('粘贴编辑码、观看码或链接')"
+              :aria-label="tr('房间码')"
+              maxlength="512"
+              autocapitalize="off"
+              spellcheck="false"
+              autocomplete="off"
+              enterkeyhint="go"
+            />
+            <button
+              type="submit"
+              :class="{ primary: entryCode || source }"
+              :disabled="!source && !entryCode"
+            >
+              {{ watchEntry ? tr('加入观看') : tr('加入房间') }}
+            </button>
+          </div>
+          <small v-if="!source && entry.trim() && !entryCode" role="alert">{{
+            tr('请检查邀请码或粘贴完整的站内协作链接。')
+          }}</small>
+          <p v-if="watchEntry" class="watch-note">
+            <Icon name="observe" />{{ tr('可跟随和聊天，不显示你的光标。退出后返回原工程。') }}
+          </p>
+          <label class="credit" v-else-if="!source && entryCode">
+            <input type="checkbox" v-model="participate" />
+            <span
+              >{{ tr('加入联合投稿')
+              }}<small>{{
+                tr('发布时自动收到邀请，接受后才会署名并获得编辑、重传权限。')
+              }}</small></span
+            >
+          </label>
         </form>
-        <small v-if="!source && entry.trim() && !entryCode" role="alert">{{
-          tr('请填写 36 位房间码，或直接打开完整的站内协作链接。')
-        }}</small>
-        <small>{{
-          tr(
-            '同步谱面、聊天、光标和时间轴视角，不会自动发布。音频和封面由各自加载，房间闲置 7 天后清理。',
-          )
-        }}</small>
+        <small class="policy">{{ tr('音频与封面需自行加载。房间闲置 7 天后清理。') }}</small>
       </template>
       <template v-else>
-        <div class="row" v-if="link">
-          <input
-            ref="linkField"
-            :aria-label="tr('邀请链接')"
-            readonly
-            :value="link"
-            @focus="linkField?.select()"
-          />
-          <button class="primary" @click="copy('link')">
-            <Icon :name="copied === 'link' ? 'check' : 'copy'" />{{
-              copied === 'link' ? tr('已复制') : tr('复制邀请链接')
-            }}
-          </button>
-        </div>
-        <small v-if="source">{{
-          tr('仅作者与已接受邀请的共创谱师可用，房间结束后链接失效。')
-        }}</small>
-        <div class="row" v-if="code">
-          <input
-            ref="invite"
-            :aria-label="tr('当前房间码')"
-            readonly
-            :value="code"
-            @focus="invite?.select()"
-          />
-          <button @click="copy('code')">
-            <Icon :name="copied === 'code' ? 'check' : 'copy'" />{{
-              copied === 'code' ? tr('已复制') : tr('复制房间码')
-            }}
-          </button>
-        </div>
+        <RoomInvites v-if="online && !viewing" :live :tools :source />
         <label v-if="code && enrolled !== undefined && !host" class="credit">
           <input
             type="checkbox"
@@ -287,10 +270,6 @@ watch(link, () => {
             }}<small>{{ tr('发布时邀请，接受后署名。退出房间会保留选择。') }}</small></span
           >
         </label>
-        <small v-if="code && host"
-          >{{ tr('仅分享给信任的人。已选共创：') }}{{ live.coauthors.value.length }}
-          {{ tr('人，发布时可调整。') }}</small
-        >
         <StudioPanel v-if="host && online && live.studio.enabled.value" :live />
         <section v-if="members.length" class="views" :aria-label="tr('成员视角')">
           <header>
@@ -311,7 +290,7 @@ watch(link, () => {
                 }}</bdi>
                 <small v-if="m.meta" :title="m.meta">{{ m.meta }}</small>
               </span>
-              <template v-if="m.id !== self">
+              <template v-if="!m.viewer && m.id !== self">
                 <button
                   :disabled="!cursors.some((c) => c.id === m.id)"
                   :aria-label="tr('定位到') + ' ' + m.label + ' ' + tr('的光标')"
@@ -364,7 +343,9 @@ watch(link, () => {
           </button>
         </form>
         <div class="end row">
-          <button @click="exit">{{ self ? tr('退出房间') : tr('取消连接') }}</button>
+          <button @click="exit">
+            {{ self ? (viewing ? tr('退出观看') : tr('退出房间')) : tr('取消连接') }}
+          </button>
           <button v-if="host" :disabled="!online || pending" @click="finish">
             {{ tr('结束协作') }}
           </button>
@@ -387,26 +368,84 @@ watch(link, () => {
     max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
 .live-sheet {
-  width: min(352px, 100%);
+  --well: #14171c;
+  --cell: #2b303a;
+  --stroke: #ffffff23;
+  --muted: #b0b9c7;
+  --ink: #f3f6fa;
+  --focus: #69dfcd;
+  width: min(384px, 100%);
   max-height: 100%;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 16px;
-  border: 1px solid #ccd7ff30;
-  border-radius: 18px;
+  padding: 16px 20px 18px;
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
   outline: none;
   overflow: auto;
   overscroll-behavior: contain;
-  background: linear-gradient(138deg, #252d3a, #191c24 52%);
-  box-shadow: 0 15px 50px #03071e80;
-  color: #f0f6ff;
+  background: #20232b;
+  box-shadow:
+    0 18px 50px #0006,
+    0 3px 9px #0002;
+  color: var(--ink);
   text-align: left;
   font: 14px/1.5 system-ui;
 }
 .sekai-mode .live-sheet {
-  background: linear-gradient(140deg, #25264e, #131534);
-  --focus: #68ffe1;
+  background: #1d213d;
+  --well: #131630;
+  --cell: #323957;
+  --muted: #c2c9de;
+}
+.live-head {
+  margin: -2px 0 0;
+  flex: none;
+}
+.live-sheet .live-head button {
+  padding: 5px;
+  min-width: 34px;
+  min-height: 34px;
+  color: var(--muted);
+  flex: none;
+}
+.live-sheet .live-head svg {
+  width: 19px;
+  height: 19px;
+}
+.live-sheet :is(.join-room, .create) {
+  display: grid;
+  flex: none;
+  gap: 9px;
+}
+.live-sheet .create p {
+  margin: -6px 0 3px;
+}
+.live-sheet .divided {
+  border-top: 1px solid var(--stroke);
+  padding-top: 16px;
+  margin-top: 4px;
+}
+.live-sheet .policy {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.live-sheet .watch-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--focus);
+}
+.watch-note svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin-top: 2px;
+}
+.live-sheet :is(button, input, a):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 .live-head,
 .row,
@@ -423,7 +462,13 @@ watch(link, () => {
   color: var(--focus);
 }
 .live-head strong {
-  font-size: 16px;
+  font-size: 17px;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.live-head svg {
+  flex: none;
 }
 .live-head span {
   font-size: 11px;
@@ -437,7 +482,7 @@ watch(link, () => {
 }
 .live-sheet p,
 .live-sheet small {
-  color: #b9c3d5;
+  color: var(--muted);
   font-size: 13px;
   margin: 0;
   overflow-wrap: anywhere;
@@ -455,9 +500,7 @@ watch(link, () => {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  background: #8fa6ee12;
-  padding: 10px;
-  border-radius: 12px;
+  padding: 4px 0;
   cursor: pointer;
 }
 .live-sheet .credit input {
@@ -471,18 +514,14 @@ watch(link, () => {
   display: block;
   margin-top: 2px;
 }
-.live-sheet .create {
-  display: grid;
-  gap: 9px;
-}
 .live-sheet button,
 .live-sheet .row input {
   padding: 7px 11px;
-  min-height: 38px;
-  border: 1px solid #cbd5ff24;
-  border-radius: 10px;
+  min-height: 40px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
   color: inherit;
-  background: #a7bae615;
+  background: var(--cell);
   font-size: 14px;
 }
 .live-sheet button:disabled {
@@ -495,7 +534,44 @@ watch(link, () => {
   flex: 1;
   min-width: 0;
   width: 0;
-  background: #05071559;
+  background: var(--well);
+}
+.live-sheet .row input::placeholder {
+  color: #98a4b6;
+}
+.live-sheet .row input:focus {
+  border-color: var(--focus);
+}
+.live-sheet .row button {
+  flex: none;
+}
+.live-sheet button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.35;
+}
+.live-sheet .row button:not(:only-child) {
+  max-width: 55%;
+}
+.live-sheet .end.row button {
+  flex: 0 1 auto;
+}
+.live-sheet .join-room {
+  grid-template-columns: minmax(0, 1fr);
+}
+.live-sheet .create button {
+  gap: 6px;
+}
+.live-sheet .create button svg {
+  width: 17px;
+  height: 17px;
+}
+.live-sheet form.row,
+.live-sheet .end {
+  flex: none;
+}
+.live-sheet .chat {
+  border-block: 1px solid var(--stroke);
 }
 .live-sheet button.primary {
   font-weight: 700;
@@ -556,6 +632,7 @@ watch(link, () => {
 }
 .live-sheet .peers .observe {
   color: var(--focus);
+  max-width: 43%;
 }
 .live-sheet .peers .observe[aria-pressed='true'] {
   background: var(--focus);
@@ -629,6 +706,7 @@ watch(link, () => {
   }
   .live-sheet {
     width: 100%;
+    padding-inline: 16px;
   }
   .live-sheet .row input {
     font-size: 16px;

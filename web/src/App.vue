@@ -18,6 +18,7 @@ import GlisseNavigation from './features/glass/GlisseNavigation.vue';
 import GlisseBackdrop from './features/glass/GlisseBackdrop.vue';
 import { applicationHistoryBase } from './lib/appBase';
 import { useAccount } from './features/account/useAccount';
+import BanNotice from './features/account/BanNotice.vue';
 import PreviewDock from './features/charts/PreviewDock.vue';
 import { providePlaybackFocus } from './lib/playbackFocus';
 import { providePreview } from './features/charts/previewSession';
@@ -320,6 +321,12 @@ const groups = computed(() =>
       {{ tr('重构预览 · 新旧数据互通，功能正在分批迁移。发现问题请保留操作步骤与错误提示。') }}
     </p>
     <main id="main" tabindex="-1">
+      <BanNotice
+        v-if="account.ban?.value && route.matched.length && !campaign && route.path !== '/login'"
+        context="session"
+        :until="account.ban.value.until"
+        @dismiss="account.dismissBan"
+      />
       <RouterView v-slot="{ Component, route: currentRoute }">
         <Transition name="page" mode="out-in">
           <div :key="currentRoute.path" class="page-content"><component :is="Component" /></div>

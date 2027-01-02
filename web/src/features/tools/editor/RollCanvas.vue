@@ -57,6 +57,7 @@ const props = defineProps<{
   guideAlpha: number;
   sekai?: boolean;
   locked?: boolean;
+  spectator?: boolean;
   stamp?: Stamp;
   audio?: AudioBuffer | null;
   tool: Tool;
@@ -1320,9 +1321,11 @@ function scroll(e: WheelEvent) {
       ref="canvas"
       :class="{ erasing: tool === 'erase', selecting: tool === 'select' }"
       :aria-label="
-        sekai
-          ? tr('十二轨制谱画布，点击放置，竖拖滚动，双指缩放，选择工具斜拖框选')
-          : tr('十二轨制谱画布，滚轮移动时间，拖动左侧小节尺定位，Shift 多选，右键打开快捷菜单')
+        spectator
+          ? tr('只读时间轴，拖动或滚轮浏览')
+          : sekai
+            ? tr('十二轨制谱画布，点击放置，竖拖滚动，双指缩放，选择工具斜拖框选')
+            : tr('十二轨制谱画布，滚轮移动时间，拖动左侧小节尺定位，Shift 多选，右键打开快捷菜单')
       "
       @pointerdown.prevent="down"
       @pointermove="move"

@@ -21,6 +21,7 @@ export function validView(v: MemberView | null | undefined): v is MemberView {
 export type AgentIdentity = { profile: string; model: string; label?: string; avatar?: string };
 export type AgentScope = 'edit' | 'audio' | 'rating' | 'publish' | 'chat';
 export type Peer = {
+  viewer?: boolean;
   id: string;
   uid: number;
   host: boolean;

@@ -12,6 +12,7 @@ import { applyChange, attach, difference, rebase, shared, type Change } from './
 import type { ChartPoint, MemberView, Peer, PeerCursor, Presence } from './coordinates';
 import { useMemberViews, type RosterPeer } from './memberViews';
 import { useRoomToasts } from './toasts';
+import { watchKey } from './invitation';
 import { usePortraits } from './portraits';
 import { useReplay } from './replay';
 import { useStudio, type StudioFrame } from './studio';
@@ -23,6 +24,8 @@ type Frame =
   | { type: 'seed' }
   | {
       type: 'welcome';
+      viewer?: boolean;
+      watchCode?: string;
       views?: boolean;
       studio?: boolean;
       chart: EditorChart;
@@ -40,6 +43,7 @@ type Frame =
       avatarRoster?: string;
       attribution?: AgentAttribution;
     }
+  | { type: 'watchInvite'; code: string }
   | { type: 'view'; from: string; view: MemberView | null }
   | { type: 'chat'; entry: Message }
   | { type: 'chatRejected' | 'endRejected' }
@@ -70,6 +74,7 @@ const reasons: Record<number, string> = {
   4404: tr('房间不存在或已结束，请核对房间码或联系作者。'),
   4409: tr('已有协作草稿，请选择「加入房间」。'),
   4410: tr('房主已结束协作，谱面已保留在本地。'),
+  4411: tr('观看已结束，房主已离线或关闭了观看。'),
   4413: tr('数据接收超时，请重新连接。'),
   4422: tr('协作数据超限或格式不受支持，请检查谱面。'),
   4429: tr('房间数、成员或操作达到上限，请稍后再试。'),
@@ -93,13 +98,23 @@ export function useCollaboration(doc: Document) {
   const messages = shallowRef<Message[]>([]),
     members = shallowRef<Peer[]>([]);
   const sessionId = ref('');
+  // A spectator has a separate, ephemeral canvas. Never adopt or rebase
+  // it into the editor, its undo history, exports or saved drafts.
+  const viewing = ref(false);
+  const watchedChart = shallowRef<EditorChart>();
+  const watchCode = ref<string>();
+  const changingInvite = ref(false);
+  let viewToken = '',
+    autoFollow = false;
   const avatarRoster = shallowRef('');
   const portrait = usePortraits(members, avatarRoster);
   const notifications = useRoomToasts(portrait);
   const views = useMemberViews(
     members,
     self,
-    (view) => online.value && (socket?.bufferedAmount ?? 0) < 65536 && send({ type: 'view', view }),
+    (view) =>
+      viewing.value ||
+      (online.value && (socket?.bufferedAmount ?? 0) < 65536 && send({ type: 'view', view })),
   );
   const studio = useStudio(doc.studio, members, host, pending, revision, send);
   const replay = useReplay(cursor, views.receive);
@@ -107,16 +122,17 @@ export function useCollaboration(doc: Document) {
   const attribution = shallowRef<AgentAttribution>();
   const enrolled = computed(() => credits.value?.some((person) => person.id === uid.value));
   // A member may be connected on both desktop and phone; offer one account per person.
-  const coauthors = computed(
-    () =>
-      credits.value?.filter((person) => person.id !== uid.value) ??
-      Array.from(
-        new Map(
-          members.value
-            .filter((m) => m.uid !== uid.value && !m.agent)
-            .map((m) => [m.uid, { id: m.uid, username: m.name }]),
-        ).values(),
-      ),
+  const coauthors = computed(() =>
+    viewing.value
+      ? []
+      : (credits.value?.filter((person) => person.id !== uid.value) ??
+        Array.from(
+          new Map(
+            members.value
+              .filter((m) => m.uid !== uid.value && !m.agent && !m.viewer)
+              .map((m) => [m.uid, { id: m.uid, username: m.name }]),
+          ).values(),
+        )),
   );
   const cursors = shallowRef<PeerCursor[]>([]);
   const expiry = new Map<string, number>();
@@ -138,6 +154,8 @@ export function useCollaboration(doc: Document) {
   };
 
   function clearConnection() {
+    changingInvite.value = false;
+    watchCode.value = undefined;
     studio.clear();
     replay.finish();
     notifications.clear();
@@ -165,6 +183,9 @@ export function useCollaboration(doc: Document) {
   }
   function leave(message = '') {
     clearConnection();
+    viewing.value = autoFollow = false;
+    watchedChart.value = undefined;
+    viewToken = '';
     host.value = false;
     credits.value = undefined;
     attribution.value = undefined;
@@ -187,7 +208,7 @@ export function useCollaboration(doc: Document) {
     window.clearTimeout(expiry.get(from));
     expiry.delete(from);
     const other = cursors.value.filter((p) => p.id !== from);
-    if (point && member) {
+    if (point && member && !member.viewer) {
       other.push({ ...member, point, at: performance.now() });
       if (point.touch)
         expiry.set(
@@ -199,9 +220,11 @@ export function useCollaboration(doc: Document) {
   }
   const presence: Presence = {
     cursors,
-    camera: views.publish,
+    camera: (view) => {
+      if (!viewing.value) views.publish(view);
+    },
     point(p) {
-      if (!online.value) return;
+      if (!online.value || viewing.value) return;
       nextPoint = p;
       if (!cursorTimer)
         cursorTimer = window.setTimeout(() => {
@@ -214,14 +237,14 @@ export function useCollaboration(doc: Document) {
 
   function flush() {
     sendTimer = 0;
-    if (!base || !online.value || sent) return;
+    if (viewing.value || !base || !online.value || sent) return;
     const current = shared(doc.chart.value);
     const patch = difference(base, current);
     pending.value = !!patch;
     if (patch && send({ type: 'edit', rev: revision.value, patch })) sent = current;
   }
   function queue() {
-    if (!base || applying) return;
+    if (viewing.value || !base || applying) return;
     replay.skip();
     pending.value = true;
     if (!sent && !sendTimer && online.value) sendTimer = window.setTimeout(flush, 70);
@@ -237,6 +260,10 @@ export function useCollaboration(doc: Document) {
   }
   function combine(next: EditorChart) {
     if (!base) throw Error();
+    if (viewing.value) {
+      watchedChart.value = base = next;
+      return;
+    }
     const merged = rebase(base, shared(doc.chart.value), next);
     updateChart(merged);
     base = next;
@@ -255,6 +282,14 @@ export function useCollaboration(doc: Document) {
   watch([uid, doc.origin], () => leave(), { flush: 'sync' });
   onScopeDispose(() => leave());
 
+  function followHost() {
+    if (!autoFollow) return;
+    const owner = members.value.find((m) => m.host && views.available(m.id));
+    if (owner) {
+      views.follow(owner.id);
+      autoFollow = false;
+    }
+  }
   function receive(frame: Frame, initial: EditorChart, create: boolean) {
     switch (frame.type) {
       case 'seed':
@@ -262,10 +297,19 @@ export function useCollaboration(doc: Document) {
         send({ type: 'seed', chart: shared(initial) });
         break;
       case 'welcome': {
-        if (online.value || (epoch && epoch !== frame.epoch)) throw Error();
+        if (
+          online.value ||
+          (epoch && epoch !== frame.epoch) ||
+          viewing.value !== (frame.viewer === true)
+        )
+          throw Error();
         window.clearTimeout(connectTimer);
         const next = asEditorChart(frame.chart);
-        if (base) {
+        const joining = !base;
+        if (viewing.value) {
+          watchedChart.value = base = next;
+          if (joining) open.value = false;
+        } else if (base) {
           // The server may have committed an edit whose acknowledgement was lost.
           // A three-way merge treats that case as an idempotent edit.
           combine(next);
@@ -282,20 +326,27 @@ export function useCollaboration(doc: Document) {
         self.value = frame.self;
         // Old servers close the connection on unknown messages.
         if (frame.views === true) views.enable();
-        studio.enabled.value = frame.studio === true && !!doc.studio;
-        if (!sessionId.value) void recordUsage(create ? 'room-create' : 'room-join');
+        studio.enabled.value = !viewing.value && frame.studio === true && !!doc.studio;
+        if (joining) void recordUsage(create ? 'room-create' : 'room-join');
         sessionId.value = epoch = frame.epoch;
         status.value = 'online';
         revision.value = frame.rev;
         retries = 0;
         notice.value = '';
-        code.value = frame.code;
-        host.value = frame.host;
+        code.value = viewing.value ? '' : frame.code;
+        host.value = !viewing.value && frame.host;
+        watchCode.value = host.value ? frame.watchCode : undefined;
         messages.value = frame.chat;
         flush();
         break;
       }
+      case 'watchInvite':
+        if (!host.value || (frame.code && !watchKey.test(frame.code))) throw Error();
+        watchCode.value = frame.code;
+        changingInvite.value = false;
+        break;
       case 'studio':
+        if (viewing.value) throw Error();
         studio.receive(frame);
         break;
       case 'members':
@@ -304,7 +355,8 @@ export function useCollaboration(doc: Document) {
         members.value = frame.members;
         avatarRoster.value = frame.avatarRoster ?? '';
         views.roster(frame.members);
-        credits.value = frame.credits;
+        followHost();
+        credits.value = viewing.value ? undefined : frame.credits;
         attribution.value = host.value ? frame.attribution : undefined;
         for (const c of cursors.value)
           if (!members.value.some((m) => m.id === c.id)) cursor(c.id, null);
@@ -328,6 +380,7 @@ export function useCollaboration(doc: Document) {
         break;
       case 'view':
         views.receive(frame.from, frame.view);
+        followHost();
         break;
       case 'stale':
         if (frame.rev !== revision.value || !sent) throw Error();
@@ -373,7 +426,7 @@ export function useCollaboration(doc: Document) {
   }
 
   async function ticket(signal: AbortSignal) {
-    const source = doc.origin.value;
+    const source = viewing.value ? undefined : doc.origin.value;
     const csrf = account.session.value?.csrf;
     if (!csrf || !uid.value || (source && source.viewer !== uid.value))
       throw new RequestError(tr('请重新登录并打开自己的谱面。'), 401);
@@ -397,7 +450,11 @@ export function useCollaboration(doc: Document) {
     // A suspended mobile tab can miss its renewal timer. Retry with fresh PHP authorization.
     const renewOnce = reasonCode === 4401 && base && !error && retries === 0;
     if (!renewOnce && (reasons[reasonCode] || serverMessage || !base || retries >= 5)) {
-      const reason = serverMessage || reasons[reasonCode] || tr('协作服务不可用，请稍后再试。');
+      const ended = viewing.value && (reasonCode === 4410 || reasonCode === 4404);
+      const reason =
+        serverMessage ||
+        (ended ? tr('房间已结束或观看码已失效。') : reasons[reasonCode]) ||
+        tr('协作服务不可用，请稍后再试。');
       // Once the host ends a local room its roster is final. Keep only
       // that shortlist for publishing this canvas; a different account,
       // document or room calls leave() and clears it.
@@ -412,7 +469,7 @@ export function useCollaboration(doc: Document) {
     clearConnection();
     status.value = 'reconnecting';
     retryTimer = window.setTimeout(
-      () => void connect(false, code.value),
+      () => void connect(false, viewToken || code.value),
       Math.min(10000, 800 * 2 ** retries++),
     );
   }
@@ -451,7 +508,8 @@ export function useCollaboration(doc: Document) {
         send({
           type: 'join',
           views: true,
-          studio: doc.studio ? true : undefined,
+          invites: !viewing.value,
+          studio: !viewing.value && doc.studio ? true : undefined,
           create,
           code: roomCode,
           epoch,
@@ -479,10 +537,17 @@ export function useCollaboration(doc: Document) {
   function start(create: boolean, roomCode = '', credit = true, expectedSession = '') {
     if (active.value) return;
     if (!uid.value) return warn(tr('请登录后使用实时协作。'));
-    if (!doc.origin.value && !create && !/^[0-9a-f]{36}$/.test(roomCode))
+    const watchOnly = !create && watchKey.test(roomCode);
+    if (!watchOnly && !doc.origin.value && !create && !/^[0-9a-f]{36}$/.test(roomCode))
       return warn(tr('请粘贴完整的房间码。'));
     leave();
     status.value = 'connecting';
+    if (watchOnly) {
+      viewing.value = autoFollow = true;
+      viewToken = roomCode.toLowerCase();
+      void connect(false, viewToken);
+      return;
+    }
     if (!create && doc.origin.value) epoch = expectedSession;
     void connect(
       create,
@@ -492,6 +557,11 @@ export function useCollaboration(doc: Document) {
   }
   function chat(text: string) {
     return online.value && !!text.trim() && text.length <= 500 && send({ type: 'chat', text });
+  }
+  function changeInvite(enabled: boolean) {
+    if (!online.value || !host.value || watchCode.value === undefined || changingInvite.value)
+      return;
+    changingInvite.value = send({ type: 'watchInvite', enabled });
   }
   function end() {
     if (online.value && host.value && !pending.value) send({ type: 'end', rev: revision.value });
@@ -512,7 +582,10 @@ export function useCollaboration(doc: Document) {
     toasts: notifications.items,
     following: views.following,
     camera: views.camera,
-    follow: views.follow,
+    follow(id: string) {
+      autoFollow = false;
+      views.follow(id);
+    },
     canFollow: views.available,
     tickFor: views.tickFor,
     coauthors,
@@ -525,6 +598,11 @@ export function useCollaboration(doc: Document) {
     presence,
     unread,
     revision,
+    viewing,
+    watchedChart,
+    changeInvite,
+    changingInvite,
+    watchCode,
     host,
     code,
     self,

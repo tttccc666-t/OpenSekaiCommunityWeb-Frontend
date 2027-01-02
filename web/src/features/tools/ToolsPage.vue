@@ -94,7 +94,7 @@ watch(
   [editorOpen, sourceId, () => route.hash],
   ([editor, source, hash], previous) => {
     if (!editor || source !== previous[1]) invitation.value = undefined;
-    if (!editor || !/^#(room|session)=/.test(hash)) return;
+    if (!editor || !/^#(room|session|watch)=/.test(hash)) return;
     invitation.value = parseInvitation(hash, source);
     // Never persist an invite or pass the fragment on to another screen.
     void router.replace({ path: route.path, query: route.query, hash: '' });

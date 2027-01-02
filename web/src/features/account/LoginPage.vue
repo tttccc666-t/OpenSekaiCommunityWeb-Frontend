@@ -5,9 +5,10 @@ import { vGlassPanel } from '../glass/glassPanel';
 import UiButton from '../../components/UiButton.vue';
 import AccountInput from './AccountInput.vue';
 
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '../../components/AppIcon.vue';
+import BanNotice from './BanNotice.vue';
 import GlisseControl from '../glass/GlisseControl.vue';
 import { surfaceStyle } from '../../lib/preferences';
 import {
@@ -23,7 +24,19 @@ import SonolusAccount from '../sonolus/SonolusAccount.vue';
 import TurnstileChallenge from './TurnstileChallenge.vue';
 type Mode = 'password' | 'code' | 'register' | 'reset';
 const account = useAccount();
-const { session, pending, busy, error } = account;
+const { session, pending, busy, error, ban } = account;
+const restricted = ref<HTMLElement>();
+watch(
+  restricted,
+  (panel) => {
+    if (!panel) return;
+    // Submitting from below the fold on a phone must not leave the title
+    // above the sticky header after the form is replaced.
+    panel.focus({ preventScroll: true });
+    panel.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+  },
+  { flush: 'post' },
+);
 const router = useRouter(),
   route = useRoute();
 const mode = computed<Mode>(() =>
@@ -134,6 +147,15 @@ async function chooseMode(next: Mode) {
   if (next !== 'password') query.mode = next;
   if (typeof route.query.return === 'string') query.return = route.query.return;
   await router.replace({ path: '/login', query });
+}
+async function switchAccount() {
+  email.value = '';
+  mail.clear();
+  rebind();
+  await chooseMode('password');
+  account.dismissBan();
+  await nextTick();
+  document.getElementById('account-email')?.focus();
 }
 async function githubLogin() {
   if (!session.value?.capabilities.github || busy.value || pending.value || githubPending.value)
@@ -281,7 +303,25 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <div class="account-layout">
+  <section
+    v-if="ban"
+    ref="restricted"
+    tabindex="-1"
+    :aria-label="tr('账号已被封禁')"
+    v-glass-panel
+    class="account-panel restricted-login"
+  >
+    <BanNotice context="login" :until="ban.until" />
+    <div class="restricted-actions">
+      <UiButton class="btn btn-primary" variant="filled" type="button" @click="switchAccount">
+        <AppIcon name="login" :size="18" />{{ tr('切换账号') }}
+      </UiButton>
+      <RouterLink class="btn btn-outline" to="/" @click="account.dismissBan">{{
+        tr('返回谱面广场')
+      }}</RouterLink>
+    </div>
+  </section>
+  <div v-else class="account-layout">
     <section class="account-intro">
       <span class="account-eyebrow"><AppIcon name="music" :size="16" />YOUR COMMUNITY</span>
       <h1>{{ tr('找回你的身份，') }}<br />{{ tr('继续相遇好谱。') }}</h1>

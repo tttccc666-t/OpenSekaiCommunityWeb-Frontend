@@ -5,7 +5,7 @@ import { tr } from '../../../../i18n';
 import Icon from '../EditorIcon.vue';
 import PeerAvatar from './PeerAvatar.vue';
 import { peerColor, type Peer } from './coordinates';
-defineProps<{ peer: Peer; src?: string | null }>();
+defineProps<{ peer: Peer; src?: string | null; viewing?: boolean }>();
 defineEmits<{ stop: []; locate: [] }>();
 </script>
 
@@ -17,8 +17,8 @@ defineEmits<{ stop: []; locate: [] }>();
   >
     <PeerAvatar :peer :src />
     <span role="status" :title="peer.name">{{ tr('跟随') }} {{ peer.name }}</span>
-    <button :aria-label="tr('在此编辑')" :title="tr('在这个拍点继续编辑')" @click="$emit('locate')">
-      <Icon name="locate" />{{ tr('在此编辑') }}
+    <button :title="viewing ? tr('在此浏览') : tr('在这个拍点继续编辑')" @click="$emit('locate')">
+      <Icon name="locate" />{{ viewing ? tr('在此浏览') : tr('在此编辑') }}
     </button>
     <button :aria-label="tr('回到自己')" :title="tr('回到自己的视角 (Esc)')" @click="$emit('stop')">
       <Icon name="close" />

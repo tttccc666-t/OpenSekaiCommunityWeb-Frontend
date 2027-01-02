@@ -1,3 +1,19 @@
+.account-panel.restricted-login {
+  outline: none;
+  width: min(100%, 460px);
+  margin: clamp(24px, 10dvh, 118px) auto;
+  padding: clamp(22px, 4vw, 36px);
+}
+.restricted-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.65rem;
+  flex-wrap: wrap;
+}
+.restricted-actions .btn {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
 .account-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 420px);

@@ -52,6 +52,7 @@ function boundedRequest<T>(
 
 export function createAccountStore() {
   const session = shallowRef<AccountSession | null>(null);
+  const ban = shallowRef<AccountSession['ban']>();
   const pending = ref(false);
   const busy = ref(false);
   const error = ref('');
@@ -82,6 +83,7 @@ export function createAccountStore() {
           ),
         );
         if (own !== generation || signal.aborted) return null;
+        if (next.user || next.ban) ban.value = next.ban;
         session.value = next;
         return next;
       } catch (reason) {
@@ -144,6 +146,7 @@ export function createAccountStore() {
       )
         throw new Error(tr('账户数据格式异常，请重新检查登录状态。'));
       session.value = next;
+      ban.value = undefined;
       return next;
     } catch (reason) {
       if (own === generation) {
@@ -155,7 +158,13 @@ export function createAccountStore() {
           (reason instanceof RequestError && reason.code === 'REQUEST_TIMEOUT')
         )
           error.value = message(reason);
-        renewSession = reason instanceof RequestError && reason.status === 419;
+        // Authentication errors remain indistinguishable on the wire. Only a
+        // verified login can leave a one-time notice on this browser session.
+        renewSession =
+          reason instanceof RequestError &&
+          (reason.status === 419 ||
+            (action === 'password-login' && reason.code === 'INVALID_CREDENTIALS') ||
+            (action === 'email-login' && reason.code === 'CODE_INVALID'));
       }
       return null;
     } finally {
@@ -164,7 +173,7 @@ export function createAccountStore() {
       if (renewSession && own === generation && !signal.aborted) {
         const failure = error.value;
         const fresh = await refresh();
-        if (fresh) error.value = failure;
+        if (fresh && !fresh.ban) error.value = failure;
       }
     }
   }
@@ -230,6 +239,10 @@ export function createAccountStore() {
   }
   return {
     session: readonly(session),
+    ban: readonly(ban),
+    dismissBan: () => {
+      ban.value = undefined;
+    },
     pending: readonly(pending),
     busy: readonly(busy),
     error: readonly(error),

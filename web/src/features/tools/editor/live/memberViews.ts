@@ -66,7 +66,8 @@ export function useMemberViews(
     views.clear();
   }
   function receive(id: string, view?: MemberView | null) {
-    if (!enabled || id === self.value || !members.value.some((m) => m.id === id)) return;
+    if (!enabled || id === self.value || !members.value.some((m) => m.id === id && !m.viewer))
+      return;
     if (validView(view)) views.set(id, view);
     else {
       views.delete(id);

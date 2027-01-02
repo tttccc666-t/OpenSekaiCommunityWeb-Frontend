@@ -4,7 +4,8 @@ import { tr } from '../../i18n';
 import AppIcon from '../../components/AppIcon.vue';
 import UiButton from '../../components/UiButton.vue';
 import UiSelect from '../../components/UiSelect.vue';
-import { allowed, banPolicy, banDate, durationLabel } from '../account/staff';
+import { allowed, banPolicy, durationLabel } from '../account/staff';
+import BanNotice from '../account/BanNotice.vue';
 import type { AccountUser } from '../account/contract';
 import type { AdminUser } from './contract';
 const props = defineProps<{ user: AdminUser; actor?: AccountUser | null; busy: boolean }>();
@@ -78,12 +79,7 @@ function send() {
     class="admin-form-section staff-ban"
   >
     <h3><AppIcon name="lock" />{{ tr('账号封禁') }}</h3>
-    <template v-if="user.isBanned">
-      <p class="admin-danger-text">
-        {{ tr('此账号已被封禁') }} ·
-        {{ user.banUntil ? tr('预计解除时间') + ' ' + banDate(user.banUntil) : tr('永久') }}
-      </p>
-    </template>
+    <BanNotice v-if="user.isBanned" context="staff" :until="user.banUntil ?? null" />
     <p v-else-if="user.banPending" class="admin-muted" role="status">
       {{ tr('封禁申请已提交，正在等待站长审批。') }}
     </p>

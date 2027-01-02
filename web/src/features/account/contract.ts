@@ -13,6 +13,7 @@ export interface AccountUser {
   createdAt: string;
 }
 export interface AccountSession {
+  ban?: { until: number | null };
   user: AccountUser | null;
   csrf: string;
   turnstile: { siteKey: string };
@@ -46,7 +47,21 @@ export function parseAccountSession(value: unknown): AccountSession {
   const invalid = () => new Error(tr('账户数据格式异常，请重新检查登录状态。'));
   if (
     !object(value) ||
-    !exact(value, ['user', 'csrf', 'turnstile', 'capabilities']) ||
+    !exact(value, [
+      'user',
+      'csrf',
+      'turnstile',
+      'capabilities',
+      ...('ban' in value ? ['ban'] : []),
+    ]) ||
+    ('ban' in value &&
+      (value.user !== null ||
+        !object(value.ban) ||
+        !exact(value.ban, ['until']) ||
+        (value.ban.until !== null &&
+          (!Number.isSafeInteger(value.ban.until) ||
+            Number(value.ban.until) < 1 ||
+            Number(value.ban.until) > 253402300799)))) ||
     typeof value.csrf !== 'string' ||
     !/^[a-f0-9]{48,128}$/.test(value.csrf) ||
     !object(value.turnstile) ||
@@ -104,6 +119,7 @@ export function parseAccountSession(value: unknown): AccountSession {
   }
   return Object.freeze({
     user,
+    ...(value.ban ? { ban: Object.freeze({ ...value.ban }) } : {}),
     csrf: value.csrf,
     turnstile: Object.freeze({ siteKey: value.turnstile.siteKey }),
     capabilities: Object.freeze({ ...value.capabilities }),

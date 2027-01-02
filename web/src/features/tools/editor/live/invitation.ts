@@ -2,9 +2,12 @@
 // Keep scratch room secrets in fragments. The server only receives a room
 // code in the authenticated WebSocket join message, never in a request URL.
 const key = /^[a-f0-9]{36}$/i;
-export type Invitation = { kind: 'scratch' | 'chart'; value: string };
+export const watchKey = /^view-[a-f0-9]{36}$/i;
+export type Invitation = { kind: 'scratch' | 'chart' | 'watch'; value: string };
 
 export function parseInvitation(hash: string, source?: number): Invitation | undefined {
+  if (!source && hash.startsWith('#watch=') && watchKey.test(hash.slice(7)))
+    return { kind: 'watch', value: hash.slice(7).toLowerCase() };
   const prefix = source ? '#session=' : '#room=';
   const value = hash.slice(prefix.length);
   return hash.startsWith(prefix) && key.test(value)
@@ -13,17 +16,19 @@ export function parseInvitation(hash: string, source?: number): Invitation | und
 }
 
 export function invitationUrl(tools: string, token: string, source?: number): string {
-  if (!key.test(token)) return '';
+  const watching = watchKey.test(token);
+  if (!watching && !key.test(token)) return '';
   const url = new URL(tools, window.location.origin);
   url.search = '?editor=1';
-  if (source) url.searchParams.set('chart', String(source));
-  url.hash = (source ? 'session=' : 'room=') + token;
+  // A spectator doesn't need the source id or an editor's grant.
+  if (!watching && source) url.searchParams.set('chart', String(source));
+  url.hash = (watching ? 'watch=' : source ? 'session=' : 'room=') + token;
   return url.href;
 }
 
 export function scratchCode(value: string, tools: string): string {
   const entry = value.trim();
-  if (key.test(entry)) return entry.toLowerCase();
+  if (key.test(entry) || watchKey.test(entry)) return entry.toLowerCase();
   try {
     const url = new URL(entry);
     if (
